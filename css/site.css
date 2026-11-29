@@ -32,7 +32,7 @@ a { color: inherit; text-underline-offset: .2em; }
 
 .masthead, nav, .brand { display: flex; align-items: center; }
 .masthead { justify-content: space-between; gap: 1rem 1.75rem; flex-wrap: wrap; padding: 1.25rem 0; }
-.brand { gap: .55rem; font-size: 1.375rem; font-weight: 700; letter-spacing: -.05em; text-decoration: none; }
+.brand { gap: .55rem; font-size: 1.375rem; font-weight: 700; text-decoration: none; }
 .brand-copy { display: grid; line-height: 1; }
 .tagline { font-size: .875rem; font-weight: 400; letter-spacing: normal; }
 nav { margin-left: auto; flex-wrap: wrap; gap: clamp(1rem, 3vw, 2.25rem); }
@@ -40,8 +40,8 @@ nav a { padding: .5rem 0; text-decoration: none; }
 nav a:hover, .news-item a:hover { color: var(--accent); }
 
 h1, h2, p { margin: 0; }
-h1 { margin: clamp(2.5rem, 6vw, 5.5rem) 0 clamp(1.5rem, 3vw, 3rem); font-size: clamp(3rem, 7vw, 6rem); line-height: 1; letter-spacing: -.06em; }
-h2 { font-size: clamp(2rem, 4vw, 3.75rem); line-height: 1.02; letter-spacing: -.045em; }
+h1 { margin: clamp(2.5rem, 6vw, 5.5rem) 0 clamp(1.5rem, 3vw, 3rem); font-size: clamp(3rem, 7vw, 6rem); line-height: 1; }
+h2 { font-size: clamp(2rem, 4vw, 3.75rem); line-height: 1.02; }
 p { font-size: 1.125rem; line-height: 1.5; }
 
 .project { display: grid; grid-template-columns: 4fr 5fr; background: white; }
