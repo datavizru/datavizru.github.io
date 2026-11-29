@@ -1,4 +1,4 @@
-  const APP_VERSION = "0.1.2";
+  const APP_VERSION = "0.1.3";
   const APP_GITHUB_URL = "https://github.com/datavizru/datavizru.github.io";
   const APP_ISSUES_URL = APP_GITHUB_URL + "/issues";
   i18nSetLang(i18nStoredLang() || I18N_DEFAULT_LANG);

@@ -13,6 +13,7 @@
   --rule: #c9ccc6;
   --muted: #494c47;
   --accent: #3d756f;
+  --project-shadow: 0 4px 8px rgb(0 0 0 / 22%);
 }
 
 * { box-sizing: border-box; }
@@ -54,7 +55,7 @@ p { font-size: 1.125rem; line-height: 1.5; }
   padding: .85rem 1.25rem;
   background: #000;
   color: white;
-  box-shadow: 0 4px 8px rgb(0 0 0 / 22%);
+  box-shadow: var(--project-shadow);
   font-weight: 600;
   text-decoration: none;
 }
@@ -62,12 +63,19 @@ p { font-size: 1.125rem; line-height: 1.5; }
 .preview {
   display: grid;
   align-items: center;
-  padding: clamp(.5rem, 1.6vw, 1.5rem);
+  min-width: 0;
+  padding: clamp(1.5rem, 4vw, 3.75rem);
   background-color: #c5eae5;
   background-image: linear-gradient(#fff5 1px, transparent 1px), linear-gradient(90deg, #fff5 1px, transparent 1px);
   background-size: 2rem 2rem;
 }
-.preview img { display: block; width: 100%; height: auto; }
+.preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: .625rem;
+  box-shadow: var(--project-shadow);
+}
 .news-item { display: grid; grid-template-columns: minmax(9rem, 1fr) 4fr; gap: 2rem; padding: 2rem 0; border-block: 1px solid var(--rule); }
 .news-item time { font-size: 1rem; color: var(--accent); }
 .news-item h2 { font-size: clamp(1.75rem, 3vw, 2.75rem); }
@@ -76,7 +84,7 @@ p { font-size: 1.125rem; line-height: 1.5; }
 @media (max-width: 46rem) {
   .project, .news-item { grid-template-columns: 1fr; }
   .news-item { gap: 1rem; }
-  .preview { padding: 1rem; }
+  .preview { padding: clamp(1.5rem, 5vw, 2.5rem); }
   .brand img { width: 28px; height: 28px; }
 }
 
