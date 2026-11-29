@@ -2,4 +2,4 @@
 
 [Витрина проектов](index.html) · [Лента новостей](news.html)
 
-[Редактор диаграмм vizdato](vizdato/index.html) и его [документация](vizdato/README.md) находятся в папке `vizdato/`.
+[Редактор диаграмм vizdata](vizdata/index.html) и его [документация](vizdata/README.md) находятся в папке `vizdata/`.

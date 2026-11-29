@@ -1,0 +1,6 @@
+[mcp_servers.figcraft]
+command = "/Users/dataviz/Documents/Документы\u00A0— MacBook Air\u00A0M4/GitHub/datavizru.github.io/vizdata/design-system/mcp/bin/figcraft-cli-0.15.0-macos-universal/figcraft-cli"
+args = ["mcp", "--attach", "7979", "--timeout", "300"]
+startup_timeout_sec = 120
+tool_timeout_sec = 360
+enabled = true

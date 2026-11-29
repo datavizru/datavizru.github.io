@@ -16,7 +16,7 @@
 }
 
 @font-face {
-  font-family: "VIZDATO Wordmark";
+  font-family: "VIZDATA Wordmark";
   src: url("../assets/golos-text/GolosText.ttf") format("truetype");
   font-weight: 400 900;
   font-style: normal;
@@ -101,7 +101,7 @@
     }
     .editor-brand h1 {
       margin:0;
-      font-family:"VIZDATO Wordmark", var(--ui-font);
+      font-family:"VIZDATA Wordmark", var(--ui-font);
       font-size:1.375rem;
       font-weight:700;
       line-height:1;

@@ -23,7 +23,7 @@ const I18N_UI = {
   "29 ноября 2026": "29 November 2026",
   "Редизайн главной страницы": "A new look for the home page",
   "Главная страница": "The home page",
-  "теперь служит витриной проектов. Первым в ней стал редактор диаграмм. Теперь он называется vizdato. О новых проектах и обновлениях буду писать здесь.": "now showcases my projects, starting with the chart editor. Its new name is vizdato. I’ll share new projects and updates here.",
+  "теперь служит витриной проектов. Первым в ней стал редактор диаграмм. Теперь он называется vizdata. О новых проектах и обновлениях буду писать здесь.": "now showcases my projects, starting with the chart editor. Its new name is vizdata. I’ll share new projects and updates here.",
   "На главную": "Home",
   "© 2026 Алексей Новичков": "© 2026 Aleksei Novichkov",
   "визуализируй свои данные": "visualize your data",
@@ -473,10 +473,10 @@ const I18N_UI = {
 /* Блоки с внутренней разметкой (<code>) переводятся целиком по data-i18n-html. */
 const I18N_HTML = {
   "note.templates": {
-    ru: `Новый файл в <code>templates/</code> → в папке <code>vizdato/</code>:
+    ru: `Новый файл в <code>templates/</code> → в папке <code>vizdata/</code>:
           <code>python3 gen-templates-manifest.py</code>
           (или <code>node gen-templates-manifest.mjs</code>), затем обновите страницу.`,
-    en: `A new file in <code>templates/</code> → in the <code>vizdato/</code> directory run:
+    en: `A new file in <code>templates/</code> → in the <code>vizdata/</code> directory run:
           <code>python3 gen-templates-manifest.py</code>
           (or <code>node gen-templates-manifest.mjs</code>), then reload the page.`
   },

@@ -4,7 +4,7 @@
 
 **Бесплатный редактор диаграмм и макета в браузере. Без установки, без сборки, без сервера и регистрации.**
 
-Live app / Приложение: **[datavizru.github.io/vizdato/](https://datavizru.github.io/vizdato/)** · Source / Код: **[github.com/datavizru/datavizru.github.io](https://github.com/datavizru/datavizru.github.io)**
+Live app / Приложение: **[datavizru.github.io/vizdata/](https://datavizru.github.io/vizdata/)** · Source / Код: **[github.com/datavizru/datavizru.github.io](https://github.com/datavizru/datavizru.github.io)**
 
 [English](#english) · [Русский](#русский)
 
@@ -20,9 +20,9 @@ Rendering engine: [Vega-Lite 5](https://vega.github.io/vega-lite/) via [Vega-Emb
 
 ### 1. Open the editor
 
-The fastest way — just open the hosted version: **[datavizru.github.io/vizdato/](https://datavizru.github.io/vizdato/)**
+The fastest way — just open the hosted version: **[datavizru.github.io/vizdata/](https://datavizru.github.io/vizdata/)**
 
-To work with your own copy, download or clone the repository and open `vizdato/index.html` in the browser (double-click works). A local web server is recommended, because it enables loading fonts from `Fonts/` and templates from `templates/`:
+To work with your own copy, download or clone the repository and open `vizdata/index.html` in the browser (double-click works). A local web server is recommended, because it enables loading fonts from `Fonts/` and templates from `templates/`:
 
 ```bash
 git clone https://github.com/datavizru/datavizru.github.io.git
@@ -35,7 +35,7 @@ python3 -m http.server 8080
 npx --yes serve -p 8080
 ```
 
-Then open `http://localhost:8080/vizdato/`.
+Then open `http://localhost:8080/vizdata/`.
 
 You need a modern browser (Chrome, Firefox, Safari, Edge) and an internet connection on first load: Vega-Lite and Google Fonts come from a CDN.
 
@@ -110,7 +110,7 @@ You need a modern browser (Chrome, Firefox, Safari, Edge) and an internet connec
 ## Repository structure
 
 ```
-vizdato/
+vizdata/
 ├── index.html                 # editor markup and script loading
 ├── css/editor.css              # editor styles
 ├── js/editor.js                # chart rendering, state, controls and export
@@ -138,7 +138,7 @@ vizdato/
 
 ## Adding fonts and templates
 
-Run the project commands below from the `vizdato/` directory.
+Run the project commands below from the `vizdata/` directory.
 
 The app cannot list a directory by itself, so both folders are described by generated manifests.
 
@@ -163,7 +163,7 @@ node gen-tasks-examples.mjs    # → Examples/Tasks/ (the shipped copy lives in 
 
 The preview uses SVG for sharp zooming. PNG export still renders separately at 2×/4×.
 For an in-browser export regression check, serve the repository and open
-`/vizdato/tests/renderer-check.html`, then click **Compare Canvas and SVG exports**.
+`/vizdata/tests/renderer-check.html`, then click **Compare Canvas and SVG exports**.
 It compares SVG content and PNG pixels for bar, line and heatmap charts, including
 100% Canvas versus 200% SVG preview zoom. All comparisons should match.
 
@@ -183,7 +183,7 @@ Asset paths for fonts and templates remain relative to `index.html`.
 2. **Settings → Pages → Build and deployment → Deploy from a branch**.
 3. Branch `main`, folder `/ (root)`.
 
-`index.html` must stay in the `vizdato/` directory so that the relative paths `./Fonts/`, `./templates/`, `./i18n.js` keep working.
+`index.html` must stay in the `vizdata/` directory so that the relative paths `./Fonts/`, `./templates/`, `./i18n.js` keep working.
 
 ## Tech stack
 
@@ -211,9 +211,9 @@ Issues and pull requests are welcome — CSV import bugs, ideas for new chart ty
 
 ### 1. Откройте редактор
 
-Самый быстрый способ — опубликованная версия: **[datavizru.github.io/vizdato/](https://datavizru.github.io/vizdato/)**
+Самый быстрый способ — опубликованная версия: **[datavizru.github.io/vizdata/](https://datavizru.github.io/vizdata/)**
 
-Чтобы работать со своей копией, скачайте или клонируйте репозиторий и откройте `vizdato/index.html` в браузере (достаточно двойного щелчка). Локальный сервер предпочтительнее: с ним подхватываются шрифты из `Fonts/` и шаблоны из `templates/`.
+Чтобы работать со своей копией, скачайте или клонируйте репозиторий и откройте `vizdata/index.html` в браузере (достаточно двойного щелчка). Локальный сервер предпочтительнее: с ним подхватываются шрифты из `Fonts/` и шаблоны из `templates/`.
 
 ```bash
 git clone https://github.com/datavizru/datavizru.github.io.git
@@ -226,7 +226,7 @@ python3 -m http.server 8080
 npx --yes serve -p 8080
 ```
 
-Затем откройте `http://localhost:8080/vizdato/`.
+Затем откройте `http://localhost:8080/vizdata/`.
 
 Нужен современный браузер (Chrome, Firefox, Safari, Edge) и интернет при первой загрузке: Vega-Lite и Google Fonts подключаются с CDN.
 
@@ -301,7 +301,7 @@ npx --yes serve -p 8080
 ## Структура репозитория
 
 ```
-vizdato/
+vizdata/
 ├── index.html                 # разметка редактора и подключение скриптов
 ├── css/editor.css              # стили редактора
 ├── js/editor.js                # отрисовка, состояние, контролы и экспорт
@@ -329,7 +329,7 @@ vizdato/
 
 ## Как добавить шрифты и шаблоны
 
-Выполняйте команды проекта из папки `vizdato/`.
+Выполняйте команды проекта из папки `vizdata/`.
 
 Приложение не может само прочитать содержимое папки, поэтому обе папки описаны сгенерированными манифестами.
 
@@ -376,7 +376,7 @@ node gen-tasks-examples.mjs    # → Examples/Tasks/ (готовый набор 
 2. **Settings → Pages → Build and deployment → Deploy from a branch**.
 3. Ветка `main`, папка `/ (root)`.
 
-`index.html` должен остаться в папке `vizdato/`, чтобы продолжали работать относительные пути `./Fonts/`, `./templates/`, `./i18n.js`.
+`index.html` должен остаться в папке `vizdata/`, чтобы продолжали работать относительные пути `./Fonts/`, `./templates/`, `./i18n.js`.
 
 ## Технологии
 
