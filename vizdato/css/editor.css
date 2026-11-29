@@ -110,6 +110,7 @@
     .editor-brand p { margin:0; font-size:.875rem; line-height:1.1; }
     .home-button {
       margin-left:auto;
+      margin-inline-end:.75rem;
       padding:.5rem 0;
       color:inherit;
       font-size:1rem;
@@ -482,5 +483,5 @@
 @media (max-width: 32rem) {
   .header { display:grid; grid-template-columns:1fr auto; }
   .header .language-switch { grid-column:2; grid-row:1; }
-  .home-button { grid-column:1 / -1; justify-self:start; margin-left:0; }
+  .home-button { grid-column:1 / -1; justify-self:start; margin-inline:0; }
 }

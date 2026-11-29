@@ -6,6 +6,7 @@
 }
 
 :root {
+  scrollbar-gutter: stable;
   color: #222320;
   background: #f1f2ef;
   font-family: "Golos Text", system-ui, sans-serif;
