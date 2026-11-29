@@ -1,0 +1,4157 @@
+{
+  "version": 1,
+  "sourceHashes": {
+    "index.html": "3b51faa0803710bf2cd4c1e1cdc1065217ef601efb9362431eca1fa3a5526004",
+    "css/editor.css": "6086dd6bb82578c17541f1d7313a2d3aec108499fd1fde46feb4d12846465d56",
+    "js/editor.js": "785c1099a75d45c760c2a3f200268a7be6197f9988d02d1354f0d0771b4ec41a"
+  },
+  "tokens": {
+    "--ui-font": "\"Editor PT Root UI\", system-ui, -apple-system, sans-serif",
+    "--bg": "#ffffff",
+    "--canvas": "#f6f6f5",
+    "--panel": "#fbfbfa",
+    "--border": "#d5d8dc",
+    "--border-2": "#e1e3e6",
+    "--text": "#2b2b29",
+    "--muted": "#646970",
+    "--muted-2": "#9298a0",
+    "--accent": "#4c6ef5",
+    "--accent-weak": "#eef1fe",
+    "--header-h": "52px",
+    "--footer-h": "30px",
+    "--side-w": "288px",
+    "--radius": "7px",
+    "--ctrl-h": "32px"
+  },
+  "nodes": {
+    "UI/Button/default": {
+      "componentId": "vyd:30",
+      "file": "css/editor.css",
+      "kind": "Button",
+      "state": "default"
+    },
+    "UI/Button/hover": {
+      "componentId": "vyd:34",
+      "file": "css/editor.css",
+      "kind": "Button",
+      "state": "hover"
+    },
+    "UI/Button/focus": {
+      "componentId": "vyd:38",
+      "file": "css/editor.css",
+      "kind": "Button",
+      "state": "focus"
+    },
+    "UI/Primary/default": {
+      "componentId": "vyd:42",
+      "file": "css/editor.css",
+      "kind": "Primary",
+      "state": "default"
+    },
+    "UI/Primary/hover": {
+      "componentId": "vyd:46",
+      "file": "css/editor.css",
+      "kind": "Primary",
+      "state": "hover"
+    },
+    "UI/Primary/focus": {
+      "componentId": "vyd:50",
+      "file": "css/editor.css",
+      "kind": "Primary",
+      "state": "focus"
+    },
+    "UI/Text/default": {
+      "componentId": "vyd:54",
+      "file": "css/editor.css",
+      "kind": "Text",
+      "state": "default"
+    },
+    "UI/Text/focus": {
+      "componentId": "vyd:58",
+      "file": "css/editor.css",
+      "kind": "Text",
+      "state": "focus"
+    },
+    "UI/Number/default": {
+      "componentId": "vyd:62",
+      "file": "css/editor.css",
+      "kind": "Number",
+      "state": "default"
+    },
+    "UI/Number/focus": {
+      "componentId": "vyd:66",
+      "file": "css/editor.css",
+      "kind": "Number",
+      "state": "focus"
+    },
+    "UI/Select/default": {
+      "componentId": "vyd:70",
+      "file": "css/editor.css",
+      "kind": "Select",
+      "state": "default"
+    },
+    "UI/Select/disabled": {
+      "componentId": "vyd:75",
+      "file": "css/editor.css",
+      "kind": "Select",
+      "state": "disabled"
+    },
+    "UI/Select/focus": {
+      "componentId": "vyd:80",
+      "file": "css/editor.css",
+      "kind": "Select",
+      "state": "focus"
+    },
+    "UI/Textarea/default": {
+      "componentId": "vyd:85",
+      "file": "css/editor.css",
+      "kind": "Textarea",
+      "state": "default"
+    },
+    "UI/Textarea/focus": {
+      "componentId": "vyd:89",
+      "file": "css/editor.css",
+      "kind": "Textarea",
+      "state": "focus"
+    },
+    "UI/Toggle/default": {
+      "componentId": "vyd:93",
+      "file": "css/editor.css",
+      "kind": "Toggle",
+      "state": "default"
+    },
+    "UI/Toggle/on": {
+      "componentId": "vyd:97",
+      "file": "css/editor.css",
+      "kind": "Toggle",
+      "state": "on"
+    },
+    "UI/Toggle/hover": {
+      "componentId": "vyd:101",
+      "file": "css/editor.css",
+      "kind": "Toggle",
+      "state": "hover"
+    },
+    "UI/Switch/default": {
+      "componentId": "vyd:105",
+      "file": "css/editor.css",
+      "kind": "Switch",
+      "state": "default"
+    },
+    "UI/Switch/on": {
+      "componentId": "vyd:109",
+      "file": "css/editor.css",
+      "kind": "Switch",
+      "state": "on"
+    },
+    "UI/Color/default": {
+      "componentId": "vyd:113",
+      "file": "css/editor.css",
+      "kind": "Color",
+      "state": "default"
+    },
+    "UI/Hex/default": {
+      "componentId": "vyd:117",
+      "file": "css/editor.css",
+      "kind": "Hex",
+      "state": "default"
+    },
+    "vyd:125": {
+      "htmlId": "chartType",
+      "statePath": "chartType",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": "bar",
+          "label": "Столбчатая"
+        },
+        {
+          "value": "barStack",
+          "label": "Столбчатая с накоплением"
+        },
+        {
+          "value": "barStackNorm",
+          "label": "Столбчатая нормированая"
+        },
+        {
+          "value": "barh",
+          "label": "Линейчатая"
+        },
+        {
+          "value": "barhStack",
+          "label": "Линейчатая с накоплением"
+        },
+        {
+          "value": "barhStackNorm",
+          "label": "Линейчатая нормированая"
+        },
+        {
+          "value": "lollipopH",
+          "label": "Леденцовая горизонтальная"
+        },
+        {
+          "value": "lollipop",
+          "label": "Леденцовая вертикальная"
+        },
+        {
+          "value": "line",
+          "label": "Линейный график"
+        },
+        {
+          "value": "lineStepBefore",
+          "label": "Ступенчатый график (ступень до значения)"
+        },
+        {
+          "value": "lineStepAfter",
+          "label": "Ступенчатый график (ступень после значения)"
+        },
+        {
+          "value": "area",
+          "label": "Площадная"
+        },
+        {
+          "value": "point",
+          "label": "Точечная"
+        },
+        {
+          "value": "heatmap",
+          "label": "Тепловая карта"
+        }
+      ]
+    },
+    "Panel/leftSec-chart-type": {
+      "componentId": "vyd:122",
+      "file": "index.html",
+      "selector": "#leftSec-chart-type",
+      "dynamicFile": "js/editor.js"
+    },
+    "vyd:134": {
+      "htmlId": "dataset",
+      "statePath": "dataset",
+      "tag": "select",
+      "type": "text",
+      "options": []
+    },
+    "vyd:141": {
+      "htmlId": "fieldX",
+      "statePath": null,
+      "tag": "select",
+      "type": "text",
+      "options": []
+    },
+    "vyd:147": {
+      "htmlId": "fieldY",
+      "statePath": null,
+      "tag": "select",
+      "type": "text",
+      "options": []
+    },
+    "vyd:153": {
+      "htmlId": "fieldSeries",
+      "statePath": null,
+      "tag": "select",
+      "type": "text",
+      "options": []
+    },
+    "vyd:159": {
+      "htmlId": "pointSwapAxes",
+      "statePath": "fields.pointSwapAxes",
+      "tag": "input",
+      "type": "checkbox",
+      "options": []
+    },
+    "vyd:163": {
+      "htmlId": "fieldPointLabel",
+      "statePath": null,
+      "tag": "select",
+      "type": "text",
+      "options": []
+    },
+    "vyd:170": {
+      "htmlId": "csvDelimiter",
+      "statePath": null,
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": ",",
+          "label": "Запятая (,)"
+        },
+        {
+          "value": ";",
+          "label": "Точка с запятой (;)"
+        },
+        {
+          "value": "\t",
+          "label": "Табуляция"
+        },
+        {
+          "value": "|",
+          "label": "Вертикальная черта (|)"
+        }
+      ]
+    },
+    "vyd:176": {
+      "htmlId": "csvDecimal",
+      "statePath": null,
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": ".",
+          "label": "Точка (1.25)"
+        },
+        {
+          "value": ",",
+          "label": "Запятая (1,25)"
+        }
+      ]
+    },
+    "vyd:181": {
+      "htmlId": "csvBtn",
+      "statePath": null,
+      "tag": "button",
+      "type": "text",
+      "options": []
+    },
+    "Panel/leftSec-data": {
+      "componentId": "vyd:131",
+      "file": "index.html",
+      "selector": "#leftSec-data",
+      "dynamicFile": "js/editor.js"
+    },
+    "vyd:189": {
+      "htmlId": "title",
+      "statePath": "texts.title",
+      "tag": "input",
+      "type": "text",
+      "options": []
+    },
+    "vyd:193": {
+      "htmlId": null,
+      "statePath": "style.text.title.align",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": "left",
+          "label": "Слева"
+        },
+        {
+          "value": "center",
+          "label": "По центру"
+        },
+        {
+          "value": "right",
+          "label": "Справа"
+        }
+      ]
+    },
+    "vyd:199": {
+      "htmlId": "subtitle",
+      "statePath": "texts.subtitle",
+      "tag": "input",
+      "type": "text",
+      "options": []
+    },
+    "vyd:203": {
+      "htmlId": null,
+      "statePath": "style.text.subtitle.align",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": "left",
+          "label": "Слева"
+        },
+        {
+          "value": "center",
+          "label": "По центру"
+        },
+        {
+          "value": "right",
+          "label": "Справа"
+        }
+      ]
+    },
+    "vyd:210": {
+      "htmlId": "legendTitle",
+      "statePath": "texts.legendTitle",
+      "tag": "input",
+      "type": "text",
+      "options": []
+    },
+    "vyd:215": {
+      "htmlId": "axisTitleX",
+      "statePath": null,
+      "tag": "input",
+      "type": "text",
+      "options": []
+    },
+    "vyd:219": {
+      "htmlId": "axisTitleY",
+      "statePath": null,
+      "tag": "input",
+      "type": "text",
+      "options": []
+    },
+    "vyd:222": {
+      "htmlId": "btnResetAxisTitles",
+      "statePath": null,
+      "tag": "button",
+      "type": "button",
+      "options": []
+    },
+    "vyd:227": {
+      "htmlId": "axisThousands",
+      "statePath": "style.axisNumberFormat.separator",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": "none",
+          "label": "Без разделителя (12345)"
+        },
+        {
+          "value": "auto",
+          "label": "Авто (по языку интерфейса)"
+        },
+        {
+          "value": "space",
+          "label": "Пробел (12 345)"
+        },
+        {
+          "value": "nbsp",
+          "label": "Неразрывный пробел"
+        },
+        {
+          "value": "narrow",
+          "label": "Узкий неразрывный пробел"
+        },
+        {
+          "value": "comma",
+          "label": "Запятая (12,345)"
+        },
+        {
+          "value": "dot",
+          "label": "Точка (12.345)"
+        }
+      ]
+    },
+    "vyd:233": {
+      "htmlId": "axisDecimal",
+      "statePath": "style.axisNumberFormat.decimal",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": ",",
+          "label": "Запятая (1,25)"
+        },
+        {
+          "value": ".",
+          "label": "Точка (1.25)"
+        }
+      ]
+    },
+    "vyd:239": {
+      "htmlId": "valueThousands",
+      "statePath": "style.valueLabels.numberFormat.separator",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": "none",
+          "label": "Без разделителя (12345)"
+        },
+        {
+          "value": "auto",
+          "label": "Авто (по языку интерфейса)"
+        },
+        {
+          "value": "space",
+          "label": "Пробел (12 345)"
+        },
+        {
+          "value": "nbsp",
+          "label": "Неразрывный пробел"
+        },
+        {
+          "value": "narrow",
+          "label": "Узкий неразрывный пробел"
+        },
+        {
+          "value": "comma",
+          "label": "Запятая (12,345)"
+        },
+        {
+          "value": "dot",
+          "label": "Точка (12.345)"
+        }
+      ]
+    },
+    "vyd:245": {
+      "htmlId": "valueDecimal",
+      "statePath": "style.valueLabels.numberFormat.decimal",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": ",",
+          "label": "Запятая (1,25)"
+        },
+        {
+          "value": ".",
+          "label": "Точка (1.25)"
+        }
+      ]
+    },
+    "vyd:252": {
+      "htmlId": "comment",
+      "statePath": "texts.comment",
+      "tag": "textarea",
+      "type": "text",
+      "options": []
+    },
+    "vyd:256": {
+      "htmlId": null,
+      "statePath": "style.text.comment.align",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": "left",
+          "label": "Слева"
+        },
+        {
+          "value": "center",
+          "label": "По центру"
+        },
+        {
+          "value": "right",
+          "label": "Справа"
+        }
+      ]
+    },
+    "vyd:262": {
+      "htmlId": "footCopy",
+      "statePath": "texts.footerCopyright",
+      "tag": "input",
+      "type": "text",
+      "options": []
+    },
+    "vyd:266": {
+      "htmlId": "footSrc",
+      "statePath": "texts.footerSources",
+      "tag": "input",
+      "type": "text",
+      "options": []
+    },
+    "vyd:270": {
+      "htmlId": null,
+      "statePath": "style.text.footer.align",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": "left",
+          "label": "Слева"
+        },
+        {
+          "value": "center",
+          "label": "По центру"
+        },
+        {
+          "value": "right",
+          "label": "Справа"
+        }
+      ]
+    },
+    "Panel/leftSec-text": {
+      "componentId": "vyd:185",
+      "file": "index.html",
+      "selector": "#leftSec-text",
+      "dynamicFile": "js/editor.js"
+    },
+    "vyd:278": {
+      "htmlId": "png2",
+      "statePath": null,
+      "tag": "button",
+      "type": "text",
+      "options": []
+    },
+    "vyd:281": {
+      "htmlId": "png4",
+      "statePath": null,
+      "tag": "button",
+      "type": "text",
+      "options": []
+    },
+    "vyd:284": {
+      "htmlId": "svg",
+      "statePath": null,
+      "tag": "button",
+      "type": "text",
+      "options": []
+    },
+    "Panel/leftSec-export": {
+      "componentId": "vyd:276",
+      "file": "index.html",
+      "selector": "#leftSec-export",
+      "dynamicFile": "js/editor.js"
+    },
+    "vyd:290": {
+      "htmlId": "saveJson",
+      "statePath": null,
+      "tag": "button",
+      "type": "text",
+      "options": []
+    },
+    "vyd:293": {
+      "htmlId": "loadBtn",
+      "statePath": null,
+      "tag": "button",
+      "type": "text",
+      "options": []
+    },
+    "Panel/leftSec-project": {
+      "componentId": "vyd:288",
+      "file": "index.html",
+      "selector": "#leftSec-project",
+      "dynamicFile": "js/editor.js"
+    },
+    "vyd:299": {
+      "htmlId": "rightPanelJump",
+      "statePath": null,
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": "",
+          "label": "— перейти к разделу —"
+        }
+      ]
+    },
+    "Panel/rightPanelJumpSection": {
+      "componentId": "vyd:297",
+      "file": "index.html",
+      "selector": "#rightPanelJumpSection",
+      "dynamicFile": "js/editor.js"
+    },
+    "vyd:307": {
+      "htmlId": "templateSelect",
+      "statePath": null,
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": "",
+          "label": "— выберите шаблон —"
+        }
+      ]
+    },
+    "vyd:312": {
+      "htmlId": "tplSave",
+      "statePath": null,
+      "tag": "button",
+      "type": "text",
+      "options": []
+    },
+    "vyd:315": {
+      "htmlId": "tplImport",
+      "statePath": null,
+      "tag": "button",
+      "type": "text",
+      "options": []
+    },
+    "vyd:318": {
+      "htmlId": "tplReset",
+      "statePath": null,
+      "tag": "button",
+      "type": "text",
+      "options": []
+    },
+    "Panel/rightSec-template": {
+      "componentId": "vyd:305",
+      "file": "index.html",
+      "selector": "#rightSec-template",
+      "dynamicFile": "js/editor.js"
+    },
+    "vyd:327": {
+      "htmlId": "workspaceBgColor",
+      "statePath": "workspaceBg.color",
+      "tag": "input",
+      "type": "color",
+      "options": []
+    },
+    "vyd:330": {
+      "htmlId": "workspaceBgOpacity",
+      "statePath": "workspaceBg.opacity",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "Panel/rightSec-workspace-bg": {
+      "componentId": "vyd:323",
+      "file": "index.html",
+      "selector": "#rightSec-workspace-bg",
+      "dynamicFile": "js/editor.js"
+    },
+    "vyd:337": {
+      "htmlId": "docGridShow",
+      "statePath": "docGrid.show",
+      "tag": "input",
+      "type": "checkbox",
+      "options": []
+    },
+    "vyd:341": {
+      "htmlId": "docGridColor",
+      "statePath": "docGrid.color",
+      "tag": "input",
+      "type": "color",
+      "options": []
+    },
+    "vyd:344": {
+      "htmlId": "docGridOpacity",
+      "statePath": "docGrid.opacity",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:348": {
+      "htmlId": "docGridCell",
+      "statePath": "docGrid.cellSize",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "Panel/rightSec-doc-grid": {
+      "componentId": "vyd:334",
+      "file": "index.html",
+      "selector": "#rightSec-doc-grid",
+      "dynamicFile": "js/editor.js"
+    },
+    "vyd:355": {
+      "htmlId": "width",
+      "statePath": "size.width",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:359": {
+      "htmlId": "height",
+      "statePath": "size.height",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "Panel/rightSec-size": {
+      "componentId": "vyd:352",
+      "file": "index.html",
+      "selector": "#rightSec-size",
+      "dynamicFile": "js/editor.js"
+    },
+    "vyd:366": {
+      "htmlId": "padChartTop",
+      "statePath": null,
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:370": {
+      "htmlId": "padChartBottom",
+      "statePath": null,
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:374": {
+      "htmlId": "padChartLeft",
+      "statePath": null,
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:378": {
+      "htmlId": "padChartRight",
+      "statePath": null,
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "Panel/rightSec-chart-padding": {
+      "componentId": "vyd:363",
+      "file": "index.html",
+      "selector": "#rightSec-chart-padding",
+      "dynamicFile": "js/editor.js"
+    },
+    "vyd:386": {
+      "htmlId": "padPlotTop",
+      "statePath": null,
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:390": {
+      "htmlId": "padPlotBottom",
+      "statePath": null,
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:394": {
+      "htmlId": "padPlotLeft",
+      "statePath": null,
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:398": {
+      "htmlId": "padPlotRight",
+      "statePath": null,
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "Panel/rightSec-plot-padding": {
+      "componentId": "vyd:382",
+      "file": "index.html",
+      "selector": "#rightSec-plot-padding",
+      "dynamicFile": "js/editor.js"
+    },
+    "vyd:405": {
+      "htmlId": null,
+      "statePath": "style.plotArea.fillEnabled",
+      "tag": "input",
+      "type": "checkbox",
+      "options": []
+    },
+    "vyd:409": {
+      "htmlId": null,
+      "statePath": "style.plotArea.fillColor",
+      "tag": "input",
+      "type": "color",
+      "options": []
+    },
+    "vyd:412": {
+      "htmlId": null,
+      "statePath": "style.plotArea.fillOpacity",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:416": {
+      "htmlId": null,
+      "statePath": "style.plotArea.borderEnabled",
+      "tag": "input",
+      "type": "checkbox",
+      "options": []
+    },
+    "vyd:420": {
+      "htmlId": null,
+      "statePath": "style.plotArea.borderColor",
+      "tag": "input",
+      "type": "color",
+      "options": []
+    },
+    "vyd:423": {
+      "htmlId": null,
+      "statePath": "style.plotArea.borderOpacity",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:427": {
+      "htmlId": null,
+      "statePath": "style.plotArea.borderWidth",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "Panel/rightSec-plot-area": {
+      "componentId": "vyd:402",
+      "file": "index.html",
+      "selector": "#rightSec-plot-area",
+      "dynamicFile": "js/editor.js"
+    },
+    "vyd:435": {
+      "htmlId": "padTitleTop",
+      "statePath": null,
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:439": {
+      "htmlId": "padTitleBetween",
+      "statePath": null,
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:443": {
+      "htmlId": "padTitleBottom",
+      "statePath": null,
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:448": {
+      "htmlId": "padLegendTop",
+      "statePath": null,
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:452": {
+      "htmlId": "padLegendTitleGap",
+      "statePath": null,
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:456": {
+      "htmlId": "padLegendBottom",
+      "statePath": null,
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:461": {
+      "htmlId": "padCommentTop",
+      "statePath": null,
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:465": {
+      "htmlId": "padCommentBottom",
+      "statePath": null,
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:470": {
+      "htmlId": "padFooterTop",
+      "statePath": null,
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:474": {
+      "htmlId": "padFooterBottom",
+      "statePath": null,
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "Panel/rightSec-text-padding": {
+      "componentId": "vyd:431",
+      "file": "index.html",
+      "selector": "#rightSec-text-padding",
+      "dynamicFile": "js/editor.js"
+    },
+    "vyd:481": {
+      "htmlId": "btnReloadLocalFonts",
+      "statePath": null,
+      "tag": "button",
+      "type": "button",
+      "options": []
+    },
+    "vyd:484": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "button",
+      "type": "text",
+      "options": []
+    },
+    "Panel/localFontsSection": {
+      "componentId": "vyd:478",
+      "file": "index.html",
+      "selector": "#localFontsSection",
+      "dynamicFile": "js/editor.js"
+    },
+    "vyd:491": {
+      "htmlId": "allTextsFont",
+      "statePath": null,
+      "tag": "select",
+      "type": "text",
+      "options": []
+    },
+    "vyd:497": {
+      "htmlId": "allTextsColor",
+      "statePath": null,
+      "tag": "input",
+      "type": "color",
+      "options": []
+    },
+    "vyd:501": {
+      "htmlId": null,
+      "statePath": "style.text.title.font",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": null,
+          "label": "PT Sans"
+        }
+      ]
+    },
+    "vyd:506": {
+      "htmlId": null,
+      "statePath": "style.text.title.size",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:509": {
+      "htmlId": null,
+      "statePath": "style.text.title.color",
+      "tag": "input",
+      "type": "color",
+      "options": []
+    },
+    "vyd:512": {
+      "htmlId": null,
+      "statePath": "style.text.title.opacity",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:515": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "button",
+      "type": "button",
+      "options": []
+    },
+    "vyd:518": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "button",
+      "type": "button",
+      "options": []
+    },
+    "vyd:521": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": null,
+          "label": "Regular"
+        }
+      ]
+    },
+    "vyd:527": {
+      "htmlId": null,
+      "statePath": "style.text.title.align",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": "left",
+          "label": "Слева"
+        },
+        {
+          "value": "center",
+          "label": "По центру"
+        },
+        {
+          "value": "right",
+          "label": "Справа"
+        }
+      ]
+    },
+    "vyd:533": {
+      "htmlId": null,
+      "statePath": "style.text.title.lineHeight.value",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:536": {
+      "htmlId": null,
+      "statePath": "style.text.title.lineHeight.unit",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": "percent",
+          "label": "%"
+        },
+        {
+          "value": "px",
+          "label": "px"
+        }
+      ]
+    },
+    "vyd:542": {
+      "htmlId": null,
+      "statePath": "style.text.subtitle.font",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": null,
+          "label": "PT Sans"
+        }
+      ]
+    },
+    "vyd:547": {
+      "htmlId": null,
+      "statePath": "style.text.subtitle.size",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:550": {
+      "htmlId": null,
+      "statePath": "style.text.subtitle.color",
+      "tag": "input",
+      "type": "color",
+      "options": []
+    },
+    "vyd:553": {
+      "htmlId": null,
+      "statePath": "style.text.subtitle.opacity",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:556": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "button",
+      "type": "button",
+      "options": []
+    },
+    "vyd:559": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "button",
+      "type": "button",
+      "options": []
+    },
+    "vyd:562": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": null,
+          "label": "Regular"
+        }
+      ]
+    },
+    "vyd:568": {
+      "htmlId": null,
+      "statePath": "style.text.subtitle.align",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": "left",
+          "label": "Слева"
+        },
+        {
+          "value": "center",
+          "label": "По центру"
+        },
+        {
+          "value": "right",
+          "label": "Справа"
+        }
+      ]
+    },
+    "vyd:574": {
+      "htmlId": null,
+      "statePath": "style.text.subtitle.lineHeight.value",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:577": {
+      "htmlId": null,
+      "statePath": "style.text.subtitle.lineHeight.unit",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": "percent",
+          "label": "%"
+        },
+        {
+          "value": "px",
+          "label": "px"
+        }
+      ]
+    },
+    "vyd:583": {
+      "htmlId": null,
+      "statePath": "style.text.axisTitleX.font",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": null,
+          "label": "PT Sans"
+        }
+      ]
+    },
+    "vyd:588": {
+      "htmlId": null,
+      "statePath": "style.text.axisTitleX.size",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:591": {
+      "htmlId": null,
+      "statePath": "style.text.axisTitleX.color",
+      "tag": "input",
+      "type": "color",
+      "options": []
+    },
+    "vyd:594": {
+      "htmlId": null,
+      "statePath": "style.text.axisTitleX.opacity",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:597": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "button",
+      "type": "button",
+      "options": []
+    },
+    "vyd:600": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "button",
+      "type": "button",
+      "options": []
+    },
+    "vyd:603": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": null,
+          "label": "Regular"
+        }
+      ]
+    },
+    "vyd:609": {
+      "htmlId": null,
+      "statePath": "style.text.axisTitleX.lineHeight.value",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:612": {
+      "htmlId": null,
+      "statePath": "style.text.axisTitleX.lineHeight.unit",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": "percent",
+          "label": "%"
+        },
+        {
+          "value": "px",
+          "label": "px"
+        }
+      ]
+    },
+    "vyd:618": {
+      "htmlId": null,
+      "statePath": "style.text.axisTitleY.font",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": null,
+          "label": "PT Sans"
+        }
+      ]
+    },
+    "vyd:623": {
+      "htmlId": null,
+      "statePath": "style.text.axisTitleY.size",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:626": {
+      "htmlId": null,
+      "statePath": "style.text.axisTitleY.color",
+      "tag": "input",
+      "type": "color",
+      "options": []
+    },
+    "vyd:629": {
+      "htmlId": null,
+      "statePath": "style.text.axisTitleY.opacity",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:632": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "button",
+      "type": "button",
+      "options": []
+    },
+    "vyd:635": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "button",
+      "type": "button",
+      "options": []
+    },
+    "vyd:638": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": null,
+          "label": "Regular"
+        }
+      ]
+    },
+    "vyd:644": {
+      "htmlId": null,
+      "statePath": "style.text.axisTitleY.lineHeight.value",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:647": {
+      "htmlId": null,
+      "statePath": "style.text.axisTitleY.lineHeight.unit",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": "percent",
+          "label": "%"
+        },
+        {
+          "value": "px",
+          "label": "px"
+        }
+      ]
+    },
+    "vyd:653": {
+      "htmlId": null,
+      "statePath": "style.text.axisLabelX.font",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": null,
+          "label": "PT Sans"
+        }
+      ]
+    },
+    "vyd:658": {
+      "htmlId": null,
+      "statePath": "style.text.axisLabelX.size",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:661": {
+      "htmlId": null,
+      "statePath": "style.text.axisLabelX.color",
+      "tag": "input",
+      "type": "color",
+      "options": []
+    },
+    "vyd:664": {
+      "htmlId": null,
+      "statePath": "style.text.axisLabelX.opacity",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:667": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "button",
+      "type": "button",
+      "options": []
+    },
+    "vyd:670": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "button",
+      "type": "button",
+      "options": []
+    },
+    "vyd:673": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": null,
+          "label": "Regular"
+        }
+      ]
+    },
+    "vyd:679": {
+      "htmlId": null,
+      "statePath": "style.text.axisLabelX.lineHeight.value",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:682": {
+      "htmlId": null,
+      "statePath": "style.text.axisLabelX.lineHeight.unit",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": "percent",
+          "label": "%"
+        },
+        {
+          "value": "px",
+          "label": "px"
+        }
+      ]
+    },
+    "vyd:688": {
+      "htmlId": null,
+      "statePath": "style.text.axisLabelY.font",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": null,
+          "label": "PT Sans"
+        }
+      ]
+    },
+    "vyd:693": {
+      "htmlId": null,
+      "statePath": "style.text.axisLabelY.size",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:696": {
+      "htmlId": null,
+      "statePath": "style.text.axisLabelY.color",
+      "tag": "input",
+      "type": "color",
+      "options": []
+    },
+    "vyd:699": {
+      "htmlId": null,
+      "statePath": "style.text.axisLabelY.opacity",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:702": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "button",
+      "type": "button",
+      "options": []
+    },
+    "vyd:705": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "button",
+      "type": "button",
+      "options": []
+    },
+    "vyd:708": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": null,
+          "label": "Regular"
+        }
+      ]
+    },
+    "vyd:714": {
+      "htmlId": null,
+      "statePath": "style.text.axisLabelY.lineHeight.value",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:717": {
+      "htmlId": null,
+      "statePath": "style.text.axisLabelY.lineHeight.unit",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": "percent",
+          "label": "%"
+        },
+        {
+          "value": "px",
+          "label": "px"
+        }
+      ]
+    },
+    "vyd:723": {
+      "htmlId": null,
+      "statePath": "style.text.legendTitle.font",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": null,
+          "label": "PT Sans"
+        }
+      ]
+    },
+    "vyd:728": {
+      "htmlId": null,
+      "statePath": "style.text.legendTitle.size",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:731": {
+      "htmlId": null,
+      "statePath": "style.text.legendTitle.color",
+      "tag": "input",
+      "type": "color",
+      "options": []
+    },
+    "vyd:734": {
+      "htmlId": null,
+      "statePath": "style.text.legendTitle.opacity",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:737": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "button",
+      "type": "button",
+      "options": []
+    },
+    "vyd:740": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "button",
+      "type": "button",
+      "options": []
+    },
+    "vyd:743": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": null,
+          "label": "Regular"
+        }
+      ]
+    },
+    "vyd:749": {
+      "htmlId": null,
+      "statePath": "style.text.legendTitle.align",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": "left",
+          "label": "Слева"
+        },
+        {
+          "value": "center",
+          "label": "По центру"
+        },
+        {
+          "value": "right",
+          "label": "Справа"
+        }
+      ]
+    },
+    "vyd:755": {
+      "htmlId": null,
+      "statePath": "style.text.legendTitle.lineHeight.value",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:758": {
+      "htmlId": null,
+      "statePath": "style.text.legendTitle.lineHeight.unit",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": "percent",
+          "label": "%"
+        },
+        {
+          "value": "px",
+          "label": "px"
+        }
+      ]
+    },
+    "vyd:764": {
+      "htmlId": null,
+      "statePath": "style.text.legendLabel.font",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": null,
+          "label": "PT Sans"
+        }
+      ]
+    },
+    "vyd:769": {
+      "htmlId": null,
+      "statePath": "style.text.legendLabel.size",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:772": {
+      "htmlId": null,
+      "statePath": "style.text.legendLabel.color",
+      "tag": "input",
+      "type": "color",
+      "options": []
+    },
+    "vyd:775": {
+      "htmlId": null,
+      "statePath": "style.text.legendLabel.opacity",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:778": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "button",
+      "type": "button",
+      "options": []
+    },
+    "vyd:781": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "button",
+      "type": "button",
+      "options": []
+    },
+    "vyd:784": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": null,
+          "label": "Regular"
+        }
+      ]
+    },
+    "vyd:790": {
+      "htmlId": null,
+      "statePath": "style.text.legendLabel.align",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": "left",
+          "label": "Слева"
+        },
+        {
+          "value": "center",
+          "label": "По центру"
+        },
+        {
+          "value": "right",
+          "label": "Справа"
+        }
+      ]
+    },
+    "vyd:796": {
+      "htmlId": null,
+      "statePath": "style.text.legendLabel.lineHeight.value",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:799": {
+      "htmlId": null,
+      "statePath": "style.text.legendLabel.lineHeight.unit",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": "percent",
+          "label": "%"
+        },
+        {
+          "value": "px",
+          "label": "px"
+        }
+      ]
+    },
+    "vyd:805": {
+      "htmlId": null,
+      "statePath": "style.text.comment.font",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": null,
+          "label": "PT Sans"
+        }
+      ]
+    },
+    "vyd:810": {
+      "htmlId": null,
+      "statePath": "style.text.comment.size",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:813": {
+      "htmlId": null,
+      "statePath": "style.text.comment.color",
+      "tag": "input",
+      "type": "color",
+      "options": []
+    },
+    "vyd:816": {
+      "htmlId": null,
+      "statePath": "style.text.comment.opacity",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:819": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "button",
+      "type": "button",
+      "options": []
+    },
+    "vyd:822": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "button",
+      "type": "button",
+      "options": []
+    },
+    "vyd:825": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": null,
+          "label": "Regular"
+        }
+      ]
+    },
+    "vyd:831": {
+      "htmlId": null,
+      "statePath": "style.text.comment.align",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": "left",
+          "label": "Слева"
+        },
+        {
+          "value": "center",
+          "label": "По центру"
+        },
+        {
+          "value": "right",
+          "label": "Справа"
+        }
+      ]
+    },
+    "vyd:837": {
+      "htmlId": null,
+      "statePath": "style.text.comment.lineHeight.value",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:840": {
+      "htmlId": null,
+      "statePath": "style.text.comment.lineHeight.unit",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": "percent",
+          "label": "%"
+        },
+        {
+          "value": "px",
+          "label": "px"
+        }
+      ]
+    },
+    "vyd:846": {
+      "htmlId": null,
+      "statePath": "style.text.footer.font",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": null,
+          "label": "PT Sans"
+        }
+      ]
+    },
+    "vyd:851": {
+      "htmlId": null,
+      "statePath": "style.text.footer.size",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:854": {
+      "htmlId": null,
+      "statePath": "style.text.footer.color",
+      "tag": "input",
+      "type": "color",
+      "options": []
+    },
+    "vyd:857": {
+      "htmlId": null,
+      "statePath": "style.text.footer.opacity",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:860": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "button",
+      "type": "button",
+      "options": []
+    },
+    "vyd:863": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "button",
+      "type": "button",
+      "options": []
+    },
+    "vyd:866": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": null,
+          "label": "Regular"
+        }
+      ]
+    },
+    "vyd:872": {
+      "htmlId": null,
+      "statePath": "style.text.footer.align",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": "left",
+          "label": "Слева"
+        },
+        {
+          "value": "center",
+          "label": "По центру"
+        },
+        {
+          "value": "right",
+          "label": "Справа"
+        }
+      ]
+    },
+    "vyd:878": {
+      "htmlId": null,
+      "statePath": "style.text.footer.lineHeight.value",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:881": {
+      "htmlId": null,
+      "statePath": "style.text.footer.lineHeight.unit",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": "percent",
+          "label": "%"
+        },
+        {
+          "value": "px",
+          "label": "px"
+        }
+      ]
+    },
+    "vyd:887": {
+      "htmlId": null,
+      "statePath": "style.text.valueLabel.font",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": null,
+          "label": "PT Sans"
+        }
+      ]
+    },
+    "vyd:892": {
+      "htmlId": null,
+      "statePath": "style.text.valueLabel.size",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:895": {
+      "htmlId": null,
+      "statePath": "style.text.valueLabel.color",
+      "tag": "input",
+      "type": "color",
+      "options": []
+    },
+    "vyd:898": {
+      "htmlId": null,
+      "statePath": "style.text.valueLabel.opacity",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:901": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "button",
+      "type": "button",
+      "options": []
+    },
+    "vyd:904": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "button",
+      "type": "button",
+      "options": []
+    },
+    "vyd:907": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": null,
+          "label": "Regular"
+        }
+      ]
+    },
+    "vyd:913": {
+      "htmlId": null,
+      "statePath": "style.text.valueLabel.lineHeight.value",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:916": {
+      "htmlId": null,
+      "statePath": "style.text.valueLabel.lineHeight.unit",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": "percent",
+          "label": "%"
+        },
+        {
+          "value": "px",
+          "label": "px"
+        }
+      ]
+    },
+    "vyd:922": {
+      "htmlId": null,
+      "statePath": "style.text.pointLabelName.font",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": null,
+          "label": "PT Sans"
+        }
+      ]
+    },
+    "vyd:927": {
+      "htmlId": null,
+      "statePath": "style.text.pointLabelName.size",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:930": {
+      "htmlId": null,
+      "statePath": "style.text.pointLabelName.color",
+      "tag": "input",
+      "type": "color",
+      "options": []
+    },
+    "vyd:933": {
+      "htmlId": null,
+      "statePath": "style.text.pointLabelName.opacity",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:936": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "button",
+      "type": "button",
+      "options": []
+    },
+    "vyd:939": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "button",
+      "type": "button",
+      "options": []
+    },
+    "vyd:942": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": null,
+          "label": "Regular"
+        }
+      ]
+    },
+    "vyd:948": {
+      "htmlId": null,
+      "statePath": "style.text.pointLabelName.lineHeight.value",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:951": {
+      "htmlId": null,
+      "statePath": "style.text.pointLabelName.lineHeight.unit",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": "percent",
+          "label": "%"
+        },
+        {
+          "value": "px",
+          "label": "px"
+        }
+      ]
+    },
+    "vyd:957": {
+      "htmlId": null,
+      "statePath": "style.text.pointLabelSeries.font",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": null,
+          "label": "PT Sans"
+        }
+      ]
+    },
+    "vyd:962": {
+      "htmlId": null,
+      "statePath": "style.text.pointLabelSeries.size",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:965": {
+      "htmlId": null,
+      "statePath": "style.text.pointLabelSeries.color",
+      "tag": "input",
+      "type": "color",
+      "options": []
+    },
+    "vyd:968": {
+      "htmlId": null,
+      "statePath": "style.text.pointLabelSeries.opacity",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:971": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "button",
+      "type": "button",
+      "options": []
+    },
+    "vyd:974": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "button",
+      "type": "button",
+      "options": []
+    },
+    "vyd:977": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": null,
+          "label": "Regular"
+        }
+      ]
+    },
+    "vyd:983": {
+      "htmlId": null,
+      "statePath": "style.text.pointLabelSeries.lineHeight.value",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:986": {
+      "htmlId": null,
+      "statePath": "style.text.pointLabelSeries.lineHeight.unit",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": "percent",
+          "label": "%"
+        },
+        {
+          "value": "px",
+          "label": "px"
+        }
+      ]
+    },
+    "vyd:992": {
+      "htmlId": null,
+      "statePath": "style.text.pointLabelX.font",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": null,
+          "label": "PT Sans"
+        }
+      ]
+    },
+    "vyd:997": {
+      "htmlId": null,
+      "statePath": "style.text.pointLabelX.size",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1000": {
+      "htmlId": null,
+      "statePath": "style.text.pointLabelX.color",
+      "tag": "input",
+      "type": "color",
+      "options": []
+    },
+    "vyd:1003": {
+      "htmlId": null,
+      "statePath": "style.text.pointLabelX.opacity",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1006": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "button",
+      "type": "button",
+      "options": []
+    },
+    "vyd:1009": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "button",
+      "type": "button",
+      "options": []
+    },
+    "vyd:1012": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": null,
+          "label": "Regular"
+        }
+      ]
+    },
+    "vyd:1018": {
+      "htmlId": null,
+      "statePath": "style.text.pointLabelX.lineHeight.value",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1021": {
+      "htmlId": null,
+      "statePath": "style.text.pointLabelX.lineHeight.unit",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": "percent",
+          "label": "%"
+        },
+        {
+          "value": "px",
+          "label": "px"
+        }
+      ]
+    },
+    "vyd:1027": {
+      "htmlId": null,
+      "statePath": "style.text.pointLabelY.font",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": null,
+          "label": "PT Sans"
+        }
+      ]
+    },
+    "vyd:1032": {
+      "htmlId": null,
+      "statePath": "style.text.pointLabelY.size",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1035": {
+      "htmlId": null,
+      "statePath": "style.text.pointLabelY.color",
+      "tag": "input",
+      "type": "color",
+      "options": []
+    },
+    "vyd:1038": {
+      "htmlId": null,
+      "statePath": "style.text.pointLabelY.opacity",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1041": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "button",
+      "type": "button",
+      "options": []
+    },
+    "vyd:1044": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "button",
+      "type": "button",
+      "options": []
+    },
+    "vyd:1047": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": null,
+          "label": "Regular"
+        }
+      ]
+    },
+    "vyd:1053": {
+      "htmlId": null,
+      "statePath": "style.text.pointLabelY.lineHeight.value",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1056": {
+      "htmlId": null,
+      "statePath": "style.text.pointLabelY.lineHeight.unit",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": "percent",
+          "label": "%"
+        },
+        {
+          "value": "px",
+          "label": "px"
+        }
+      ]
+    },
+    "vyd:1062": {
+      "htmlId": null,
+      "statePath": "style.text.endName.font",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": null,
+          "label": "PT Sans"
+        }
+      ]
+    },
+    "vyd:1067": {
+      "htmlId": null,
+      "statePath": "style.text.endName.size",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1070": {
+      "htmlId": null,
+      "statePath": "style.text.endName.color",
+      "tag": "input",
+      "type": "color",
+      "options": []
+    },
+    "vyd:1073": {
+      "htmlId": null,
+      "statePath": "style.text.endName.opacity",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1076": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "button",
+      "type": "button",
+      "options": []
+    },
+    "vyd:1079": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "button",
+      "type": "button",
+      "options": []
+    },
+    "vyd:1082": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": null,
+          "label": "Regular"
+        }
+      ]
+    },
+    "vyd:1088": {
+      "htmlId": null,
+      "statePath": "style.text.endName.lineHeight.value",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1091": {
+      "htmlId": null,
+      "statePath": "style.text.endName.lineHeight.unit",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": "percent",
+          "label": "%"
+        },
+        {
+          "value": "px",
+          "label": "px"
+        }
+      ]
+    },
+    "vyd:1097": {
+      "htmlId": null,
+      "statePath": "style.text.endValue.font",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": null,
+          "label": "PT Sans"
+        }
+      ]
+    },
+    "vyd:1102": {
+      "htmlId": null,
+      "statePath": "style.text.endValue.size",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1105": {
+      "htmlId": null,
+      "statePath": "style.text.endValue.color",
+      "tag": "input",
+      "type": "color",
+      "options": []
+    },
+    "vyd:1108": {
+      "htmlId": null,
+      "statePath": "style.text.endValue.opacity",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1111": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "button",
+      "type": "button",
+      "options": []
+    },
+    "vyd:1114": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "button",
+      "type": "button",
+      "options": []
+    },
+    "vyd:1117": {
+      "htmlId": null,
+      "statePath": null,
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": null,
+          "label": "Regular"
+        }
+      ]
+    },
+    "vyd:1123": {
+      "htmlId": null,
+      "statePath": "style.text.endValue.lineHeight.value",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1126": {
+      "htmlId": null,
+      "statePath": "style.text.endValue.lineHeight.unit",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": "percent",
+          "label": "%"
+        },
+        {
+          "value": "px",
+          "label": "px"
+        }
+      ]
+    },
+    "Panel/rightSec-text-styles": {
+      "componentId": "vyd:488",
+      "file": "index.html",
+      "selector": "#rightSec-text-styles",
+      "dynamicFile": "js/editor.js"
+    },
+    "vyd:1135": {
+      "htmlId": null,
+      "statePath": "style.axes.x.position",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": "bottom",
+          "label": "Снизу"
+        },
+        {
+          "value": "top",
+          "label": "Сверху"
+        }
+      ]
+    },
+    "vyd:1142": {
+      "htmlId": null,
+      "statePath": "style.axes.x.title.align",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": "center",
+          "label": "По центру"
+        },
+        {
+          "value": "left",
+          "label": "Слева"
+        },
+        {
+          "value": "right",
+          "label": "Справа"
+        }
+      ]
+    },
+    "vyd:1148": {
+      "htmlId": null,
+      "statePath": "style.axes.x.title.gap",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1153": {
+      "htmlId": null,
+      "statePath": "style.axes.x.line.show",
+      "tag": "input",
+      "type": "checkbox",
+      "options": []
+    },
+    "vyd:1157": {
+      "htmlId": null,
+      "statePath": "style.axes.x.line.color",
+      "tag": "input",
+      "type": "color",
+      "options": []
+    },
+    "vyd:1160": {
+      "htmlId": null,
+      "statePath": "style.axes.x.line.opacity",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1164": {
+      "htmlId": null,
+      "statePath": "style.axes.x.line.width",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1169": {
+      "htmlId": null,
+      "statePath": "style.axes.x.ticks.show",
+      "tag": "input",
+      "type": "checkbox",
+      "options": []
+    },
+    "vyd:1173": {
+      "htmlId": null,
+      "statePath": "style.axes.x.ticks.width",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1177": {
+      "htmlId": null,
+      "statePath": "style.axes.x.ticks.length",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1182": {
+      "htmlId": null,
+      "statePath": "style.axes.x.labels.show",
+      "tag": "input",
+      "type": "checkbox",
+      "options": []
+    },
+    "vyd:1186": {
+      "htmlId": null,
+      "statePath": "style.axes.x.labels.padding",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1190": {
+      "htmlId": null,
+      "statePath": "style.axes.x.labels.step",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1194": {
+      "htmlId": null,
+      "statePath": "style.axes.x.labels.angle",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": "0",
+          "label": "Горизонтально"
+        },
+        {
+          "value": "90",
+          "label": "Вертикально"
+        },
+        {
+          "value": "-90",
+          "label": "Вертикально (вниз)"
+        }
+      ]
+    },
+    "vyd:1201": {
+      "htmlId": null,
+      "statePath": "style.axes.x.grid.show",
+      "tag": "input",
+      "type": "checkbox",
+      "options": []
+    },
+    "vyd:1205": {
+      "htmlId": null,
+      "statePath": "style.axes.x.grid.color",
+      "tag": "input",
+      "type": "color",
+      "options": []
+    },
+    "vyd:1208": {
+      "htmlId": null,
+      "statePath": "style.axes.x.grid.opacity",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1212": {
+      "htmlId": null,
+      "statePath": "style.axes.x.grid.width",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1218": {
+      "htmlId": null,
+      "statePath": "style.axes.x.range.min",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1222": {
+      "htmlId": null,
+      "statePath": "style.axes.x.range.max",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "Panel/rightSec-axis-x": {
+      "componentId": "vyd:1132",
+      "file": "index.html",
+      "selector": "#rightSec-axis-x",
+      "dynamicFile": "js/editor.js"
+    },
+    "vyd:1229": {
+      "htmlId": null,
+      "statePath": "style.axes.y.position",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": "left",
+          "label": "Слева"
+        },
+        {
+          "value": "right",
+          "label": "Справа"
+        }
+      ]
+    },
+    "vyd:1236": {
+      "htmlId": null,
+      "statePath": "style.axes.y.title.gap",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1241": {
+      "htmlId": null,
+      "statePath": "style.axes.y.line.show",
+      "tag": "input",
+      "type": "checkbox",
+      "options": []
+    },
+    "vyd:1245": {
+      "htmlId": null,
+      "statePath": "style.axes.y.line.color",
+      "tag": "input",
+      "type": "color",
+      "options": []
+    },
+    "vyd:1248": {
+      "htmlId": null,
+      "statePath": "style.axes.y.line.opacity",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1252": {
+      "htmlId": null,
+      "statePath": "style.axes.y.line.width",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1257": {
+      "htmlId": null,
+      "statePath": "style.axes.y.ticks.show",
+      "tag": "input",
+      "type": "checkbox",
+      "options": []
+    },
+    "vyd:1261": {
+      "htmlId": null,
+      "statePath": "style.axes.y.ticks.width",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1265": {
+      "htmlId": null,
+      "statePath": "style.axes.y.ticks.length",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1270": {
+      "htmlId": null,
+      "statePath": "style.axes.y.labels.show",
+      "tag": "input",
+      "type": "checkbox",
+      "options": []
+    },
+    "vyd:1274": {
+      "htmlId": null,
+      "statePath": "style.axes.y.labels.padding",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1278": {
+      "htmlId": null,
+      "statePath": "style.axes.y.labels.step",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1282": {
+      "htmlId": null,
+      "statePath": "style.axes.y.labels.angle",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": "0",
+          "label": "Горизонтально"
+        },
+        {
+          "value": "90",
+          "label": "Вертикально"
+        },
+        {
+          "value": "-90",
+          "label": "Вертикально (вниз)"
+        }
+      ]
+    },
+    "vyd:1289": {
+      "htmlId": null,
+      "statePath": "style.axes.y.grid.show",
+      "tag": "input",
+      "type": "checkbox",
+      "options": []
+    },
+    "vyd:1293": {
+      "htmlId": null,
+      "statePath": "style.axes.y.grid.color",
+      "tag": "input",
+      "type": "color",
+      "options": []
+    },
+    "vyd:1296": {
+      "htmlId": null,
+      "statePath": "style.axes.y.grid.opacity",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1300": {
+      "htmlId": null,
+      "statePath": "style.axes.y.grid.width",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1306": {
+      "htmlId": null,
+      "statePath": "style.axes.y.range.min",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1310": {
+      "htmlId": null,
+      "statePath": "style.axes.y.range.max",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "Panel/rightSec-axis-y": {
+      "componentId": "vyd:1226",
+      "file": "index.html",
+      "selector": "#rightSec-axis-y",
+      "dynamicFile": "js/editor.js"
+    },
+    "vyd:1317": {
+      "htmlId": "heatmapColorMode",
+      "statePath": null,
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": "scheme",
+          "label": "Цветовая схема"
+        },
+        {
+          "value": "custom",
+          "label": "Свой градиент"
+        }
+      ]
+    },
+    "vyd:1323": {
+      "htmlId": "heatmapScheme",
+      "statePath": null,
+      "tag": "select",
+      "type": "text",
+      "options": []
+    },
+    "vyd:1329": {
+      "htmlId": "heatmapStopAdd",
+      "statePath": null,
+      "tag": "button",
+      "type": "button",
+      "options": []
+    },
+    "vyd:1332": {
+      "htmlId": "heatmapStopsFromData",
+      "statePath": null,
+      "tag": "button",
+      "type": "button",
+      "options": []
+    },
+    "vyd:1337": {
+      "htmlId": null,
+      "statePath": "style.heatmap.legendGradientLength",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1341": {
+      "htmlId": null,
+      "statePath": "style.heatmap.legendTitleShow",
+      "tag": "input",
+      "type": "checkbox",
+      "options": []
+    },
+    "Panel/rightSec-heatmap": {
+      "componentId": "vyd:1314",
+      "file": "index.html",
+      "selector": "#rightSec-heatmap",
+      "dynamicFile": "js/editor.js"
+    },
+    "vyd:1349": {
+      "htmlId": "markColor",
+      "statePath": "style.markColor",
+      "tag": "input",
+      "type": "color",
+      "options": []
+    },
+    "vyd:1352": {
+      "htmlId": null,
+      "statePath": "style.markOpacity",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1356": {
+      "htmlId": "bgColor",
+      "statePath": "style.backgroundColor",
+      "tag": "input",
+      "type": "color",
+      "options": []
+    },
+    "vyd:1359": {
+      "htmlId": null,
+      "statePath": "style.bgOpacity",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1363": {
+      "htmlId": "colorMode",
+      "statePath": null,
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": "scheme",
+          "label": "Цветовая схема"
+        },
+        {
+          "value": "custom",
+          "label": "Свои цвета"
+        }
+      ]
+    },
+    "vyd:1369": {
+      "htmlId": "scheme",
+      "statePath": null,
+      "tag": "select",
+      "type": "text",
+      "options": []
+    },
+    "Panel/rightSec-colors": {
+      "componentId": "vyd:1346",
+      "file": "index.html",
+      "selector": "#rightSec-colors",
+      "dynamicFile": "js/editor.js"
+    },
+    "vyd:1378": {
+      "htmlId": "barGapMode",
+      "statePath": "style.barGap.mode",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": "gap",
+          "label": "Зазор между"
+        },
+        {
+          "value": "fixed",
+          "label": "Фиксированная ширина"
+        }
+      ]
+    },
+    "vyd:1383": {
+      "htmlId": null,
+      "statePath": "style.barGap.unit",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": "percent",
+          "label": "%"
+        },
+        {
+          "value": "pixels",
+          "label": "px"
+        }
+      ]
+    },
+    "vyd:1388": {
+      "htmlId": null,
+      "statePath": "style.barGap.value",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1392": {
+      "htmlId": null,
+      "statePath": "style.barGap.fixedWidth",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1396": {
+      "htmlId": "lollipopStemWidth",
+      "statePath": "style.lollipopStemWidth",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1400": {
+      "htmlId": "lollipopHeadDiameter",
+      "statePath": "style.lollipopHeadDiameter",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1404": {
+      "htmlId": null,
+      "statePath": "style.markStroke.show",
+      "tag": "input",
+      "type": "checkbox",
+      "options": []
+    },
+    "vyd:1408": {
+      "htmlId": null,
+      "statePath": "style.markStroke.width",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1412": {
+      "htmlId": null,
+      "statePath": "style.markStroke.color",
+      "tag": "input",
+      "type": "color",
+      "options": []
+    },
+    "vyd:1416": {
+      "htmlId": "strokeWidth",
+      "statePath": "style.strokeWidth",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1420": {
+      "htmlId": "pointSize",
+      "statePath": "style.pointSize",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1424": {
+      "htmlId": "areaOpacity",
+      "statePath": "style.areaOpacity",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "Panel/rightSec-shapes": {
+      "componentId": "vyd:1375",
+      "file": "index.html",
+      "selector": "#rightSec-shapes",
+      "dynamicFile": "js/editor.js"
+    },
+    "vyd:1433": {
+      "htmlId": null,
+      "statePath": "style.pointProjections.x.show",
+      "tag": "input",
+      "type": "checkbox",
+      "options": []
+    },
+    "vyd:1437": {
+      "htmlId": null,
+      "statePath": "style.pointProjections.x.color",
+      "tag": "input",
+      "type": "color",
+      "options": []
+    },
+    "vyd:1440": {
+      "htmlId": null,
+      "statePath": "style.pointProjections.x.opacity",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1444": {
+      "htmlId": null,
+      "statePath": "style.pointProjections.x.width",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1449": {
+      "htmlId": null,
+      "statePath": "style.pointProjections.y.show",
+      "tag": "input",
+      "type": "checkbox",
+      "options": []
+    },
+    "vyd:1453": {
+      "htmlId": null,
+      "statePath": "style.pointProjections.y.color",
+      "tag": "input",
+      "type": "color",
+      "options": []
+    },
+    "vyd:1456": {
+      "htmlId": null,
+      "statePath": "style.pointProjections.y.opacity",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1460": {
+      "htmlId": null,
+      "statePath": "style.pointProjections.y.width",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "Panel/pointProjectionsSection": {
+      "componentId": "vyd:1428",
+      "file": "index.html",
+      "selector": "#pointProjectionsSection",
+      "dynamicFile": "js/editor.js"
+    },
+    "vyd:1467": {
+      "htmlId": null,
+      "statePath": "style.valueLabels.show",
+      "tag": "input",
+      "type": "checkbox",
+      "options": []
+    },
+    "vyd:1472": {
+      "htmlId": null,
+      "statePath": "style.valueLabels.point.valuesOnly",
+      "tag": "input",
+      "type": "checkbox",
+      "options": []
+    },
+    "vyd:1477": {
+      "htmlId": null,
+      "statePath": "style.valueLabels.point.showName",
+      "tag": "input",
+      "type": "checkbox",
+      "options": []
+    },
+    "vyd:1481": {
+      "htmlId": null,
+      "statePath": "style.valueLabels.point.showSeries",
+      "tag": "input",
+      "type": "checkbox",
+      "options": []
+    },
+    "vyd:1485": {
+      "htmlId": null,
+      "statePath": "style.valueLabels.point.showX",
+      "tag": "input",
+      "type": "checkbox",
+      "options": []
+    },
+    "vyd:1489": {
+      "htmlId": null,
+      "statePath": "style.valueLabels.point.showY",
+      "tag": "input",
+      "type": "checkbox",
+      "options": []
+    },
+    "vyd:1493": {
+      "htmlId": null,
+      "statePath": "style.valueLabels.position",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": "top_out",
+          "label": "У вершины снаружи"
+        },
+        {
+          "value": "top_in",
+          "label": "У вершины внутри"
+        },
+        {
+          "value": "center",
+          "label": "По центру"
+        },
+        {
+          "value": "base",
+          "label": "У основания"
+        },
+        {
+          "value": "base_in",
+          "label": "У основания внутри"
+        }
+      ]
+    },
+    "vyd:1499": {
+      "htmlId": null,
+      "statePath": "style.valueLabels.offsetX",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1503": {
+      "htmlId": null,
+      "statePath": "style.valueLabels.offsetY",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1508": {
+      "htmlId": null,
+      "statePath": "style.valueLabels.numberFormat.prefix",
+      "tag": "input",
+      "type": "text",
+      "options": []
+    },
+    "vyd:1512": {
+      "htmlId": null,
+      "statePath": "style.valueLabels.numberFormat.suffix",
+      "tag": "input",
+      "type": "text",
+      "options": []
+    },
+    "vyd:1516": {
+      "htmlId": null,
+      "statePath": "style.valueLabels.marker",
+      "tag": "input",
+      "type": "checkbox",
+      "options": []
+    },
+    "vyd:1520": {
+      "htmlId": null,
+      "statePath": "style.valueLabels.markerSize",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1524": {
+      "htmlId": null,
+      "statePath": "style.valueLabels.markerStroke",
+      "tag": "input",
+      "type": "checkbox",
+      "options": []
+    },
+    "vyd:1528": {
+      "htmlId": null,
+      "statePath": "style.valueLabels.markerStrokeColor",
+      "tag": "input",
+      "type": "color",
+      "options": []
+    },
+    "vyd:1531": {
+      "htmlId": null,
+      "statePath": "style.valueLabels.markerStrokeOpacity",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1535": {
+      "htmlId": null,
+      "statePath": "style.valueLabels.markerStrokeWidth",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "Panel/rightSec-value-labels": {
+      "componentId": "vyd:1464",
+      "file": "index.html",
+      "selector": "#rightSec-value-labels",
+      "dynamicFile": "js/editor.js"
+    },
+    "vyd:1542": {
+      "htmlId": null,
+      "statePath": "style.endMarkers.showName",
+      "tag": "input",
+      "type": "checkbox",
+      "options": []
+    },
+    "vyd:1546": {
+      "htmlId": null,
+      "statePath": "style.endMarkers.showValue",
+      "tag": "input",
+      "type": "checkbox",
+      "options": []
+    },
+    "vyd:1551": {
+      "htmlId": null,
+      "statePath": "style.endMarkers.name.dx",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1555": {
+      "htmlId": null,
+      "statePath": "style.endMarkers.name.dy",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1560": {
+      "htmlId": null,
+      "statePath": "style.endMarkers.value.dx",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1564": {
+      "htmlId": null,
+      "statePath": "style.endMarkers.value.dy",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1570": {
+      "htmlId": null,
+      "statePath": "style.endMarkers.left.show",
+      "tag": "input",
+      "type": "checkbox",
+      "options": []
+    },
+    "vyd:1574": {
+      "htmlId": null,
+      "statePath": "style.endMarkers.left.marker",
+      "tag": "input",
+      "type": "checkbox",
+      "options": []
+    },
+    "vyd:1578": {
+      "htmlId": null,
+      "statePath": "style.endMarkers.left.markerSize",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1582": {
+      "htmlId": null,
+      "statePath": "style.endMarkers.left.markerStroke",
+      "tag": "input",
+      "type": "checkbox",
+      "options": []
+    },
+    "vyd:1586": {
+      "htmlId": null,
+      "statePath": "style.endMarkers.left.markerStrokeColor",
+      "tag": "input",
+      "type": "color",
+      "options": []
+    },
+    "vyd:1589": {
+      "htmlId": null,
+      "statePath": "style.endMarkers.left.markerStrokeOpacity",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1593": {
+      "htmlId": null,
+      "statePath": "style.endMarkers.left.markerStrokeWidth",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1598": {
+      "htmlId": null,
+      "statePath": "style.endMarkers.right.show",
+      "tag": "input",
+      "type": "checkbox",
+      "options": []
+    },
+    "vyd:1602": {
+      "htmlId": null,
+      "statePath": "style.endMarkers.right.marker",
+      "tag": "input",
+      "type": "checkbox",
+      "options": []
+    },
+    "vyd:1606": {
+      "htmlId": null,
+      "statePath": "style.endMarkers.right.markerSize",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1610": {
+      "htmlId": null,
+      "statePath": "style.endMarkers.right.markerStroke",
+      "tag": "input",
+      "type": "checkbox",
+      "options": []
+    },
+    "vyd:1614": {
+      "htmlId": null,
+      "statePath": "style.endMarkers.right.markerStrokeColor",
+      "tag": "input",
+      "type": "color",
+      "options": []
+    },
+    "vyd:1617": {
+      "htmlId": null,
+      "statePath": "style.endMarkers.right.markerStrokeOpacity",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "vyd:1621": {
+      "htmlId": null,
+      "statePath": "style.endMarkers.right.markerStrokeWidth",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "Panel/rightSec-end-markers": {
+      "componentId": "vyd:1539",
+      "file": "index.html",
+      "selector": "#rightSec-end-markers",
+      "dynamicFile": "js/editor.js"
+    },
+    "vyd:1628": {
+      "htmlId": "showLegend",
+      "statePath": "style.showLegend",
+      "tag": "input",
+      "type": "checkbox",
+      "options": []
+    },
+    "vyd:1632": {
+      "htmlId": "legendMarkerShape",
+      "statePath": "style.legend.markerShape",
+      "tag": "select",
+      "type": "text",
+      "options": [
+        {
+          "value": "square",
+          "label": "Квадрат ■"
+        },
+        {
+          "value": "circle",
+          "label": "Круг ●"
+        }
+      ]
+    },
+    "vyd:1638": {
+      "htmlId": null,
+      "statePath": "style.legend.markerFontSize",
+      "tag": "input",
+      "type": "number",
+      "options": []
+    },
+    "Panel/rightSec-display": {
+      "componentId": "vyd:1625",
+      "file": "index.html",
+      "selector": "#rightSec-display",
+      "dynamicFile": "js/editor.js"
+    },
+    "App/Header": {
+      "componentId": "vyd:1643",
+      "file": "index.html",
+      "selector": ".header"
+    },
+    "App/Footer": {
+      "componentId": "vyd:1649",
+      "file": "index.html",
+      "selector": ".footer"
+    },
+    "App/Zoom": {
+      "componentId": "vyd:1654",
+      "file": "css/editor.css",
+      "selector": ".zoom-controls"
+    },
+    "Chart/bar": {
+      "componentId": "vyd:1659",
+      "file": "js/editor.js",
+      "chartType": "bar",
+      "note": "Representative editable vectors; exact Vega chart rendering remains in the website."
+    },
+    "Chart/barStack": {
+      "componentId": "vyd:1691",
+      "file": "js/editor.js",
+      "chartType": "barStack",
+      "note": "Representative editable vectors; exact Vega chart rendering remains in the website."
+    },
+    "Chart/barStackNorm": {
+      "componentId": "vyd:1747",
+      "file": "js/editor.js",
+      "chartType": "barStackNorm",
+      "note": "Representative editable vectors; exact Vega chart rendering remains in the website."
+    },
+    "Chart/barh": {
+      "componentId": "vyd:1803",
+      "file": "js/editor.js",
+      "chartType": "barh",
+      "note": "Representative editable vectors; exact Vega chart rendering remains in the website."
+    },
+    "Chart/barhStack": {
+      "componentId": "vyd:1829",
+      "file": "js/editor.js",
+      "chartType": "barhStack",
+      "note": "Representative editable vectors; exact Vega chart rendering remains in the website."
+    },
+    "Chart/barhStackNorm": {
+      "componentId": "vyd:1867",
+      "file": "js/editor.js",
+      "chartType": "barhStackNorm",
+      "note": "Representative editable vectors; exact Vega chart rendering remains in the website."
+    },
+    "Chart/lollipopH": {
+      "componentId": "vyd:1905",
+      "file": "js/editor.js",
+      "chartType": "lollipopH",
+      "note": "Representative editable vectors; exact Vega chart rendering remains in the website."
+    },
+    "Chart/lollipop": {
+      "componentId": "vyd:1937",
+      "file": "js/editor.js",
+      "chartType": "lollipop",
+      "note": "Representative editable vectors; exact Vega chart rendering remains in the website."
+    },
+    "Chart/line": {
+      "componentId": "vyd:1981",
+      "file": "js/editor.js",
+      "chartType": "line",
+      "note": "Representative editable vectors; exact Vega chart rendering remains in the website."
+    },
+    "Chart/lineStepBefore": {
+      "componentId": "vyd:2002",
+      "file": "js/editor.js",
+      "chartType": "lineStepBefore",
+      "note": "Representative editable vectors; exact Vega chart rendering remains in the website."
+    },
+    "Chart/lineStepAfter": {
+      "componentId": "vyd:2023",
+      "file": "js/editor.js",
+      "chartType": "lineStepAfter",
+      "note": "Representative editable vectors; exact Vega chart rendering remains in the website."
+    },
+    "Chart/area": {
+      "componentId": "vyd:2044",
+      "file": "js/editor.js",
+      "chartType": "area",
+      "note": "Representative editable vectors; exact Vega chart rendering remains in the website."
+    },
+    "Chart/point": {
+      "componentId": "vyd:2066",
+      "file": "js/editor.js",
+      "chartType": "point",
+      "note": "Representative editable vectors; exact Vega chart rendering remains in the website."
+    },
+    "Chart/heatmap": {
+      "componentId": "vyd:2106",
+      "file": "js/editor.js",
+      "chartType": "heatmap",
+      "note": "Representative editable vectors; exact Vega chart rendering remains in the website."
+    },
+    "Mobile/mobile-eyebrow": {
+      "componentId": "vyd:5805",
+      "file": "index.html",
+      "selector": ".mobile-eyebrow"
+    },
+    "Mobile/h2": {
+      "componentId": "vyd:5807",
+      "file": "index.html",
+      "selector": ".h2"
+    },
+    "Mobile/mobile-description": {
+      "componentId": "vyd:5809",
+      "file": "index.html",
+      "selector": ".mobile-description"
+    },
+    "Mobile/mobile-notice": {
+      "componentId": "vyd:5811",
+      "file": "index.html",
+      "selector": ".mobile-notice"
+    },
+    "Mobile/mobile-features": {
+      "componentId": "vyd:5813",
+      "file": "index.html",
+      "selector": ".mobile-features"
+    },
+    "Mobile/mobile-github": {
+      "componentId": "vyd:5815",
+      "file": "index.html",
+      "selector": ".mobile-github"
+    },
+    "Mobile/mobile-credit": {
+      "componentId": "vyd:5817",
+      "file": "index.html",
+      "selector": ".mobile-credit"
+    }
+  },
+  "nativeComponents": {
+    "UI/Button/default": {
+      "id": 31,
+      "source": {
+        "file": "css/editor.css",
+        "kind": "Button",
+        "state": "default"
+      }
+    },
+    "UI/Button/hover": {
+      "id": 35,
+      "source": {
+        "file": "css/editor.css",
+        "kind": "Button",
+        "state": "hover"
+      }
+    },
+    "UI/Button/focus": {
+      "id": 39,
+      "source": {
+        "file": "css/editor.css",
+        "kind": "Button",
+        "state": "focus"
+      }
+    },
+    "UI/Primary/default": {
+      "id": 43,
+      "source": {
+        "file": "css/editor.css",
+        "kind": "Primary",
+        "state": "default"
+      }
+    },
+    "UI/Primary/hover": {
+      "id": 47,
+      "source": {
+        "file": "css/editor.css",
+        "kind": "Primary",
+        "state": "hover"
+      }
+    },
+    "UI/Primary/focus": {
+      "id": 51,
+      "source": {
+        "file": "css/editor.css",
+        "kind": "Primary",
+        "state": "focus"
+      }
+    },
+    "UI/Text/default": {
+      "id": 55,
+      "source": {
+        "file": "css/editor.css",
+        "kind": "Text",
+        "state": "default"
+      }
+    },
+    "UI/Text/focus": {
+      "id": 59,
+      "source": {
+        "file": "css/editor.css",
+        "kind": "Text",
+        "state": "focus"
+      }
+    },
+    "UI/Number/default": {
+      "id": 63,
+      "source": {
+        "file": "css/editor.css",
+        "kind": "Number",
+        "state": "default"
+      }
+    },
+    "UI/Number/focus": {
+      "id": 67,
+      "source": {
+        "file": "css/editor.css",
+        "kind": "Number",
+        "state": "focus"
+      }
+    },
+    "UI/Select/default": {
+      "id": 71,
+      "source": {
+        "file": "css/editor.css",
+        "kind": "Select",
+        "state": "default"
+      }
+    },
+    "UI/Select/disabled": {
+      "id": 76,
+      "source": {
+        "file": "css/editor.css",
+        "kind": "Select",
+        "state": "disabled"
+      }
+    },
+    "UI/Select/focus": {
+      "id": 81,
+      "source": {
+        "file": "css/editor.css",
+        "kind": "Select",
+        "state": "focus"
+      }
+    },
+    "UI/Textarea/default": {
+      "id": 86,
+      "source": {
+        "file": "css/editor.css",
+        "kind": "Textarea",
+        "state": "default"
+      }
+    },
+    "UI/Textarea/focus": {
+      "id": 90,
+      "source": {
+        "file": "css/editor.css",
+        "kind": "Textarea",
+        "state": "focus"
+      }
+    },
+    "UI/Toggle/default": {
+      "id": 94,
+      "source": {
+        "file": "css/editor.css",
+        "kind": "Toggle",
+        "state": "default"
+      }
+    },
+    "UI/Toggle/on": {
+      "id": 98,
+      "source": {
+        "file": "css/editor.css",
+        "kind": "Toggle",
+        "state": "on"
+      }
+    },
+    "UI/Toggle/hover": {
+      "id": 102,
+      "source": {
+        "file": "css/editor.css",
+        "kind": "Toggle",
+        "state": "hover"
+      }
+    },
+    "UI/Switch/default": {
+      "id": 106,
+      "source": {
+        "file": "css/editor.css",
+        "kind": "Switch",
+        "state": "default"
+      }
+    },
+    "UI/Switch/on": {
+      "id": 110,
+      "source": {
+        "file": "css/editor.css",
+        "kind": "Switch",
+        "state": "on"
+      }
+    },
+    "UI/Color/default": {
+      "id": 114,
+      "source": {
+        "file": "css/editor.css",
+        "kind": "Color",
+        "state": "default"
+      }
+    },
+    "UI/Hex/default": {
+      "id": 118,
+      "source": {
+        "file": "css/editor.css",
+        "kind": "Hex",
+        "state": "default"
+      }
+    },
+    "Panel/leftSec-chart-type": {
+      "id": 123,
+      "source": {
+        "file": "index.html",
+        "selector": "#leftSec-chart-type",
+        "dynamicFile": "js/editor.js"
+      }
+    },
+    "Panel/leftSec-data": {
+      "id": 131,
+      "source": {
+        "file": "index.html",
+        "selector": "#leftSec-data",
+        "dynamicFile": "js/editor.js"
+      }
+    },
+    "Panel/leftSec-text": {
+      "id": 178,
+      "source": {
+        "file": "index.html",
+        "selector": "#leftSec-text",
+        "dynamicFile": "js/editor.js"
+      }
+    },
+    "Panel/leftSec-export": {
+      "id": 261,
+      "source": {
+        "file": "index.html",
+        "selector": "#leftSec-export",
+        "dynamicFile": "js/editor.js"
+      }
+    },
+    "Panel/leftSec-project": {
+      "id": 273,
+      "source": {
+        "file": "index.html",
+        "selector": "#leftSec-project",
+        "dynamicFile": "js/editor.js"
+      }
+    },
+    "Panel/rightPanelJumpSection": {
+      "id": 282,
+      "source": {
+        "file": "index.html",
+        "selector": "#rightPanelJumpSection",
+        "dynamicFile": "js/editor.js"
+      }
+    },
+    "Panel/rightSec-template": {
+      "id": 289,
+      "source": {
+        "file": "index.html",
+        "selector": "#rightSec-template",
+        "dynamicFile": "js/editor.js"
+      }
+    },
+    "Panel/rightSec-workspace-bg": {
+      "id": 306,
+      "source": {
+        "file": "index.html",
+        "selector": "#rightSec-workspace-bg",
+        "dynamicFile": "js/editor.js"
+      }
+    },
+    "Panel/rightSec-doc-grid": {
+      "id": 317,
+      "source": {
+        "file": "index.html",
+        "selector": "#rightSec-doc-grid",
+        "dynamicFile": "js/editor.js"
+      }
+    },
+    "Panel/rightSec-size": {
+      "id": 335,
+      "source": {
+        "file": "index.html",
+        "selector": "#rightSec-size",
+        "dynamicFile": "js/editor.js"
+      }
+    },
+    "Panel/rightSec-chart-padding": {
+      "id": 346,
+      "source": {
+        "file": "index.html",
+        "selector": "#rightSec-chart-padding",
+        "dynamicFile": "js/editor.js"
+      }
+    },
+    "Panel/rightSec-plot-padding": {
+      "id": 365,
+      "source": {
+        "file": "index.html",
+        "selector": "#rightSec-plot-padding",
+        "dynamicFile": "js/editor.js"
+      }
+    },
+    "Panel/rightSec-plot-area": {
+      "id": 385,
+      "source": {
+        "file": "index.html",
+        "selector": "#rightSec-plot-area",
+        "dynamicFile": "js/editor.js"
+      }
+    },
+    "Panel/rightSec-text-padding": {
+      "id": 414,
+      "source": {
+        "file": "index.html",
+        "selector": "#rightSec-text-padding",
+        "dynamicFile": "js/editor.js"
+      }
+    },
+    "Panel/localFontsSection": {
+      "id": 461,
+      "source": {
+        "file": "index.html",
+        "selector": "#localFontsSection",
+        "dynamicFile": "js/editor.js"
+      }
+    },
+    "Panel/rightSec-text-styles": {
+      "id": 471,
+      "source": {
+        "file": "index.html",
+        "selector": "#rightSec-text-styles",
+        "dynamicFile": "js/editor.js"
+      }
+    },
+    "Panel/rightSec-axis-x": {
+      "id": 1057,
+      "source": {
+        "file": "index.html",
+        "selector": "#rightSec-axis-x",
+        "dynamicFile": "js/editor.js"
+      }
+    },
+    "Panel/rightSec-axis-y": {
+      "id": 1148,
+      "source": {
+        "file": "index.html",
+        "selector": "#rightSec-axis-y",
+        "dynamicFile": "js/editor.js"
+      }
+    },
+    "Panel/rightSec-heatmap": {
+      "id": 1234,
+      "source": {
+        "file": "index.html",
+        "selector": "#rightSec-heatmap",
+        "dynamicFile": "js/editor.js"
+      }
+    },
+    "Panel/rightSec-colors": {
+      "id": 1264,
+      "source": {
+        "file": "index.html",
+        "selector": "#rightSec-colors",
+        "dynamicFile": "js/editor.js"
+      }
+    },
+    "Panel/rightSec-shapes": {
+      "id": 1291,
+      "source": {
+        "file": "index.html",
+        "selector": "#rightSec-shapes",
+        "dynamicFile": "js/editor.js"
+      }
+    },
+    "Panel/pointProjectionsSection": {
+      "id": 1342,
+      "source": {
+        "file": "index.html",
+        "selector": "#pointProjectionsSection",
+        "dynamicFile": "js/editor.js"
+      }
+    },
+    "Panel/rightSec-value-labels": {
+      "id": 1378,
+      "source": {
+        "file": "index.html",
+        "selector": "#rightSec-value-labels",
+        "dynamicFile": "js/editor.js"
+      }
+    },
+    "Panel/rightSec-end-markers": {
+      "id": 1452,
+      "source": {
+        "file": "index.html",
+        "selector": "#rightSec-end-markers",
+        "dynamicFile": "js/editor.js"
+      }
+    },
+    "Panel/rightSec-display": {
+      "id": 1538,
+      "source": {
+        "file": "index.html",
+        "selector": "#rightSec-display",
+        "dynamicFile": "js/editor.js"
+      }
+    },
+    "App/Header": {
+      "id": 1555,
+      "source": {
+        "file": "index.html",
+        "selector": ".header"
+      }
+    },
+    "App/Footer": {
+      "id": 1561,
+      "source": {
+        "file": "index.html",
+        "selector": ".footer"
+      }
+    },
+    "App/Zoom": {
+      "id": 1566,
+      "source": {
+        "file": "css/editor.css",
+        "selector": ".zoom-controls"
+      }
+    },
+    "Chart/bar": {
+      "id": 1571,
+      "source": {
+        "file": "js/editor.js",
+        "chartType": "bar",
+        "note": "Representative editable vectors; exact Vega chart rendering remains in the website."
+      }
+    },
+    "Chart/barStack": {
+      "id": 1603,
+      "source": {
+        "file": "js/editor.js",
+        "chartType": "barStack",
+        "note": "Representative editable vectors; exact Vega chart rendering remains in the website."
+      }
+    },
+    "Chart/barStackNorm": {
+      "id": 1659,
+      "source": {
+        "file": "js/editor.js",
+        "chartType": "barStackNorm",
+        "note": "Representative editable vectors; exact Vega chart rendering remains in the website."
+      }
+    },
+    "Chart/barh": {
+      "id": 1715,
+      "source": {
+        "file": "js/editor.js",
+        "chartType": "barh",
+        "note": "Representative editable vectors; exact Vega chart rendering remains in the website."
+      }
+    },
+    "Chart/barhStack": {
+      "id": 1741,
+      "source": {
+        "file": "js/editor.js",
+        "chartType": "barhStack",
+        "note": "Representative editable vectors; exact Vega chart rendering remains in the website."
+      }
+    },
+    "Chart/barhStackNorm": {
+      "id": 1779,
+      "source": {
+        "file": "js/editor.js",
+        "chartType": "barhStackNorm",
+        "note": "Representative editable vectors; exact Vega chart rendering remains in the website."
+      }
+    },
+    "Chart/lollipopH": {
+      "id": 1817,
+      "source": {
+        "file": "js/editor.js",
+        "chartType": "lollipopH",
+        "note": "Representative editable vectors; exact Vega chart rendering remains in the website."
+      }
+    },
+    "Chart/lollipop": {
+      "id": 1849,
+      "source": {
+        "file": "js/editor.js",
+        "chartType": "lollipop",
+        "note": "Representative editable vectors; exact Vega chart rendering remains in the website."
+      }
+    },
+    "Chart/line": {
+      "id": 1893,
+      "source": {
+        "file": "js/editor.js",
+        "chartType": "line",
+        "note": "Representative editable vectors; exact Vega chart rendering remains in the website."
+      }
+    },
+    "Chart/lineStepBefore": {
+      "id": 1914,
+      "source": {
+        "file": "js/editor.js",
+        "chartType": "lineStepBefore",
+        "note": "Representative editable vectors; exact Vega chart rendering remains in the website."
+      }
+    },
+    "Chart/lineStepAfter": {
+      "id": 1935,
+      "source": {
+        "file": "js/editor.js",
+        "chartType": "lineStepAfter",
+        "note": "Representative editable vectors; exact Vega chart rendering remains in the website."
+      }
+    },
+    "Chart/area": {
+      "id": 1956,
+      "source": {
+        "file": "js/editor.js",
+        "chartType": "area",
+        "note": "Representative editable vectors; exact Vega chart rendering remains in the website."
+      }
+    },
+    "Chart/point": {
+      "id": 1978,
+      "source": {
+        "file": "js/editor.js",
+        "chartType": "point",
+        "note": "Representative editable vectors; exact Vega chart rendering remains in the website."
+      }
+    },
+    "Chart/heatmap": {
+      "id": 2018,
+      "source": {
+        "file": "js/editor.js",
+        "chartType": "heatmap",
+        "note": "Representative editable vectors; exact Vega chart rendering remains in the website."
+      }
+    },
+    "Mobile/mobile-eyebrow": {
+      "id": 5717,
+      "source": {
+        "file": "index.html",
+        "selector": ".mobile-eyebrow"
+      }
+    },
+    "Mobile/h2": {
+      "id": 5719,
+      "source": {
+        "file": "index.html",
+        "selector": ".h2"
+      }
+    },
+    "Mobile/mobile-description": {
+      "id": 5721,
+      "source": {
+        "file": "index.html",
+        "selector": ".mobile-description"
+      }
+    },
+    "Mobile/mobile-notice": {
+      "id": 5723,
+      "source": {
+        "file": "index.html",
+        "selector": ".mobile-notice"
+      }
+    },
+    "Mobile/mobile-features": {
+      "id": 5725,
+      "source": {
+        "file": "index.html",
+        "selector": ".mobile-features"
+      }
+    },
+    "Mobile/mobile-github": {
+      "id": 5727,
+      "source": {
+        "file": "index.html",
+        "selector": ".mobile-github"
+      }
+    },
+    "Mobile/mobile-credit": {
+      "id": 5729,
+      "source": {
+        "file": "index.html",
+        "selector": ".mobile-credit"
+      }
+    }
+  }
+}

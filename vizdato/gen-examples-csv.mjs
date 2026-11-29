@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Генерирует CSV-примеры в папке Examples/ из данных index.html.
+ * Генерирует CSV-примеры в папке Examples/ из встроенных наборов данных редактора.
  * Запуск: node gen-examples-csv.mjs
  */
 import { mkdir, writeFile } from "node:fs/promises";

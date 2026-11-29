@@ -225,7 +225,7 @@
         x: pointProjectionDefault("#ef4e23"),
         y: pointProjectionDefault("#ef4e23")
       },
-      // Концевые маркеры линий/областей — у начала (слева) и конца (справа).
+      // Независимые концевые маркеры и подписи линий/областей.
       // Подпись = имя ряда (сверху) + значение (снизу); каждая часть со своим
       // стилем и смещением относительно маркера (по X и по Y).
       endMarkers: {
@@ -280,8 +280,18 @@
              lineHeight: { unit: "percent", value: 120 }, ...over };
   }
   function endSideDefault(){
-    return { show: false, marker: false, markerSize: 6,
+    return { label: false, marker: false, markerSize: 6,
              markerStroke: false, markerStrokeColor: "#ffffff", markerStrokeWidth: 1, markerStrokeOpacity: 1 };
+  }
+  function mergeEndSide(base, loaded = {}){
+    loaded = loaded || {};
+    const { show, ...settings } = loaded;
+    return {
+      ...base, ...settings,
+      label: loaded.label ?? show ?? base.label,
+      // В старых файлах show выключал и подпись, и маркер.
+      marker: loaded.label == null && show === false ? false : (loaded.marker ?? base.marker)
+    };
   }
   function plotAreaDefault(){
     return {
@@ -515,8 +525,8 @@
       showValue: lem.showValue ?? base.endMarkers.showValue,
       name:  { ...base.endMarkers.name,  ...(lem.name  || {}) },
       value: { ...base.endMarkers.value, ...(lem.value || {}) },
-      left:  { ...base.endMarkers.left,  ...(lem.left  || {}) },
-      right: { ...base.endMarkers.right, ...(lem.right || {}) }
+      left:  mergeEndSide(base.endMarkers.left, lem.left),
+      right: mergeEndSide(base.endMarkers.right, lem.right)
     };
     out.text = {};
     for (const k in base.text) {
@@ -1807,6 +1817,13 @@
     return layers;
   }
 
+  function hasEndLabels(){
+    const em = state.style.endMarkers;
+    return !!((isLineFamily(state.chartType) || state.chartType === "area") && em
+      && (em.left?.label || em.right?.label)
+      && (em.showValue || (em.showName && seriesField())));
+  }
+
   // Концевые маркеры линий/областей: точка у начала (слева) и/или конца
   // (справа) каждой линии. Подпись = имя ряда (сверху) + значение (снизу),
   // каждая часть со своим стилем и смещением (dx/dy) относительно маркера.
@@ -1822,7 +1839,7 @@
     const layers = [];
 
     const textMark = (Tk, isLeft, dx, dy) => ({
-      type: "text", align: isLeft ? "right" : "left", baseline: "middle",
+      type: "text", clip: false, align: isLeft ? "right" : "left", baseline: "middle",
       font: chartFontFamily(Tk.font), fontSize: Tk.size, color: withAlpha(Tk.color, Tk.opacity),
       fontWeight: tw(Tk), fontStyle: Tk.italic ? "italic" : "normal",
       lineHeight: lineHeightPx(Tk.size, Tk.lineHeight),
@@ -1836,7 +1853,7 @@
 
     for (const side of ["left", "right"]) {
       const cfg = em[side];
-      if (!cfg || !cfg.show) continue;
+      if (!cfg || (!cfg.label && !cfg.marker)) continue;
       const isLeft = side === "left";
       const gb = grp.length ? { groupby: grp } : {};
       // Берём крайнюю точку каждого ряда в порядке данных (а не по алфавиту).
@@ -1857,19 +1874,31 @@
         if (series) mEnc.color = { field: series, type: "nominal", scale: seriesScale(series), legend: null };
         else m.color = state.style.markColor;
         if (cfg.markerStroke) { m.stroke = withAlpha(cfg.markerStrokeColor, cfg.markerStrokeOpacity); m.strokeWidth = cfg.markerStrokeWidth; }
-        layers.push({ transform, mark: m, encoding: mEnc });
+        layers.push({ transform, mark: withPlotClip(m), encoding: mEnc });
+      }
+      if (!cfg.label) continue;
+      // Скрываем подпись целиком, если её точка вне ручного диапазона оси.
+      // Текст внутри диапазона может свободно выходить за область построения.
+      const labelTransform = [...transform];
+      const range = state.style.axes.y.range;
+      const yRef = vegaDatumRef(yEndEnc.field);
+      for (const [key, op] of [["min", ">="], ["max", "<="]]) {
+        const bound = range[key];
+        if (bound != null && bound !== "" && Number.isFinite(+bound)) {
+          labelTransform.push({ filter: `${yRef} ${op} ${+bound}` });
+        }
       }
       // Подпись ряда (только при наличии поля серии).
       if (em.showName && series) {
         const mk = textMark(state.style.text.endName, isLeft, r + (em.name.dx || 0), em.name.dy || 0);
-        layers.push({ transform, mark: mk, encoding: { ...enc, text: { field: series, type: "nominal" } } });
+        layers.push({ transform: labelTransform, mark: mk, encoding: { ...enc, text: { field: series, type: "nominal" } } });
       }
       // Подпись значения — тот же numberFormat, что у подписей значений (разряды, запятая, префикс/суффикс).
       if (em.showValue) {
         const mk = textMark(state.style.text.endValue, isLeft, r + (em.value.dx || 0), em.value.dy || 0);
         const valExpr = stackedArea ? vegaDatumRef("__stk1") : vegaDatumRef(y);
         layers.push({
-          transform: [...transform, valueLabelFmtTransform(vegaFormatNumberExpr(valExpr))],
+          transform: [...labelTransform, valueLabelFmtTransform(vegaFormatNumberExpr(valExpr))],
           mark: mk,
           encoding: { ...enc, text: valueLabelTextEnc() }
         });
@@ -2481,6 +2510,7 @@
       frame.style.boxSizing = "border-box";
     }
     const plotEl = $("#chromePlot");
+    if (frame) frame.classList.toggle("has-end-labels", hasEndLabels());
     const vizEl = document.getElementById("viz");
     if (plotEl) plotEl.style.padding = "";
     if (vizEl) {
@@ -2506,7 +2536,7 @@
     const series = seriesField();
     const stackOn = series && (isBarStack(state.chartType) || state.chartType === "area");
     const projLayers = pointProjectionLayers();
-    const labelLayers = [...valueLabelLayers(), ...endMarkerLayers()];
+    const labelLayers = valueLabelLayers();
     const chartLayer = {
       width: Math.max(MIN_CHART_WIDTH, plotW),
       height: Math.max(MIN_CHART_HEIGHT, plotH),
@@ -2526,13 +2556,13 @@
         left: Math.max(borderPad?.left || 0, vlPad?.left || 0)
       };
     }
-    const subLayers = [...projLayers, ...chartMarks, ...labelLayers].map(clipLayerMark);
+    const subLayers = [...projLayers, ...chartMarks, ...labelLayers].map(clipLayerMark).concat(endMarkerLayers());
     if (subLayers.length > 1) chartLayer.layer = subLayers;
     else {
       chartLayer.mark = subLayers[0].mark;
       chartLayer.encoding = subLayers[0].encoding;
     }
-    chartLayer.view = { ...plotAreaViewProps(), ...(vlPad ? { clip: false } : {}) };
+    chartLayer.view = { ...plotAreaViewProps(), ...(vlPad || hasEndLabels() ? { clip: false } : {}) };
     chartLayerIndex = 0;
 
     return {
@@ -2970,7 +3000,7 @@
     const vb = root.viewBox || `0 0 ${slotW} ${slotH}`;
     const markup = `<svg class="chart-export-plot" xmlns="http://www.w3.org/2000/svg" `
       + `x="${plot.x}" y="${plot.y}" width="${slotW}" height="${slotH}" viewBox="${vb}" `
-      + `preserveAspectRatio="xMidYMid meet" overflow="hidden">${root.inner}</svg>`;
+      + `preserveAspectRatio="xMidYMid meet" overflow="${hasEndLabels() ? "visible" : "hidden"}">${root.inner}</svg>`;
     return { defs: "", markup };
   }
   function escSvgText(s){
@@ -3164,7 +3194,7 @@
     const plotPart = vegaPlotSvgFragment(chartSvg, plotSlot);
     const bg = escSvgAttr(withAlpha(state.style.backgroundColor, state.style.bgOpacity));
     return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" `
-      + `width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">`
+      + `width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" overflow="hidden">`
       + (plotPart.defs ? `<defs>${plotPart.defs}</defs>` : "")
       + `<rect width="${w}" height="${h}" fill="${bg}"/>`
       + chromeTop
@@ -3308,6 +3338,19 @@
     await ensureSpecFonts();
     await document.fonts.ready;
     setStatus(L("PNG {n}×: график…", { n: scale }));
+    if (hasEndLabels()) {
+      // Растрируем весь документ: отдельный PNG от Vega уже обрезан слотом графика.
+      const embedded = await embedFontsInExportSvg(await buildExportFrameSvg(layout));
+      const url = URL.createObjectURL(new Blob([embedded.svg], { type: "image/svg+xml;charset=utf-8" }));
+      try {
+        const img = await loadImageFromUrl(url);
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(layout.W * scale);
+        canvas.height = Math.round(layout.H * scale);
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        return { canvas, note: embedded.note };
+      } finally { URL.revokeObjectURL(url); }
+    }
     if (typeof currentView.toImageURL !== "function") {
       throw new Error(L("экспорт графика недоступен"));
     }
@@ -4529,14 +4572,14 @@
         ${textAlignSelectHtml(`${b}.align`)}
       </div>` : "";
     return `<div class="field">
-      <label>${label}</label>
+      <label class="panel-element-title">${label}</label>
       <select data-path="${b}.font" data-type="text">${fontOptionsHTML()}</select>
       <div class="row" style="margin:6px 0 0;gap:8px;">
         <input type="number" data-path="${b}.size" data-type="num" min="6" max="72" step="1" />
         <input type="color" data-path="${b}.color" data-type="text" />
         <input type="number" class="op" title="Прозрачность" data-path="${b}.opacity" data-type="num" min="0" max="1" step="0.05" />
-        <button type="button" class="tgl" data-toggle="${b}.bold" style="font-weight:700;">Ж</button>
-        <button type="button" class="tgl" data-toggle="${b}.italic" style="font-style:italic;">К</button>
+        <button type="button" class="tgl" data-toggle="${b}.bold" title="Жирный">Ж</button>
+        <button type="button" class="tgl" data-toggle="${b}.italic" title="Курсив">К</button>
       </div>
       <div class="row" style="margin:6px 0 0;">
         <select data-face-for="${key}" title="Начертание" style="flex:1;">${faceOptionsHTML(fontFacesFor(def.font))}</select>
@@ -4639,8 +4682,7 @@
     const b = `style.endMarkers.${side}`;
     return `
       <p class="panel-sub">${label}</p>
-      <div class="row"><label>Показывать</label>${emSwitch(b + ".show")}</div>
-      <div class="row"><label>Маркер</label>${emSwitch(b + ".marker")}</div>
+      <div class="row"><label>Показывать маркер</label>${emSwitch(b + ".marker")}</div>
       <div class="row"><label>Диаметр маркера, px</label><input type="number" data-path="${b}.markerSize" data-type="num" min="0" max="40" step="1" /></div>
       <div class="row"><label>Обводка маркера</label>${emSwitch(b + ".markerStroke")}</div>
       <div class="row"><label>Цвет обводки</label><input type="color" data-path="${b}.markerStrokeColor" data-type="text" /><input type="number" class="op" title="Прозрачность" data-path="${b}.markerStrokeOpacity" data-type="num" min="0" max="1" step="0.05" /></div>
@@ -4657,14 +4699,21 @@
   }
   function buildEndMarkers(){
     document.getElementById("endMarkers").innerHTML =
-      `<div class="row"><label>Подпись ряда</label>${emSwitch("style.endMarkers.showName")}</div>`
+      endMarkerSide("left", "Слева (начало линии)")
+      + endMarkerSide("right", "Справа (конец линии)");
+    document.getElementById("endLabels").innerHTML =
+      `<div class="row"><label>Слева (начало линии)</label>${emSwitch("style.endMarkers.left.label")}</div>`
+      + `<div class="row"><label>Справа (конец линии)</label>${emSwitch("style.endMarkers.right.label")}</div>`
+      + `<p class="panel-note">Подписи и маркеры включаются независимо.</p>`
+      + `<p class="panel-sub">Содержание подписи</p>`
+      + `<div class="row"><label>Подпись ряда</label>${emSwitch("style.endMarkers.showName")}</div>`
       + `<div class="row"><label>Подпись значения</label>${emSwitch("style.endMarkers.showValue")}</div>`
       + endMarkerLabelCfg("name", "Подпись ряда")
       + endMarkerLabelCfg("value", "Подпись значения")
-      + `<p class="panel-note" style="margin-top:10px;">Шрифт, размер, цвет и начертание — в разделе «Надписи» (Концевая подпись — ряд / значение).</p>`
-      + endMarkerSide("left", "Слева (начало линии)")
-      + endMarkerSide("right", "Справа (конец линии)");
+      + `<p class="panel-note" style="margin-top:10px;">Шрифт, размер, цвет и начертание — в разделе «Надписи» (Концевая подпись — ряд / значение).</p>`;
     refreshPanelSubGroups(document.getElementById("endMarkers"));
+    refreshPanelSubGroups(document.getElementById("endLabels"));
+    bindGeneric();
   }
 
   /* ── Свои цвета рядов ── */
@@ -5160,7 +5209,7 @@
   const LEFT_PANEL_COLLAPSE_KEY = "vizLeftPanelCollapse";
   const PANEL_COLLAPSE_SKIP = { right: new Set(["rightPanelJumpSection"]), left: new Set() };
   const PANEL_COLLAPSE_EXTRA_ROOTS = {
-    right: ["#axisX", "#axisY", "#endMarkers", "#seriesColors"],
+    right: ["#axisX", "#axisY", "#endMarkers", "#endLabels", "#seriesColors"],
     left: []
   };
   function panelCollapseStorageKey(aside){
@@ -5751,7 +5800,7 @@
   /* ════════════════════════ ЯЗЫК ИНТЕРФЕЙСА ════════════════════════ */
   function syncLangSwitch(){
     document.querySelectorAll("#langSwitch button[data-lang]").forEach(btn => {
-      btn.classList.toggle("on", btn.dataset.lang === i18nLang());
+      btn.setAttribute("aria-pressed", String(btn.dataset.lang === i18nLang()));
     });
   }
   // Термины предустановленных наборов (имена полей и рядов) — вместе с языком.

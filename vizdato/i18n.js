@@ -12,6 +12,22 @@ const I18N_DEFAULT_LANG = "en";
 /* Надписи интерфейса: разметка, генерируемые панели, статусы, подсказки.
    {name} в статусах — подстановка через t(key, vars). */
 const I18N_UI = {
+  /* Project showcase and news feed */
+  "Проекты": "Projects",
+  "Лента новостей": "Project news",
+  "Основная навигация": "Main navigation",
+  "Редактор диаграмм": "Chart editor",
+  "Загрузите таблицу в формате CSV, настройте диаграмму и сохраните её в PNG или SVG.": "Upload a CSV file, customize your chart, and export it as PNG or SVG.",
+  "Начать работать": "Get started",
+  "Редактор со столбчатой диаграммой и панелями настроек": "Chart editor showing a column chart and its settings panels",
+  "29 ноября 2026": "29 November 2026",
+  "Редизайн главной страницы": "A new look for the home page",
+  "Главная страница": "The home page",
+  "теперь служит витриной проектов. Первым в ней стал редактор диаграмм. Теперь он называется vizdato. О новых проектах и обновлениях буду писать здесь.": "now showcases my projects, starting with the chart editor. Its new name is vizdato. I’ll share new projects and updates here.",
+  "На главную": "Home",
+  "© 2026 Алексей Новичков": "© 2026 Aleksei Novichkov",
+  "визуализируй свои данные": "visualize your data",
+  "для людей от людей": "for people, by people",
   "Обводка форм": "Shape outline",
   "Толщина обводки, px": "Outline width, px",
   "Цвет обводки": "Outline color",
@@ -57,6 +73,8 @@ const I18N_UI = {
   "Показывать": "Show",
   "Цвет": "Color",
   "Прозрачность": "Opacity",
+  "Жирный": "Bold",
+  "Курсив": "Italic",
   "Толщина": "Width",
   "Длина": "Length",
   "Значение": "Value",
@@ -371,6 +389,10 @@ const I18N_UI = {
 
   /* ── Концевые маркеры ── */
   "Концевые маркеры линий": "Line end markers",
+  "Концевые подписи линий": "Line end labels",
+  "Показывать маркер": "Show marker",
+  "Подписи и маркеры включаются независимо.": "Labels and markers can be enabled independently.",
+  "Содержание подписи": "Label content",
   "Маркер": "Marker",
   "Подпись ряда": "Series label",
   "Подпись значения": "Value label",
@@ -451,10 +473,10 @@ const I18N_UI = {
 /* Блоки с внутренней разметкой (<code>) переводятся целиком по data-i18n-html. */
 const I18N_HTML = {
   "note.templates": {
-    ru: `Новый файл в <code>templates/</code> → в корне репозитория:
+    ru: `Новый файл в <code>templates/</code> → в папке <code>vizdato/</code>:
           <code>python3 gen-templates-manifest.py</code>
           (или <code>node gen-templates-manifest.mjs</code>), затем обновите страницу.`,
-    en: `A new file in <code>templates/</code> → in the repository root run:
+    en: `A new file in <code>templates/</code> → in the <code>vizdato/</code> directory run:
           <code>python3 gen-templates-manifest.py</code>
           (or <code>node gen-templates-manifest.mjs</code>), then reload the page.`
   },
@@ -611,5 +633,4 @@ function i18nObserveDom(root){
 }
 function i18nApplyDocumentMeta(){
   document.documentElement.lang = I18N_LANG;
-  document.title = L("Визуализируй свои данные");
 }

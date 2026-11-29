@@ -15,7 +15,9 @@ function editor() {
   for (const file of ['i18n.js', 'js/csv.js', 'js/editor.js']) {
     vm.runInContext(readFileSync(new URL('../' + file, import.meta.url), 'utf8'), context, { filename: file });
   }
-  return expression => JSON.parse(vm.runInContext(`JSON.stringify(${expression})`, context));
+  const run = expression => JSON.parse(vm.runInContext(`JSON.stringify(${expression})`, context));
+  run.async = async expression => JSON.parse(await vm.runInContext(`(async () => JSON.stringify(await (${expression})))()`, context));
+  return run;
 }
 
 const sample = 'Год,Значение\n2016,12.4\n2017,15.8\n2025,30.2';
@@ -222,4 +224,172 @@ test('outline survives style migration and old projects default to no outline', 
   assert.equal(run('migrateStyle({markColor:"#ffffff"}).markStroke.show'), false);
   run('(state.style.markStroke.width = -5)');
   assert.equal(run('markStrokeDef().strokeWidth'), 0);
+});
+
+for (const type of ['line', 'lineStepBefore', 'lineStepAfter', 'area']) {
+  test(`${type}: end markers and labels work independently at either end`, () => {
+    const run = withData();
+    run(`(state.chartType = '${type}')`);
+    for (const side of ['left', 'right']) {
+      for (const marker of [false, true]) {
+        for (const label of [false, true]) {
+          run(`(state.style.endMarkers = {...defaultState().style.endMarkers,
+            ${side}: {...endSideDefault(), marker:${marker}, label:${label}, markerSize:10}})`);
+          const layers = run('endMarkerLayers()');
+          assert.deepEqual(layers.map(l => l.mark.type), [marker && 'point', label && 'text'].filter(Boolean));
+          assert.equal(run('hasEndLabels()'), label);
+          for (const layer of layers) {
+            assert.deepEqual(layer.encoding.x, {field:'Год',type:'quantitative',sort:null});
+            assert.deepEqual(layer.encoding.y, {field:'Значение',type:'quantitative'});
+            if (layer.mark.type === 'text') {
+              assert.equal(layer.mark.align, side === 'left' ? 'right' : 'left');
+              assert.equal(layer.mark.dx, (side === 'left' ? -1 : 1) * (6 + (marker ? 5 : 0)));
+            }
+          }
+        }
+      }
+    }
+  });
+}
+
+test('end label content can be toggled while markers remain visible', () => {
+  const run = withData();
+  run(`(() => {
+    state.chartType = 'line';
+    state.csvValues = state.csvValues.map(row => ({...row, Series:'North'}));
+    state.fields.series = 'Series';
+    state.style.endMarkers.left = {...endSideDefault(), marker:true, label:true};
+    state.style.endMarkers.right = {...endSideDefault(), marker:true, label:true};
+    return true;
+  })()`);
+  for (const showName of [false, true]) {
+    for (const showValue of [false, true]) {
+      run(`Object.assign(state.style.endMarkers, {showName:${showName},showValue:${showValue}})`);
+      const layers = run('endMarkerLayers()');
+      assert.equal(layers.filter(l => l.mark.type === 'point').length, 2);
+      assert.equal(layers.filter(l => l.mark.type === 'text').length, 2 * (Number(showName) + Number(showValue)));
+      assert.equal(run('hasEndLabels()'), showName || showValue);
+    }
+  }
+  run(`(state.fields.series = '', state.style.endMarkers.showName = true, state.style.endMarkers.showValue = false, true)`);
+  assert.equal(run('hasEndLabels()'), false);
+  assert.equal(run('endMarkerLayers().length'), 2);
+});
+
+test('old end settings preserve visible annotations and new independent settings round-trip', () => {
+  const run = editor();
+  for (const show of [false, true]) {
+    for (const marker of [false, true]) {
+      const side = run(`mergeStyle(defaultState().style, {endMarkers:{right:{show:${show},marker:${marker},markerSize:12}}}).endMarkers.right`);
+      assert.equal(side.label, show);
+      assert.equal(side.marker, show && marker);
+      assert.equal(side.markerSize, 12);
+      assert.equal(Object.hasOwn(side, 'show'), false);
+    }
+  }
+  assert.equal(run('mergeStyle(defaultState().style, {endMarkers:{left:null}}).endMarkers.left.label'), false);
+  run(`(() => {
+    state.style.endMarkers.left = {...endSideDefault(),marker:true,label:false};
+    state.style.endMarkers.right = {...endSideDefault(),marker:false,label:true};
+    return true;
+  })()`);
+  assert.deepEqual(run('migrateStyle(JSON.parse(JSON.stringify(state.style))).endMarkers'), run('state.style.endMarkers'));
+});
+
+for (const type of ['line', 'area']) {
+  test(`${type}: manual ranges clip geometry but allow end labels to leave the plot`, () => {
+    const run = withData();
+    run(`(() => {
+      state.chartType = '${type}';
+      state.style.axes.y.range = {min:12.4,max:30.2};
+      state.style.endMarkers.right = {...endSideDefault(),marker:true,label:true};
+      return true;
+    })()`);
+    const spec = run('buildSpec()');
+    assert.equal(spec.view.clip, false);
+    for (const layer of spec.layer) {
+      assert.equal(layer.mark.clip, layer.mark.type !== 'text');
+    }
+    const label = spec.layer.find(l => l.mark.type === 'text');
+    const filters = label.transform.filter(t => t.filter?.includes('datum["Значение"]')).map(t => t.filter).join(' && ');
+    assert.ok(filters);
+    for (const [value, visible] of [[12.3,false],[12.4,true],[30.2,true],[30.3,false]]) {
+      assert.equal(run(`(() => {const datum = {Значение:${value}}; return ${filters};})()`), visible);
+    }
+    assert.ok(label.transform.findIndex(t => t.filter === 'datum.__ord === datum.__last') < label.transform.findIndex(t => t.filter?.includes('>=')));
+  });
+}
+
+test('stacked area end labels use the cumulative height and its range', () => {
+  const run = withData();
+  run(`(() => {
+    state.chartType = 'area';
+    state.csvValues = state.csvValues.map(row => ({...row, Series:'North'}));
+    state.fields.series = 'Series';
+    state.style.axes.y.range = {min:0,max:40};
+    state.style.endMarkers.right = {...endSideDefault(),label:true};
+    return true;
+  })()`);
+  const layers = run('endMarkerLayers()');
+  assert.equal(layers.length, 2);
+  for (const layer of layers) {
+    assert.equal(layer.encoding.y.field, '__stk1');
+    assert.ok(layer.transform.some(t => t.stack === 'Значение'));
+    assert.ok(layer.transform.some(t => t.filter === 'datum["__stk1"] <= 40'));
+  }
+});
+
+test('SVG end labels overflow the plot viewport and keep the document boundary', async () => {
+  const run = withData();
+  run(`(() => {
+    state.chartType = 'line';
+    state.style.endMarkers.right.label = true;
+    state.style.text.endValue.size = 120;
+    currentView = {toSVG:async () => '<svg width="400" height="300"><text x="395">Very long end label</text></svg>'};
+    buildExportChromeTextSvg = () => '';
+    return true;
+  })()`);
+  const svg = await run.async(`buildExportFrameSvg({blocks:{},plotChart:{x:24,y:100,w:400,h:300}})`);
+  assert.match(svg, /^<svg[^>]*width="512" height="512"[^>]*overflow="hidden"/);
+  assert.match(svg, /<svg class="chart-export-plot"[^>]*overflow="visible"/);
+  assert.match(svg, /Very long end label/);
+  run('(state.style.endMarkers.right.label = false)');
+  assert.match(run('vegaPlotSvgFragment("<svg></svg>", {x:0,y:0,w:400,h:300}).markup'), /overflow="hidden"/);
+});
+
+test('PNG with end labels rasterizes the full document at 2× and 4× and releases its image URL', async () => {
+  const run = withData();
+  run(`(() => {
+    state.chartType = 'line';
+    state.style.endMarkers.right.label = true;
+    prepareExportLayout = async () => ({W:512,H:512,blocks:{plot:{x:24,y:100,w:400,h:300}},plotChart:{x:24,y:100,w:400,h:300}});
+    ensureSpecFonts = async () => {};
+    setStatus = () => {};
+    document.fonts = {ready:Promise.resolve()};
+    currentView = {toSVG:async () => '<svg><text>End label</text></svg>', toImageURL:() => {throw Error('Plot-only rasterization would crop labels');}};
+    buildExportChromeTextSvg = () => '';
+    globalThis.exportChecks = {released:0,embedded:0};
+    embedFontsInExportSvg = async svg => {exportChecks.embedded++; return {svg,note:'Embedded fonts'};};
+    globalThis.Blob = class {constructor(parts) {this.parts=parts;}};
+    globalThis.URL = {
+      createObjectURL:blob => {exportChecks.svg=blob.parts[0];return 'blob:document';},
+      revokeObjectURL:url => {if (url === 'blob:document') exportChecks.released++;}
+    };
+    loadImageFromUrl = async url => ({url});
+    document.createElement = () => ({getContext:() => ({drawImage:(...args) => {exportChecks.draw=args.slice(1);}})});
+    return true;
+  })()`);
+  for (const scale of [2, 4]) {
+    const result = await run.async(`rasterizeChartToPng(${scale})`);
+    assert.equal(result.canvas.width, 512 * scale);
+    assert.equal(result.canvas.height, 512 * scale);
+    assert.equal(result.note, 'Embedded fonts');
+    assert.deepEqual(run('exportChecks.draw'), [0,0,512 * scale,512 * scale]);
+    assert.match(run('exportChecks.svg'), /<svg class="chart-export-plot"[^>]*overflow="visible"/);
+  }
+  assert.equal(run('exportChecks.released'), 2);
+  assert.equal(run('exportChecks.embedded'), 2);
+  run(`(loadImageFromUrl = async () => {throw Error('Image load failed');}, true)`);
+  await assert.rejects(run.async('rasterizeChartToPng(2)'), /Image load failed/);
+  assert.equal(run('exportChecks.released'), 3);
 });

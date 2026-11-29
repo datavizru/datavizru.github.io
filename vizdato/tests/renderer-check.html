@@ -24,17 +24,26 @@ document.getElementById('run').onclick = async () => {
       const results = [];
       try {
       const captures = [];
-      for (const fixture of ['bar', 'heatmap', 'line']) {
+      for (const fixture of ['bar', 'heatmap', 'line', 'endMarkersOnly', 'endLabels', 'largeEndLabels']) {
         state = defaultState();
         if (fixture === 'heatmap') {
           state.dataset = 'heatmap';
-        } else if (fixture === 'line') {
+        } else if (fixture === 'line' || fixture.startsWith('end') || fixture === 'largeEndLabels') {
           state.dataset = 'multi';
         }
         if (!SAMPLES[state.dataset]) throw new Error('Unknown dataset: ' + state.dataset);
         state.fields = autoMapFields(Object.keys(currentValues()[0]));
-        state.chartType = fixture;
-        state.style.valueLabels.show = true;
+        const endFixture = fixture.startsWith('end') || fixture === 'largeEndLabels';
+        state.chartType = endFixture ? 'line' : fixture;
+        state.style.valueLabels.show = !endFixture;
+        if (endFixture) {
+          for (const side of ['left', 'right']) {
+            state.style.endMarkers[side] = {...endSideDefault(), marker:true, label:fixture !== 'endMarkersOnly', markerSize:10};
+          }
+          // Проверяем выход текста за слот и сохранение ручного диапазона линий.
+          state.style.axes.y.range = {min:0,max:300};
+          if (fixture === 'largeEndLabels') state.style.text.endName.size = 80;
+        }
         applyStateToControls();
         renderChartChrome();
         const modes = {};
@@ -56,9 +65,10 @@ document.getElementById('run').onclick = async () => {
         };
         const svgExport = await embedFontsInExportSvg(modes.svg.svg);
         results.push({fixture, previewSvgAt200: modes.svg.preview, previewCanvasAt100: modes.canvas.preview, svgEqual:normalize(modes.canvas.svg)===normalize(modes.svg.svg),
+          plotOverflow: /class="chart-export-plot"[^>]*overflow="visible"/.test(modes.svg.svg),
           svgSize: /width="512" height="512"/.test(modes.svg.svg), embeddedFonts:svgExport.embedded,
           png2:comparePixels(modes.canvas.png2,modes.svg.png2), png4:comparePixels(modes.canvas.png4,modes.svg.png4)});
-        if(fixture==='bar') captures.push(modes.svg.png2.toDataURL());
+        if(fixture==='bar' || endFixture) captures.push(modes.svg.png2.toDataURL());
       }
       return {results,captures};
       } finally { vegaEmbed = originalEmbed; state = originalState; setZoom(originalZoom); applyStateToControls(); render({immediate:true}); }
