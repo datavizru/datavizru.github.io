@@ -1,4 +1,4 @@
-# Vizdata · make-infographic
+# vizdata
 
 [Русский](#русский) · [English](#english)
 
@@ -13,23 +13,23 @@
 **Из локальной копии проекта.** На macOS или Linux откройте терминал в корне репозитория и выполните команды ниже. Они скопируют навык целиком, включая шаблоны, шрифты и генератор. Повторный запуск обновляет одноимённые файлы установленной копии.
 
 ```sh
-skill_dir="${CODEX_HOME:-$HOME/.codex}/skills/make-infographic"
-mkdir -p "$skill_dir" && cp -R skills/make-infographic/. "$skill_dir/"
+skill_dir="${CODEX_HOME:-$HOME/.codex}/skills/vizdata"
+mkdir -p "$skill_dir" && cp -R skills/vizdata/. "$skill_dir/"
 ```
 
 **С GitHub.** Когда папка навыка опубликована в ветке `main`, установку можно выполнить прямо в чате Codex. Отправьте сообщение:
 
-> $skill-installer Установи навык make-infographic из https://github.com/datavizru/datavizru.github.io/tree/main/skills/make-infographic
+> $skill-installer Установи навык vizdata из https://github.com/datavizru/datavizru.github.io/tree/main/skills/vizdata
 
-**Проверка.** Следующим сообщением в Codex введите `$make-infographic` и попросите: «Покажи, какие шаблоны доступны». В ответе должны появиться «Стандартный», «Гротеск», «Антиква», Golos и Public Types. Для первого экспорта также нужны Node.js, Playwright и браузер. Если их ещё нет, установите Node.js и выполните [команды подготовки генератора](#generator-dependencies) в папке установленного навыка.
+**Проверка.** Следующим сообщением в Codex введите `$vizdata` и попросите: «Покажи, какие шаблоны доступны». В ответе должны появиться «Стандартный», «Гротеск», «Антиква», Golos и Public Types. Для первого экспорта также нужны Node.js, Playwright и браузер. Если их ещё нет, установите Node.js и выполните [команды подготовки генератора](#generator-dependencies) в папке установленного навыка.
 
 ### В чате Codex
 
 Откройте проект и приложите CSV, Excel, таблицу текстом или ТЗ. Если значения и требования лежат в разных файлах, приложите оба. Пример запроса для проектной копии:
 
-> Используй навык из skills/make-infographic/SKILL.md. По приложенным таблице и ТЗ сделай диаграмму в шаблоне «Антиква», 600×600 px, экспорт 4×. Сохрани PNG и редактируемый SVG.
+> Используй навык из skills/vizdata/SKILL.md. По приложенным таблице и ТЗ сделай диаграмму в шаблоне «Антиква», 600×600 px, экспорт 4×. Сохрани PNG и редактируемый SVG.
 
-Если навык уже установлен в Codex, его можно вызвать по имени `$make-infographic`. Укажите тип диаграммы или оставьте выбор по данным. Доступны **Стандартный**, **Гротеск**, **Антиква**, **Golos** и **Public Types**. Можно приложить собственный JSON-шаблон Vizdata.
+Если навык уже установлен в Codex, его можно вызвать по имени `$vizdata`. Укажите тип диаграммы или оставьте выбор по данным. Доступны **Стандартный**, **Гротеск**, **Антиква**, **Golos** и **Public Types**. Можно приложить собственный JSON-шаблон Vizdata.
 
 По умолчанию навык использует «Стандартный», холст **600×600 px**, масштаб **1×** и PNG. Размер холста определяет компоновку. Масштаб экспорта увеличивает готовую диаграмму целиком. При 600×600 и 4× оба файла имеют размер **2400×2400 px**, а система координат SVG остаётся 600×600.
 
@@ -41,35 +41,35 @@ mkdir -p "$skill_dir" && cp -R skills/make-infographic/. "$skill_dir/"
 
 | Клиент | Каталог для папки навыка | Вызов или проверка | Документация |
 |---|---|---|---|
-| Claude Code | `.claude/skills/` | `/make-infographic` | [Руководство](https://code.claude.com/docs/en/skills) |
+| Claude Code | `.claude/skills/` | `/vizdata` | [Руководство](https://code.claude.com/docs/en/skills) |
 | Gemini CLI | `.gemini/skills/` | `/skills list` | [Руководство](https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/skills.md) |
-| GitHub Copilot (VS Code) | `.github/skills/` | `/make-infographic` | [Руководство](https://code.visualstudio.com/docs/agent-customization/agent-skills) |
-| Cursor Agent | `.cursor/skills/` | `/make-infographic` | [Руководство](https://cursor.com/docs/skills) |
-| Qwen Code | `.qwen/skills/` | `/make-infographic` | [Руководство](https://qwenlm.github.io/qwen-code-docs/en/users/features/skills/) |
-| Mistral Vibe Code | `.vibe/skills/` | `/make-infographic` | [Руководство](https://docs.mistral.ai/vibe/code/cli/skills) |
-| OpenCode | `.opencode/skills/` | Попросите применить `make-infographic` | [Руководство](https://opencode.ai/docs/skills/) |
-| DeepSeek-TUI | `~/.deepseek/skills/` | `/skill make-infographic` | [Руководство](https://github.com/deepseek-ai/awesome-deepseek-agent/blob/main/docs/deepseek-tui.md) |
-| OpenClaw | `skills/` | Попросите применить `make-infographic` | [Руководство](https://docs.openclaw.ai/skills) |
+| GitHub Copilot (VS Code) | `.github/skills/` | `/vizdata` | [Руководство](https://code.visualstudio.com/docs/agent-customization/agent-skills) |
+| Cursor Agent | `.cursor/skills/` | `/vizdata` | [Руководство](https://cursor.com/docs/skills) |
+| Qwen Code | `.qwen/skills/` | `/vizdata` | [Руководство](https://qwenlm.github.io/qwen-code-docs/en/users/features/skills/) |
+| Mistral Vibe Code | `.vibe/skills/` | `/vizdata` | [Руководство](https://docs.mistral.ai/vibe/code/cli/skills) |
+| OpenCode | `.opencode/skills/` | Попросите применить `vizdata` | [Руководство](https://opencode.ai/docs/skills/) |
+| DeepSeek-TUI | `~/.deepseek/skills/` | `/skill vizdata` | [Руководство](https://github.com/deepseek-ai/awesome-deepseek-agent/blob/main/docs/deepseek-tui.md) |
+| OpenClaw | `skills/` | Попросите применить `vizdata` | [Руководство](https://docs.openclaw.ai/skills) |
 
-Из корня репозитория скопируйте **всю** папку `skills/make-infographic` в каталог из таблицы. После копирования в папке `make-infographic/` должны лежать `SKILL.md`, `assets/` и `scripts/`. Установите зависимости в этой копии, если среда агента ещё не готова. Ниже пример для Claude Code, в других клиентах замените путь назначения. Пути с точкой относятся к проекту, `~` обозначает домашнюю папку пользователя. Для OpenClaw каталог отсчитывается от рабочей папки агента. Если это корень данного репозитория, навык уже на месте.
+Из корня репозитория скопируйте **всю** папку `skills/vizdata` в каталог из таблицы. После копирования в папке `vizdata/` должны лежать `SKILL.md`, `assets/` и `scripts/`. Установите зависимости в этой копии, если среда агента ещё не готова. Ниже пример для Claude Code, в других клиентах замените путь назначения. Пути с точкой относятся к проекту, `~` обозначает домашнюю папку пользователя. Для OpenClaw каталог отсчитывается от рабочей папки агента. Если это корень данного репозитория, навык уже на месте.
 
 ```sh
 mkdir -p .claude/skills
-cp -R skills/make-infographic .claude/skills/
+cp -R skills/vizdata .claude/skills/
 ```
 
 Windows PowerShell:
 
 ```powershell
 New-Item -ItemType Directory -Force .claude/skills | Out-Null
-Copy-Item -Recurse -Force skills/make-infographic .claude/skills/
+Copy-Item -Recurse -Force skills/vizdata .claude/skills/
 ```
 
-В новом сеансе откройте проект и вызовите навык. Для проверки попросите: «Используй make-infographic. Построй горизонтальные полосы по данным: Север 34, Юг 18. Шаблон Антиква, холст 600×600, масштаб 2×, PNG и SVG. Верни оба файла». Ожидаемый результат: PNG 1200×1200 и редактируемый SVG с `viewBox="0 0 600 600"`.
+В новом сеансе откройте проект и вызовите навык. Для проверки попросите: «Используй vizdata. Построй горизонтальные полосы по данным: Север 34, Юг 18. Шаблон Антиква, холст 600×600, масштаб 2×, PNG и SVG. Верни оба файла». Ожидаемый результат: PNG 1200×1200 и редактируемый SVG с `viewBox="0 0 600 600"`.
 
 ### Веб-чаты и API
 
-- **Claude.ai.** Создайте ZIP, в корне которого находится папка `make-infographic/` со всем содержимым. В разделе **Customize → Skills** выберите **Create skill → Upload a skill**, загрузите архив и включите навык и выполнение кода. Проверьте экспорт запросом выше: доступность Chromium и Playwright зависит от среды исполнения. [Инструкция Anthropic](https://support.claude.com/en/articles/12512180-use-skills-in-claude)
+- **Claude.ai.** Создайте ZIP, в корне которого находится папка `vizdata/` со всем содержимым. В разделе **Customize → Skills** выберите **Create skill → Upload a skill**, загрузите архив и включите навык и выполнение кода. Проверьте экспорт запросом выше: доступность Chromium и Playwright зависит от среды исполнения. [Инструкция Anthropic](https://support.claude.com/en/articles/12512180-use-skills-in-claude)
 - **ChatGPT.** Если в рабочей области доступен раздел **Plugins → Skills**, откройте **Add → Upload from your computer** и следуйте подсказкам формы. После установки попросите выполнить проверочный экспорт. Доступность загрузки зависит от аккаунта и настроек организации. [Инструкция OpenAI](https://help.openai.com/en/articles/20001066-skills-in-chatgpt)
 - **Любой текстовый чат**, в том числе Gemini, DeepSeek, Le Chat, Grok, Kimi, Perplexity и ChatGPT без среды запуска. Передайте модели таблицу и [пример job.json](#jobjson). Попросите: «Верни только валидный JSON по этому примеру. Мои строки данных помести в `rows`, используй имена полей из таблицы, запиши пути к PNG и SVG в `outputs`». Сохраните ответ как `job.json` и из папки навыка выполните `node scripts/generate.cjs job.json`. Получатся файлы по путям из задания. Этот способ подходит и для новых моделей, которые умеют составить JSON.
 - **Собственное приложение с API.** Передайте модели тот же пример. Приложение принимает и проверяет JSON, сохраняет его в рабочую папку запроса и запускает генератор на своём сервере с Node.js, Playwright и Chromium. Верните пользователю файлы из `outputs`. Если приложение обслуживает других пользователей, задавайте пути входа и выхода на стороне приложения.
@@ -78,7 +78,7 @@ Copy-Item -Recurse -Force skills/make-infographic .claude/skills/
 
 Для Qwen, Llama, Gemma, Mistral, DeepSeek и других локальных семейств выберите установленную инструктивную или чат-версию модели. Для работы через агента модель и сервер должны поддерживать вызовы инструментов. Для варианта с ручным запуском достаточно текстового ответа с JSON.
 
-1. **Ollama + OpenCode.** Установите Ollama и OpenCode, скачайте нужную локальную модель и поместите навык в `.opencode/skills/make-infographic/`. Из корня проекта запустите `ollama launch opencode`, выберите скачанную модель и отправьте проверочный запрос выше. [Ollama и OpenCode](https://docs.ollama.com/integrations/opencode)
+1. **Ollama + OpenCode.** Установите Ollama и OpenCode, скачайте нужную локальную модель и поместите навык в `.opencode/skills/vizdata/`. Из корня проекта запустите `ollama launch opencode`, выберите скачанную модель и отправьте проверочный запрос выше. [Ollama и OpenCode](https://docs.ollama.com/integrations/opencode)
 2. **LM Studio + OpenCode.** Загрузите модель в LM Studio и запустите сервер командой `lms server start`. В OpenCode откройте `/models`, выберите модель провайдера `lmstudio` и вызовите навык из той же папки OpenCode. Стандартный адрес сервера LM Studio: `http://localhost:1234`. [Локальный сервер](https://lmstudio.ai/docs/developer/rest/quickstart) · [Выбор модели](https://opencode.ai/docs/models)
 3. **llama.cpp, vLLM и другие локальные серверы.** Если ваш агент уже подключён к серверу, положите навык в каталог этого агента. Для llama.cpp можно также открыть локальный чат командой `llama-server -m /путь/к/модели.gguf`, перейти в браузере на `http://localhost:8080` и выполнить сценарий с `job.json`. Он же работает в обычном чате LM Studio или Ollama. После загрузки модели и установки зависимостей локальный сценарий с локальными данными работает без сети. [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md) · [Локальные провайдеры OpenCode](https://opencode.ai/docs/models)
 
@@ -101,23 +101,23 @@ This skill renders charts from Vizdata JSON templates and exports PNG and editab
 **From a local copy of the project.** On macOS or Linux, open a terminal at the repository root and run the commands below. They copy the complete skill, including the templates, fonts and generator. Running them again updates matching files in the installed copy.
 
 ```sh
-skill_dir="${CODEX_HOME:-$HOME/.codex}/skills/make-infographic"
-mkdir -p "$skill_dir" && cp -R skills/make-infographic/. "$skill_dir/"
+skill_dir="${CODEX_HOME:-$HOME/.codex}/skills/vizdata"
+mkdir -p "$skill_dir" && cp -R skills/vizdata/. "$skill_dir/"
 ```
 
 **From GitHub.** Once the skill folder is published on the `main` branch, you can install it directly from a Codex chat. Send this message:
 
-> $skill-installer Install make-infographic from https://github.com/datavizru/datavizru.github.io/tree/main/skills/make-infographic
+> $skill-installer Install vizdata from https://github.com/datavizru/datavizru.github.io/tree/main/skills/vizdata
 
-**Verify the installation.** In your next Codex message, type `$make-infographic` and ask “Which templates are available?” The response should list Standard, Grotesk, Antiqua, Golos and Public Types. Exporting your first chart also requires Node.js, Playwright and a browser. If needed, install Node.js and run the [generator setup commands](#generator-dependencies) in the installed skill folder.
+**Verify the installation.** In your next Codex message, type `$vizdata` and ask “Which templates are available?” The response should list Standard, Grotesk, Antiqua, Golos and Public Types. Exporting your first chart also requires Node.js, Playwright and a browser. If needed, install Node.js and run the [generator setup commands](#generator-dependencies) in the installed skill folder.
 
 ### In Codex chat
 
 Open the project and attach a CSV, an Excel workbook, a pasted table or a brief. Attach both the data and the brief if they are separate files. To use the project copy, try this prompt:
 
-> Use the skill in skills/make-infographic/SKILL.md. Turn the attached table and brief into a chart using the Antiqua template. Use a 600×600 px canvas and export at 4×. Save a PNG and an editable SVG.
+> Use the skill in skills/vizdata/SKILL.md. Turn the attached table and brief into a chart using the Antiqua template. Use a 600×600 px canvas and export at 4×. Save a PNG and an editable SVG.
 
-If the skill is already installed in Codex, invoke it as `$make-infographic`. Specify a chart type or let Codex choose one based on the data. Available presets are **Standard**, **Grotesk**, **Antiqua**, **Golos** and **Public Types**. You can also attach a custom Vizdata JSON template.
+If the skill is already installed in Codex, invoke it as `$vizdata`. Specify a chart type or let Codex choose one based on the data. Available presets are **Standard**, **Grotesk**, **Antiqua**, **Golos** and **Public Types**. You can also attach a custom Vizdata JSON template.
 
 The chat defaults are Standard, a **600×600 px** canvas, **1×** export and PNG. Canvas size determines the layout. Export scale magnifies the entire chart. A 600×600 canvas exported at 4× produces **2400×2400 px** files and preserves the 600×600 coordinate system in the SVG.
 
@@ -129,35 +129,35 @@ Choose the client where you chat. The model prepares the job and the same local 
 
 | Client | Parent folder for the skill | Invoke or verify | Documentation |
 |---|---|---|---|
-| Claude Code | `.claude/skills/` | `/make-infographic` | [Guide](https://code.claude.com/docs/en/skills) |
+| Claude Code | `.claude/skills/` | `/vizdata` | [Guide](https://code.claude.com/docs/en/skills) |
 | Gemini CLI | `.gemini/skills/` | `/skills list` | [Guide](https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/skills.md) |
-| GitHub Copilot (VS Code) | `.github/skills/` | `/make-infographic` | [Guide](https://code.visualstudio.com/docs/agent-customization/agent-skills) |
-| Cursor Agent | `.cursor/skills/` | `/make-infographic` | [Guide](https://cursor.com/docs/skills) |
-| Qwen Code | `.qwen/skills/` | `/make-infographic` | [Guide](https://qwenlm.github.io/qwen-code-docs/en/users/features/skills/) |
-| Mistral Vibe Code | `.vibe/skills/` | `/make-infographic` | [Guide](https://docs.mistral.ai/vibe/code/cli/skills) |
-| OpenCode | `.opencode/skills/` | Ask to use `make-infographic` | [Guide](https://opencode.ai/docs/skills/) |
-| DeepSeek-TUI | `~/.deepseek/skills/` | `/skill make-infographic` | [Guide](https://github.com/deepseek-ai/awesome-deepseek-agent/blob/main/docs/deepseek-tui.md) |
-| OpenClaw | `skills/` | Ask to use `make-infographic` | [Guide](https://docs.openclaw.ai/skills) |
+| GitHub Copilot (VS Code) | `.github/skills/` | `/vizdata` | [Guide](https://code.visualstudio.com/docs/agent-customization/agent-skills) |
+| Cursor Agent | `.cursor/skills/` | `/vizdata` | [Guide](https://cursor.com/docs/skills) |
+| Qwen Code | `.qwen/skills/` | `/vizdata` | [Guide](https://qwenlm.github.io/qwen-code-docs/en/users/features/skills/) |
+| Mistral Vibe Code | `.vibe/skills/` | `/vizdata` | [Guide](https://docs.mistral.ai/vibe/code/cli/skills) |
+| OpenCode | `.opencode/skills/` | Ask to use `vizdata` | [Guide](https://opencode.ai/docs/skills/) |
+| DeepSeek-TUI | `~/.deepseek/skills/` | `/skill vizdata` | [Guide](https://github.com/deepseek-ai/awesome-deepseek-agent/blob/main/docs/deepseek-tui.md) |
+| OpenClaw | `skills/` | Ask to use `vizdata` | [Guide](https://docs.openclaw.ai/skills) |
 
-From the repository root, copy the **entire** `skills/make-infographic` folder into the parent folder listed above. The installed `make-infographic/` folder should directly contain `SKILL.md`, `assets/` and `scripts/`. Set up the dependencies in that copy if the agent environment needs them. The example uses Claude Code. Substitute the destination for your client. Dot-prefixed paths are project-relative and `~` is your home directory. OpenClaw uses the agent workspace as its root. If this repository is the workspace, the skill is already in place.
+From the repository root, copy the **entire** `skills/vizdata` folder into the parent folder listed above. The installed `vizdata/` folder should directly contain `SKILL.md`, `assets/` and `scripts/`. Set up the dependencies in that copy if the agent environment needs them. The example uses Claude Code. Substitute the destination for your client. Dot-prefixed paths are project-relative and `~` is your home directory. OpenClaw uses the agent workspace as its root. If this repository is the workspace, the skill is already in place.
 
 ```sh
 mkdir -p .claude/skills
-cp -R skills/make-infographic .claude/skills/
+cp -R skills/vizdata .claude/skills/
 ```
 
 Windows PowerShell:
 
 ```powershell
 New-Item -ItemType Directory -Force .claude/skills | Out-Null
-Copy-Item -Recurse -Force skills/make-infographic .claude/skills/
+Copy-Item -Recurse -Force skills/vizdata .claude/skills/
 ```
 
-Open the project in a new session and invoke the skill. Try “Use make-infographic to draw horizontal bars for North 34 and South 18. Use Antiqua, a 600×600 canvas and 2× export. Return both PNG and SVG.” Expect a 1200×1200 PNG and an editable SVG with `viewBox="0 0 600 600"`.
+Open the project in a new session and invoke the skill. Try “Use vizdata to draw horizontal bars for North 34 and South 18. Use Antiqua, a 600×600 canvas and 2× export. Return both PNG and SVG.” Expect a 1200×1200 PNG and an editable SVG with `viewBox="0 0 600 600"`.
 
 ### Web chats and APIs
 
-- **Claude.ai.** Create a ZIP containing the complete `make-infographic/` folder at its root. Go to **Customize → Skills → Create skill → Upload a skill**. Upload the ZIP and enable the skill and code execution. Try the export prompt above. Chromium and Playwright availability depends on the execution environment. [Anthropic guide](https://support.claude.com/en/articles/12512180-use-skills-in-claude)
+- **Claude.ai.** Create a ZIP containing the complete `vizdata/` folder at its root. Go to **Customize → Skills → Create skill → Upload a skill**. Upload the ZIP and enable the skill and code execution. Try the export prompt above. Chromium and Playwright availability depends on the execution environment. [Anthropic guide](https://support.claude.com/en/articles/12512180-use-skills-in-claude)
 - **ChatGPT.** If your workspace offers **Plugins → Skills**, select **Add → Upload from your computer** and follow the upload form. After installation, run the export check. Availability depends on the account and workspace settings. [OpenAI guide](https://help.openai.com/en/articles/20001066-skills-in-chatgpt)
 - **Any text chat**, including Gemini, DeepSeek, Le Chat, Grok, Kimi, Perplexity and ChatGPT without an execution environment. Provide the table and the [sample job.json](#jobjson). Ask “Return only valid JSON following this example. Put my data in `rows`, use the table’s field names, and set the PNG and SVG paths in `outputs`.” Save the reply as `job.json`. From the skill folder, run `node scripts/generate.cjs job.json`. The files appear at the paths in the job. This also covers new models that can produce JSON.
 - **Your own API application.** Give the model the same example. Have your application validate the returned JSON, save it in the request’s working directory and invoke the generator on a host with Node.js, Playwright and Chromium. Return the files from `outputs`. For a multi-user application, assign input and output paths in the application.
@@ -166,7 +166,7 @@ Open the project in a new session and invoke the skill. Try “Use make-infograp
 
 For Qwen, Llama, Gemma, Mistral, DeepSeek and other local families, choose an installed chat or instruction-tuned model. Automatic export through an agent requires tool calling in both the model and the server. The manual route only requires a text reply containing JSON.
 
-1. **Ollama + OpenCode.** Install Ollama and OpenCode, download the local model you want, and place the skill in `.opencode/skills/make-infographic/`. From the project root, run `ollama launch opencode`, select the downloaded model, then try the export prompt above. [Ollama and OpenCode](https://docs.ollama.com/integrations/opencode)
+1. **Ollama + OpenCode.** Install Ollama and OpenCode, download the local model you want, and place the skill in `.opencode/skills/vizdata/`. From the project root, run `ollama launch opencode`, select the downloaded model, then try the export prompt above. [Ollama and OpenCode](https://docs.ollama.com/integrations/opencode)
 2. **LM Studio + OpenCode.** Load a model in LM Studio and run `lms server start`. In OpenCode, open `/models`, choose the discovered `lmstudio` model and invoke the skill from the same OpenCode skill folder. The default LM Studio server address is `http://localhost:1234`. [Local server](https://lmstudio.ai/docs/developer/rest/quickstart) · [Model selection](https://opencode.ai/docs/models)
 3. **llama.cpp, vLLM and other local servers.** If your agent already connects to the server, install the skill in that agent’s skill folder. With llama.cpp, you can also start `llama-server -m /path/to/model.gguf`, visit `http://localhost:8080` in a browser and follow the manual `job.json` route. The same workflow works in a plain LM Studio or Ollama chat. Once the model and dependencies are installed, this local workflow can render local data offline. [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md) · [OpenCode local providers](https://opencode.ai/docs/models)
 
