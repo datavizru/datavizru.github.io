@@ -1,0 +1,144 @@
+// Render a Vizdata template on its own chart frame using the bundled Vizdata/Vega runtime.
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+const { createRequire } = require('node:module');
+const { randomUUID } = require('node:crypto');
+const { captionSpacing } = require('./caption-spacing.cjs');
+const assets = path.join(__dirname, '../assets');
+const engine = path.join(assets, 'renderer');
+const read = file => fs.readFileSync(file, 'utf8');
+const templates = { 'стандартный':'standard', 'гротеск':'grotesk', 'антиква':'antiqua',
+  standard:'standard', grotesk:'grotesk', antiqua:'antiqua', golos:'Golos', 'public types':'Public Types' };
+const types = new Set(['bar','barh','barStack','barhStack','barStackNorm','barhStackNorm','lollipop','lollipopH',
+  'line','lineStepBefore','lineStepAfter','area','point','heatmap']);
+
+function playwright() {
+  try { return require('playwright'); } catch (err) {
+    if (err.code !== 'MODULE_NOT_FOUND') throw err;
+    const runtime = path.join(os.homedir(), '.cache/codex-runtimes/codex-primary-runtime/dependencies/node');
+    return createRequire(path.join(runtime, 'package.json'))('playwright');
+  }
+}
+function fontUri(file) {
+  const ext = path.extname(file).slice(1).toLowerCase();
+  return 'data:font/' + ext + ';base64,' + fs.readFileSync(file).toString('base64');
+}
+function fontRules(families, extra, root) {
+  const dir = path.join(assets,'webfonts');
+  const css = [];
+  const system = [];
+  for (const family of families) {
+    const custom = extra.filter(face => face.family === family);
+    if (custom.length) {
+      for (const f of custom) {
+        css.push('@font-face{font-family:'+JSON.stringify(family)+';font-weight:'+(f.weight ?? 400)
+          +';font-style:'+(f.style || 'normal')+';src:url('+fontUri(path.resolve(root,f.file))+')}');
+      }
+      continue;
+    }
+    const filename = {'Playfair':'playfair','PT Sans':'pt-sans','PT Serif':'pt-serif','Golos Text':'golos-text'}[family];
+    if (!filename) { system.push(family); continue; }
+    const source = read(path.join(dir,filename+'.css'));
+    css.push(source.replace(/url\(([^)]+)\)/g, (_,f) => 'url('+fontUri(path.join(dir,f))+')'));
+  }
+  return {css:css.join('\n'),system};
+}
+async function generate(specFile) {
+  const root = path.dirname(path.resolve(specFile));
+  const job = JSON.parse(read(specFile));
+  const preset = templates[String(job.template).toLowerCase()];
+  const tpl = JSON.parse(read(preset ? path.join(assets,'templates',preset+'.json') : path.resolve(root,job.template)));
+  if (!tpl.style || (tpl.app && tpl.app !== 'make-your-chart-template')) throw Error('Expected a Vizdata template JSON with style.');
+  if (!types.has(job.chartType)) throw Error('Unknown chartType: '+job.chartType);
+  const size = job.size ?? {width:600,height:600};
+  const scale = job.exportScale ?? 1;
+  if (!Number.isSafeInteger(scale) || scale < 1) throw Error('exportScale must be a positive integer');
+  if (![size.width,size.height].every(v=>Number.isSafeInteger(v) && v>0)) throw Error('Invalid canvas dimensions');
+  const formats=Object.keys(job.outputs || {});
+  if (!formats.length || formats.some(f=>!['svg','png'].includes(f))) throw Error('Set outputs.svg and/or outputs.png');
+  const destinations=formats.map(f=>path.resolve(root,job.outputs[f]));
+  if (new Set(destinations).size!==formats.length) throw Error('Output files must have distinct paths');
+  const csvText=job.csv ? read(path.resolve(root,job.csv)) : undefined;
+  if (csvText===undefined && !Array.isArray(job.rows)) throw Error('Set csv or rows');
+  const chrome=process.env.CHROME_PATH || (process.platform==='darwin' && fs.existsSync('/Applications/Google Chrome.app')
+    ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : undefined);
+  const browser=await playwright().chromium.launch({headless:true,executablePath:chrome || undefined});
+  const staged=[];
+  try {
+    const page=await browser.newPage({viewport:{width:1600,height:1000},deviceScaleFactor:1});
+    await page.route(/^https?:/, route=>route.abort());
+    await page.setContent(read(path.join(engine,'frame.html')));
+    await page.addStyleTag({path:path.join(engine,'editor.css')});
+    for (const file of ['vega.min.js','vega-lite.min.js','vega-embed.min.js','i18n.js','csv.js','editor.js']) {
+      await page.addScriptTag({path:path.join(engine,file)});
+    }
+    const texts = {...tpl.texts, ...job.texts};
+    for (const key of ['title', 'subtitle', 'comment', 'footerCopyright', 'footerSources']) {
+      if (typeof texts[key] === 'string') texts[key] = captionSpacing(texts[key]);
+    }
+    const families=await page.evaluate(({job,tpl,size,csvText,texts})=>{
+      i18nSetLang(job.lang || 'ru');
+      state=defaultState();
+      state.style=normalizeStyleFonts(mergeStyle(state.style,tpl.style));
+      state.size=size;
+      state.chartType=job.chartType;
+      state.dataset='__csv__';
+      state.csvValues=csvText===undefined ? job.rows : parseCsvText(csvText,job.csvOptions).rows;
+      if (!state.csvValues.length) throw Error('Dataset has no rows');
+      state.fields={...state.fields,...autoMapFields(columns()),...job.fields};
+      for (const key of ['x','y','series','pointLabel']) {
+        if (state.fields[key] && !columns().includes(state.fields[key])) throw Error('Unknown field: '+state.fields[key]);
+      }
+      state.texts={title:'',subtitle:'',legendTitle:'',comment:'',footerSources:'',footerCopyright:'',
+        ...texts};
+      syncAxisTitlesFromFields(true);
+      return [...new Set(chartFontCssFamilies().map(primaryFamily))];
+    },{job,tpl,size,csvText,texts});
+    const fonts=fontRules(families,job.fonts || [],root);
+    await page.addStyleTag({content:fonts.css});
+    await page.evaluate(async system=>{
+      for (const family of system) {
+        if (['system-ui','sans-serif','serif','monospace'].includes(family)) continue;
+        const probe=new FontFace(family,'local('+JSON.stringify(family)+')');
+        try { await probe.load(); } catch { throw Error('Missing template font. Supply job.fonts for '+family); }
+      }
+      // The font bytes are already local. Keep the original template weights and metrics.
+      for (const family of chartFontCssFamilies()) LOCAL_FONT_CSS.add(family);
+      await ensureSpecFonts();
+      await document.fonts.ready;
+    },fonts.system);
+    for (const [index,format] of formats.entries()) {
+      const bytes=format==='svg' ? Buffer.from(await page.evaluate(async ({css,scale})=>{
+        const layout=await prepareExportLayout();
+        let svg=await buildExportFrameSvg(layout);
+        if (scale!==1) {
+          // Only the outer viewport changes. The native viewBox defines all layout coordinates.
+          svg=svg.replace(/^<svg[^>]+>/, root=>root.replace(/\b(width|height)="(\d+)"/g,
+            (_,attr,value)=>attr+'="'+(Number(value)*scale)+'"'));
+        }
+        return injectPlotSvgFontStyles(injectSvgEmbeddedFonts(svg,css),css);
+      },{css:fonts.css,scale})) : Buffer.from(await page.evaluate(async scale=>{
+        const {canvas}=await rasterizeChartToPng(scale);
+        const png=canvas.toDataURL('image/png');
+        if (!png.startsWith('data:image/png;base64,')) throw Error('Canvas is too large for PNG export');
+        return png.split(',')[1];
+      },scale),'base64');
+      const final=destinations[index];
+      fs.mkdirSync(path.dirname(final),{recursive:true});
+      const tmp=final+'.'+randomUUID()+'.tmp';
+      staged.push({tmp,final});
+      fs.writeFileSync(tmp,bytes);
+    }
+    for (const {tmp,final} of staged) fs.renameSync(tmp,final);
+    return {size,exportScale:scale,outputSize:{width:size.width*scale,height:size.height*scale},outputs:destinations,systemFonts:fonts.system};
+  } finally {
+    for (const {tmp} of staged) fs.rmSync(tmp,{force:true});
+    await browser.close();
+  }
+}
+if (require.main===module) {
+  if (process.argv.length!==3) { console.error('Usage: node generate.cjs job.json'); process.exitCode=2; }
+  else generate(process.argv[2]).then(result=>console.log(JSON.stringify(result))).catch(err=>{console.error(err);process.exitCode=1;});
+}
+module.exports={generate};
