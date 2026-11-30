@@ -16,8 +16,8 @@ window.__CHART_TEMPLATES_MANIFEST__ = {
       "version": 1,
       "savedAt": "2026-06-22T06:59:17.158Z",
       "size": {
-        "width": 640,
-        "height": 900
+        "width": 600,
+        "height": 600
       },
       "style": {
         "markColor": "#ef4e23",
@@ -489,8 +489,8 @@ window.__CHART_TEMPLATES_MANIFEST__ = {
       "version": 1,
       "savedAt": "2026-06-22T06:46:20.788Z",
       "size": {
-        "width": 1000,
-        "height": 500
+        "width": 600,
+        "height": 600
       },
       "style": {
         "markColor": "#7DAED3",

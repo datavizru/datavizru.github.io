@@ -2,8 +2,8 @@
   "app": "make-your-chart-template",
   "version": 1,
   "size": {
-    "width": 512,
-    "height": 512
+    "width": 600,
+    "height": 600
   },
   "style": {
     "axisNumberFormat": {

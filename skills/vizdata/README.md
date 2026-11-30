@@ -88,6 +88,8 @@ Copy-Item -Recurse -Force skills/vizdata .claude/skills/
 2. Сохраните [пример задания](#jobjson) как `job.json`. Для своего CSV замените массив `rows` на `"csv": "data.csv"` и укажите имена столбцов в `fields`. Для горизонтальных полос `fields.x` — категория, `fields.y` — числовое значение. Для нескольких рядов используйте `fields.series`.
 3. Из папки навыка выполните `node scripts/generate.cjs job.json`. Генератор выведет размеры и пути к файлам. Пути к CSV, собственному шаблону и результатам отсчитываются от папки **job.json**. В `outputs` можно оставить только нужный формат.
 
+Поле `numberLocale` задаёт региональный формат чисел на осях и у отметок, например `ru-RU` или `en-GB`. Параметр `showValueLabels` включает или выключает подписи значений.
+
 В примере используются условные числа. Для изменения размеров задайте `size.width` и `size.height` в пикселях, для масштаба — положительное целое `exportScale`. Список типов диаграмм, параметры CSV и текстовые поля приведены в [SKILL.md](SKILL.md).
 
 ## English
@@ -176,6 +178,8 @@ For Qwen, Llama, Gemma, Mistral, DeepSeek and other local families, choose an in
 2. Save the [sample job](#jobjson) as `job.json`. To use your own CSV, replace the `rows` array with `"csv": "data.csv"` and set `fields` to your column names. For horizontal bars, `fields.x` is the category and `fields.y` is the numeric value. Use `fields.series` for multiple series.
 3. From the skill folder, run `node scripts/generate.cjs job.json`. The command prints the dimensions and file paths. CSV, custom template and output paths are relative to **job.json**. Keep only the format you need in `outputs`.
 
+Set `numberLocale` to the output number locale, such as `en-GB` or `de-DE`, for axis ticks and value labels. Set `showValueLabels` to show or hide value labels.
+
 The sample uses illustrative data. Set `size.width` and `size.height` in pixels and `exportScale` to a positive integer. The generator supports bars, stacked bars, lines, areas, scatter plots, lollipop charts and heatmaps. Supported chart identifiers and additional CSV and text options are listed in [SKILL.md](SKILL.md).
 
 <a id="generator-dependencies"></a>
@@ -197,6 +201,8 @@ To use an existing Chrome or Chromium installation, set `CHROME_PATH` to the bro
   "template": "antiqua",
   "chartType": "barh",
   "lang": "en",
+  "numberLocale": "en",
+  "showValueLabels": true,
   "size": { "width": 600, "height": 600 },
   "exportScale": 4,
   "rows": [

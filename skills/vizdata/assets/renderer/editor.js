@@ -145,6 +145,7 @@
   function sampleFieldName(ru){ return i18nDataTerm(ru, i18nLang()); }
 
   /* ════════════════════════ СОСТОЯНИЕ ════════════════════════ */
+  const TEMPLATE_DEFAULT_SIZE = { width: 600, height: 600 };
   const CHART_DOC_PADDING = { top: 14, right: 22, bottom: 14, left: 24 };
   const CHROME_TITLE_SIZE = 25;
   const CHROME_SUBTITLE_SIZE = 18;
@@ -165,7 +166,7 @@
       footerCopyright: appFooterCopyrightLine(),
       footerSources: L("Источник: тестовые данные")
     },
-    size: { width: 512, height: 512 },
+    size: { ...TEMPLATE_DEFAULT_SIZE },
     // Сетка рабочей области (не входит в экспорт диаграммы).
     workspaceBg: { color: "#e8e8e6", opacity: 1 },
     docGrid: { show: false, color: "#c8c8c3", opacity: 0.45, cellSize: 8 },
@@ -893,11 +894,9 @@
     const hm = state.style.heatmap || {};
     const showTitle = hm.legendTitleShow !== false;
     const { min, max } = heatmapScaleExtent(valField);
-    const specFmt = JSON.stringify(chartFormatSpec(false));
-    const locLit = JSON.stringify(CHART_FORMAT_LOCALE);
     const { prefix, suffix } = valueLabelNumberFormat();
     const p = escVegaStr(prefix), s = escVegaStr(suffix);
-    const fmt = `'${p}' + format(datum.value, ${specFmt}, ${locLit}) + '${s}'`;
+    const fmt = `'${p}' + ${vegaFormatWithLocale("datum.value", chartFormatSpec(false))} + '${s}'`;
     const labelExpr = min === max
       ? fmt
       : `(abs(datum.value - ${min}) < 1e-6 || abs(datum.value - ${max}) < 1e-6) ? (${fmt}) : ''`;
@@ -1172,16 +1171,15 @@
     if (percent) return ".0%";
     return format.grouping ? ",.2~f" : ".2~f";
   }
-  function vegaFormatWithLocale(valueExpr, spec){
+  function vegaFormatWithLocale(valueExpr, spec, locale = CHART_FORMAT_LOCALE){
+    if (state.numberLocale) return `vizdataNumber((+(${valueExpr})), ${spec.endsWith("%")})`;
     const specLit = JSON.stringify(spec);
-    const locLit = JSON.stringify(CHART_FORMAT_LOCALE);
+    const locLit = JSON.stringify(locale);
     return `format((+(${valueExpr})), ${specLit}, ${locLit})`;
   }
   function quantAxisFormatProps(percent){
     const spec = chartFormatSpec(percent, axisNumberFormat());
-    const specLit = JSON.stringify(spec);
-    const locLit = JSON.stringify(AXIS_FORMAT_LOCALE);
-    return { labelExpr: `format(datum.value, ${specLit}, ${locLit})` };
+    return { labelExpr: vegaFormatWithLocale("datum.value", spec, AXIS_FORMAT_LOCALE) };
   }
   function mergeQuantAxisFormat(enc, channel, percent){
     const def = enc[channel];
@@ -5021,8 +5019,6 @@
   }
 
   /* ── Шаблоны оформления ── */
-  // Размер фрейма по умолчанию для шаблонов, если он в них не задан.
-  const TEMPLATE_DEFAULT_SIZE = { width: 512, height: 512 };
   function applyTemplate(tpl){
     tpl = tpl || {};
     const styleObj = tpl.style || tpl;          // допускаем «голый» объект стиля
@@ -5191,7 +5187,7 @@
       setStatus(L("Шаблон применён: ") + file);
     } catch(e){ setStatus(L("Не удалось загрузить шаблон: ") + e.message); }
   }
-  // Сброс оформления к значениям по умолчанию (размер — 512×512).
+  // Сброс оформления к значениям по умолчанию.
   function resetTemplate(){
     applyTemplate({});
     $("#templateSelect").value = "";
@@ -5690,8 +5686,8 @@
   }
   function docFrameSize(){
     return {
-      w: Math.max(1, Math.round(state.size?.width || 512)),
-      h: Math.max(1, Math.round(state.size?.height || 512))
+      w: Math.max(1, Math.round(state.size?.width || TEMPLATE_DEFAULT_SIZE.width)),
+      h: Math.max(1, Math.round(state.size?.height || TEMPLATE_DEFAULT_SIZE.height))
     };
   }
   function applyDocGrid(){

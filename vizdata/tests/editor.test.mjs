@@ -350,7 +350,7 @@ test('SVG end labels overflow the plot viewport and keep the document boundary',
     return true;
   })()`);
   const svg = await run.async(`buildExportFrameSvg({blocks:{},plotChart:{x:24,y:100,w:400,h:300}})`);
-  assert.match(svg, /^<svg[^>]*width="512" height="512"[^>]*overflow="hidden"/);
+  assert.match(svg, /^<svg[^>]*width="600" height="600"[^>]*overflow="hidden"/);
   assert.match(svg, /<svg class="chart-export-plot"[^>]*overflow="visible"/);
   assert.match(svg, /Very long end label/);
   run('(state.style.endMarkers.right.label = false)');
@@ -362,7 +362,7 @@ test('PNG with end labels rasterizes the full document at 2× and 4× and releas
   run(`(() => {
     state.chartType = 'line';
     state.style.endMarkers.right.label = true;
-    prepareExportLayout = async () => ({W:512,H:512,blocks:{plot:{x:24,y:100,w:400,h:300}},plotChart:{x:24,y:100,w:400,h:300}});
+    prepareExportLayout = async () => ({W:600,H:600,blocks:{plot:{x:24,y:100,w:400,h:300}},plotChart:{x:24,y:100,w:400,h:300}});
     ensureSpecFonts = async () => {};
     setStatus = () => {};
     document.fonts = {ready:Promise.resolve()};
@@ -381,10 +381,10 @@ test('PNG with end labels rasterizes the full document at 2× and 4× and releas
   })()`);
   for (const scale of [2, 4]) {
     const result = await run.async(`rasterizeChartToPng(${scale})`);
-    assert.equal(result.canvas.width, 512 * scale);
-    assert.equal(result.canvas.height, 512 * scale);
+    assert.equal(result.canvas.width, 600 * scale);
+    assert.equal(result.canvas.height, 600 * scale);
     assert.equal(result.note, 'Embedded fonts');
-    assert.deepEqual(run('exportChecks.draw'), [0,0,512 * scale,512 * scale]);
+    assert.deepEqual(run('exportChecks.draw'), [0,0,600 * scale,600 * scale]);
     assert.match(run('exportChecks.svg'), /<svg class="chart-export-plot"[^>]*overflow="visible"/);
   }
   assert.equal(run('exportChecks.released'), 2);

@@ -78,9 +78,23 @@ async function generate(specFile) {
       if (typeof texts[key] === 'string') texts[key] = captionSpacing(texts[key]);
     }
     const families=await page.evaluate(({job,tpl,size,csvText,texts})=>{
-      i18nSetLang(job.lang || 'ru');
+      const locale = job.numberLocale;
+      if (locale != null && (typeof locale !== 'string' || !Intl.NumberFormat.supportedLocalesOf(locale).length)) {
+        throw Error('Unsupported numberLocale: ' + locale);
+      }
+      i18nSetLang(job.lang || (locale ? new Intl.Locale(locale).language : 'ru'));
       state=defaultState();
       state.style=normalizeStyleFonts(mergeStyle(state.style,tpl.style));
+      if (locale) {
+        const decimal = new Intl.NumberFormat(locale, {maximumFractionDigits:2});
+        const percent = new Intl.NumberFormat(locale, {style:'percent', maximumFractionDigits:0});
+        vega.expressionFunction('vizdataNumber', (value, isPercent) => (isPercent ? percent : decimal).format(value));
+        state.numberLocale = locale;
+      }
+      if (job.showValueLabels != null) {
+        if (typeof job.showValueLabels !== 'boolean') throw Error('showValueLabels must be a boolean');
+        state.style.valueLabels.show = job.showValueLabels;
+      }
       state.size=size;
       state.chartType=job.chartType;
       state.dataset='__csv__';
