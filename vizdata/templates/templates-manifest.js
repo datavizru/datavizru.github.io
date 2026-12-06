@@ -506,7 +506,7 @@ window.__CHART_TEMPLATES_MANIFEST__ = {
         }
       },
       "docGrid": {
-        "show": true,
+        "show": false,
         "color": "#c8c8c3",
         "opacity": 0.45,
         "cellSize": 10

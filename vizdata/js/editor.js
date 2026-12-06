@@ -5121,7 +5121,7 @@
   function saveTemplate(){
     flushStateFromUI();
     const payload = { app:"make-your-chart-template", version:1, savedAt:new Date().toISOString(),
-                      size: state.size, style: state.style, docGrid: state.docGrid };
+                      size: state.size, style: state.style, docGrid: { ...state.docGrid, show: false } };
     downloadBlob(JSON.stringify(payload, null, 2), "chart-style-template.json", "application/json");
     setStatus(L("Шаблон сохранён"));
   }
