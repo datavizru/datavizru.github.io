@@ -56,7 +56,7 @@ async function generate(specFile) {
   if (!Number.isSafeInteger(scale) || scale < 1) throw Error('exportScale must be a positive integer');
   if (![size.width,size.height].every(v=>Number.isSafeInteger(v) && v>0)) throw Error('Invalid canvas dimensions');
   const formats=Object.keys(job.outputs || {});
-  if (!formats.length || formats.some(f=>!['svg','png'].includes(f))) throw Error('Set outputs.svg and/or outputs.png');
+  if (!formats.length || formats.some(f=>!['svg','png','project'].includes(f))) throw Error('Set outputs.svg, outputs.png or outputs.project');
   const destinations=formats.map(f=>path.resolve(root,job.outputs[f]));
   if (new Set(destinations).size!==formats.length) throw Error('Output files must have distinct paths');
   const csvText=job.csv ? read(path.resolve(root,job.csv)) : undefined;
@@ -77,7 +77,8 @@ async function generate(specFile) {
     for (const key of ['title', 'subtitle', 'comment', 'footerCopyright', 'footerSources']) {
       if (typeof texts[key] === 'string') texts[key] = captionSpacing(texts[key]);
     }
-    const families=await page.evaluate(({job,tpl,size,csvText,texts})=>{
+    const csvFileName=job.csv ? path.basename(job.csv) : '';
+    const families=await page.evaluate(({job,tpl,size,csvText,csvFileName,texts})=>{
       const locale = job.numberLocale;
       if (locale != null && (typeof locale !== 'string' || !Intl.NumberFormat.supportedLocalesOf(locale).length)) {
         throw Error('Unsupported numberLocale: ' + locale);
@@ -96,9 +97,19 @@ async function generate(specFile) {
         state.style.valueLabels.show = job.showValueLabels;
       }
       state.size=size;
+      state.docGrid={...state.docGrid,...tpl.docGrid};
       state.chartType=job.chartType;
       state.dataset='__csv__';
-      state.csvValues=csvText===undefined ? job.rows : parseCsvText(csvText,job.csvOptions).rows;
+      if (csvText===undefined) {
+        state.csvValues=job.rows;
+      } else {
+        const parsed=parseCsvText(csvText,job.csvOptions);
+        state.csvValues=parsed.rows;
+        state.csvRawText=csvText;
+        state.csvFileName=csvFileName;
+        state.csv.delimiter=parsed.delimiter;
+        state.csv.decimal=job.csvOptions?.decimal ?? state.csv.decimal;
+      }
       if (!state.csvValues.length) throw Error('Dataset has no rows');
       state.fields={...state.fields,...autoMapFields(columns()),...job.fields};
       for (const key of ['x','y','series','pointLabel']) {
@@ -108,7 +119,7 @@ async function generate(specFile) {
         ...texts};
       syncAxisTitlesFromFields(true);
       return [...new Set(chartFontCssFamilies().map(primaryFamily))];
-    },{job,tpl,size,csvText,texts});
+    },{job,tpl,size,csvText,csvFileName,texts});
     const fonts=fontRules(families,job.fonts || [],root);
     await page.addStyleTag({content:fonts.css});
     await page.evaluate(async system=>{
@@ -123,21 +134,29 @@ async function generate(specFile) {
       await document.fonts.ready;
     },fonts.system);
     for (const [index,format] of formats.entries()) {
-      const bytes=format==='svg' ? Buffer.from(await page.evaluate(async ({css,scale})=>{
-        const layout=await prepareExportLayout();
-        let svg=await buildExportFrameSvg(layout);
-        if (scale!==1) {
-          // Only the outer viewport changes. The native viewBox defines all layout coordinates.
-          svg=svg.replace(/^<svg[^>]+>/, root=>root.replace(/\b(width|height)="(\d+)"/g,
-            (_,attr,value)=>attr+'="'+(Number(value)*scale)+'"'));
-        }
-        return injectPlotSvgFontStyles(injectSvgEmbeddedFonts(svg,css),css);
-      },{css:fonts.css,scale})) : Buffer.from(await page.evaluate(async scale=>{
-        const {canvas}=await rasterizeChartToPng(scale);
-        const png=canvas.toDataURL('image/png');
-        if (!png.startsWith('data:image/png;base64,')) throw Error('Canvas is too large for PNG export');
-        return png.split(',')[1];
-      },scale),'base64');
+      let bytes;
+      if (format==='project') {
+        const project=await page.evaluate(()=>buildProjectPayload());
+        bytes=Buffer.from(JSON.stringify(project,null,2)+'\n');
+      } else if (format==='svg') {
+        bytes=Buffer.from(await page.evaluate(async ({css,scale})=>{
+          const layout=await prepareExportLayout();
+          let svg=await buildExportFrameSvg(layout);
+          if (scale!==1) {
+            // Only the outer viewport changes. The native viewBox defines all layout coordinates.
+            svg=svg.replace(/^<svg[^>]+>/, root=>root.replace(/\b(width|height)="(\d+)"/g,
+              (_,attr,value)=>attr+'="'+(Number(value)*scale)+'"'));
+          }
+          return injectPlotSvgFontStyles(injectSvgEmbeddedFonts(svg,css),css);
+        },{css:fonts.css,scale}));
+      } else {
+        bytes=Buffer.from(await page.evaluate(async scale=>{
+          const {canvas}=await rasterizeChartToPng(scale);
+          const png=canvas.toDataURL('image/png');
+          if (!png.startsWith('data:image/png;base64,')) throw Error('Canvas is too large for PNG export');
+          return png.split(',')[1];
+        },scale),'base64');
+      }
       const final=destinations[index];
       fs.mkdirSync(path.dirname(final),{recursive:true});
       const tmp=final+'.'+randomUUID()+'.tmp';

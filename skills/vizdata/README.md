@@ -35,7 +35,7 @@ mkdir -p "$skill_dir" && cp -R skills/vizdata/. "$skill_dir/"
 
 По умолчанию навык использует «Стандартный», холст **640×640 px**, масштаб **1×** и PNG. Размер холста определяет компоновку. Масштаб экспорта увеличивает готовую диаграмму целиком. При 640×640 и 4× оба файла имеют размер **2560×2560 px**, а система координат SVG остаётся 640×640.
 
-В заголовок навык выносит вывод из данных. Подзаголовок уточняет, что и за какой период сравнивается. При экспорте генератор связывает служебные слова и междометия со следующим словом в заголовке, подзаголовке, комментарии и футере.
+Заголовок называет тему или вывод. Подзаголовок уточняет показатель и период, если они ещё не указаны. После правки навык возвращает файл и одну строку об изменении. При экспорте генератор связывает служебные слова и междометия со следующим словом в заголовке, подзаголовке, комментарии и футере.
 
 ### Другие агенты с поддержкой навыков
 
@@ -88,7 +88,7 @@ Copy-Item -Recurse -Force skills/vizdata .claude/skills/
 
 1. Понадобятся Node.js, Playwright и Chromium или Google Chrome. В среде Codex генератор также умеет использовать комплектный Playwright. Если готовой среды нет, откройте терминал в этой папке и выполните команды из блока [Зависимости генератора](#generator-dependencies).
 2. Сохраните [пример задания](#jobjson) как `job.json`. Для своего CSV замените массив `rows` на `"csv": "data.csv"` и укажите имена столбцов в `fields`. Для горизонтальных полос `fields.x` — категория, `fields.y` — числовое значение. Для нескольких рядов используйте `fields.series`.
-3. Из папки навыка выполните `node scripts/generate.cjs job.json`. Генератор выведет размеры и пути к файлам. Пути к CSV, собственному шаблону и результатам отсчитываются от папки **job.json**. В `outputs` можно оставить только нужный формат.
+3. Из папки навыка выполните `node scripts/generate.cjs job.json`. Генератор выведет размеры и пути к файлам. Пути к CSV, собственному шаблону и результатам отсчитываются от папки **job.json**. Оставьте в `outputs` нужные форматы. Для редактируемого проекта укажите `"project": "chart-project.json"` и откройте этот файл на сайте через «Проект → Загрузить».
 
 Поле `numberLocale` задаёт региональный формат чисел на осях и у отметок, например `ru-RU` или `en-GB`. Параметр `showValueLabels` включает или выключает подписи значений.
 
@@ -127,7 +127,7 @@ If the skill is already installed in Codex, invoke it as `$vizdata`. Specify a c
 
 The chat defaults are Standard, a **640×640 px** canvas, **1×** export and PNG. Canvas size determines the layout. Export scale magnifies the entire chart. A 640×640 canvas exported at 4× produces **2560×2560 px** files and preserves the 640×640 coordinate system in the SVG.
 
-The headline leads with a finding from the data. The subtitle gives the measure and period. During export, the generator inserts nonbreaking spaces after common prepositions, conjunctions and interjections in the headline, subtitle, comment and footer.
+The headline states the topic or finding. The subtitle supplies the measure and period when needed. After a revision, the skill returns the file and one line describing the change. During export, the generator inserts nonbreaking spaces after common prepositions, conjunctions and interjections in the headline, subtitle, comment and footer.
 
 ### Other agents with skill support
 
@@ -180,7 +180,7 @@ For Qwen, Llama, Gemma, Mistral, DeepSeek and other local families, choose an in
 
 1. You need Node.js, Playwright and Chromium or Google Chrome. The generator can also use the Playwright runtime bundled with Codex. For a fresh setup, open a terminal in this folder and run the commands under [Generator dependencies](#generator-dependencies).
 2. Save the [sample job](#jobjson) as `job.json`. To use your own CSV, replace the `rows` array with `"csv": "data.csv"` and set `fields` to your column names. For horizontal bars, `fields.x` is the category and `fields.y` is the numeric value. Use `fields.series` for multiple series.
-3. From the skill folder, run `node scripts/generate.cjs job.json`. The command prints the dimensions and file paths. CSV, custom template and output paths are relative to **job.json**. Keep only the format you need in `outputs`.
+3. From the skill folder, run `node scripts/generate.cjs job.json`. The command prints the dimensions and file paths. CSV, custom template and output paths are relative to **job.json**. Keep only the requested formats in `outputs`. For an editable project, set `"project": "chart-project.json"` and open that file under **Project → Load** on the site.
 
 Set `numberLocale` to the output number locale, such as `en-GB` or `de-DE`, for axis ticks and value labels. Set `showValueLabels` to show or hide value labels.
 
