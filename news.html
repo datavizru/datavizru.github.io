@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Лента новостей · dataviz.ru</title>
   <link rel="icon" href="./logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./css/site.css?v=8">
+  <link rel="stylesheet" href="./css/site.css?v=12">
   <script defer src="./vizdata/i18n.js?v=0.1.4"></script>
   <script defer src="./js/site-language.js"></script>
   <link rel="stylesheet" href="./vizdata/css/language-switch.css">
@@ -24,8 +24,8 @@
   <main>
     <h1>Лента новостей</h1>
     <article class="news-item" id="vizdata-0-1-4">
-      <time datetime="2026-12-06">6 декабря 2026</time>
-      <div>
+      <time datetime="2026-12-06" aria-label="6 декабря 2026"><span class="news-day">06.12</span> <span class="news-year">2026</span></time>
+      <div class="news-copy">
         <h2>vizdata 0.1.4: новые настройки осей и шаблонов</h2>
         <p>Оси учитывают тип данных: категории, даты и числа. Подписи, засечки и линии сетки теперь используют одни и те же позиции. Для категорий можно задать число пропускаемых подписей; числовые названия и даты в столбчатых, леденцовых диаграммах и теплокартах остаются категориями.</p>
         <p>Числовая шкала автоматически делится на пять отрезков с удобным целым шагом, включая 15, 150, 1500, а также 60, 600 и 6000. Например, для максимума 290 получается шкала 0–300 с шагом 60. Можно задать собственный шаг, в том числе дробный, и границы диапазона. В накопительных диаграммах учитываются суммы рядов, в нормированных шаг задаётся в процентных пунктах.</p>
@@ -39,8 +39,8 @@
       </div>
     </article>
     <article class="news-item">
-      <time datetime="2026-11-30">30 ноября 2026</time>
-      <div>
+      <time datetime="2026-11-30" aria-label="30 ноября 2026"><span class="news-day">30.11</span> <span class="news-year">2026</span></time>
+      <div class="news-copy">
         <h2>Навык vizdata строит диаграммы в&nbsp;разных ИИ-ассистентах</h2>
         <p>Передайте таблицу или&nbsp;техническое задание в&nbsp;Codex, Claude Code или&nbsp;Gemini CLI. Выберите один из&nbsp;пяти шаблонов и&nbsp;укажите размер. Ассистент запустит генератор vizdata и&nbsp;сохранит диаграмму в&nbsp;PNG или&nbsp;редактируемом SVG.</p>
         <p>С&nbsp;локальной моделью весь процесс можно выполнить на&nbsp;своём компьютере. Если вы пользуетесь обычным чатом, попросите модель подготовить файл задания и&nbsp;передайте его генератору vizdata.</p>
@@ -48,8 +48,8 @@
       </div>
     </article>
     <article class="news-item">
-      <time datetime="2026-11-29">29 ноября 2026</time>
-      <div>
+      <time datetime="2026-11-29" aria-label="29 ноября 2026"><span class="news-day">29.11</span> <span class="news-year">2026</span></time>
+      <div class="news-copy">
         <h2>Редизайн главной страницы</h2>
         <p><a href="./index.html">Главная страница</a> теперь служит витриной проектов. Первым в ней стал редактор диаграмм. Теперь он называется vizdata. О новых проектах и обновлениях буду писать здесь.</p>
       </div>

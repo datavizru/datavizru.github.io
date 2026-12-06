@@ -76,14 +76,40 @@ p { font-size: 1.125rem; line-height: 1.5; }
   border-radius: .625rem;
   box-shadow: var(--project-shadow);
 }
-.news-item { display: grid; grid-template-columns: minmax(9rem, 1fr) 4fr; gap: 2rem; padding: 2rem 0; border-block: 1px solid var(--rule); }
-.news-item time { font-size: 1rem; color: var(--accent); }
+.news-item {
+  display: grid;
+  font-size: 1.125rem;
+  grid-template-columns: minmax(3rem, 1fr) minmax(0, 56ch) minmax(3rem, 1fr);
+  grid-template-areas: "day copy year";
+  align-items: start;
+  gap: 2rem;
+  padding: 2rem 0;
+  border-block: 1px solid var(--rule);
+}
+.news-item time { display: contents; font-size: 1rem; color: var(--accent); }
+.news-day { grid-area: day; justify-self: start; }
+.news-year { grid-area: year; justify-self: end; }
+.news-copy {
+  grid-area: copy;
+  overflow-wrap: anywhere;
+}
+.news-item time span, .news-item h2 { text-box: trim-start cap alphabetic; }
 .news-item h2 { font-size: clamp(1.75rem, 3vw, 2.75rem); }
-.news-item p { max-width: 60ch; margin-top: 1rem; }
+.news-item p { margin-top: 1rem; }
+
+@media (width > 46rem) {
+  .news-item time span { margin-top: 3px; }
+}
 
 @media (max-width: 46rem) {
-  .project, .news-item { grid-template-columns: 1fr; }
-  .news-item { gap: 1rem; }
+  .project { grid-template-columns: 1fr; }
+  .news-item {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "day year" "copy copy";
+    gap: 1rem 0;
+  }
+  .news-item time span { position: relative; top: -7px; }
+  .news-copy { width: min(100%, 56ch); justify-self: center; }
   .preview { padding: clamp(1.5rem, 5vw, 2.5rem); }
   .brand img { width: 28px; height: 28px; }
 }
