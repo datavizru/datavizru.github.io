@@ -1,15 +1,24 @@
 {
   "app": "make-your-chart-template",
   "version": 1,
-  "savedAt": "2026-06-22T06:59:17.158Z",
+  "savedAt": "2026-12-06T09:46:47.941Z",
   "size": {
-    "width": 600,
-    "height": 600
+    "width": 640,
+    "height": 640
   },
   "style": {
+    "axisNumberFormat": {
+      "decimal": ",",
+      "separator": "auto"
+    },
     "markColor": "#ef4e23",
-    "backgroundColor": "#F2F2F2",
+    "backgroundColor": "#f2f2f2",
     "scheme": "viridis",
+    "markStroke": {
+      "show": false,
+      "width": 1,
+      "color": "#000000"
+    },
     "strokeWidth": 2,
     "pointSize": 70,
     "lollipopStemWidth": 2,
@@ -25,7 +34,7 @@
     "text": {
       "title": {
         "font": "'Golos Text', sans-serif",
-        "size": 32,
+        "size": 30,
         "color": "#000000",
         "opacity": 1,
         "weight": 600,
@@ -34,7 +43,7 @@
         "align": "left",
         "lineHeight": {
           "unit": "px",
-          "value": 40
+          "value": 30
         }
       },
       "subtitle": {
@@ -314,6 +323,7 @@
       },
       "numberFormat": {
         "decimal": ",",
+        "separator": "auto",
         "grouping": true,
         "prefix": "",
         "suffix": ""
@@ -345,7 +355,7 @@
         "dy": 7
       },
       "left": {
-        "show": false,
+        "label": false,
         "marker": false,
         "markerSize": 6,
         "markerStroke": false,
@@ -354,7 +364,7 @@
         "markerStrokeOpacity": 1
       },
       "right": {
-        "show": false,
+        "label": false,
         "marker": false,
         "markerSize": 6,
         "markerStroke": false,
@@ -385,7 +395,10 @@
         "labels": {
           "show": true,
           "padding": 5,
-          "step": null,
+          "skip": 0,
+          "divisions": 5,
+          "anchor": "last",
+          "numericStep": null,
           "angle": 0
         },
         "grid": {
@@ -419,7 +432,10 @@
         "labels": {
           "show": true,
           "padding": 5,
-          "step": null,
+          "skip": 0,
+          "divisions": 5,
+          "anchor": "last",
+          "numericStep": null,
           "angle": 0
         },
         "grid": {
@@ -445,14 +461,20 @@
     },
     "padding": {
       "chart": {
-        "top": 28,
-        "right": 40,
-        "bottom": 29,
-        "left": 40
+        "top": 23,
+        "right": 30,
+        "bottom": 19,
+        "left": 30
+      },
+      "plot": {
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "left": 0
       },
       "title": {
         "top": 0,
-        "between": 7,
+        "between": 11,
         "bottom": 15
       },
       "legend": {
@@ -469,5 +491,11 @@
         "bottom": 7
       }
     }
+  },
+  "docGrid": {
+    "show": true,
+    "color": "#c8c8c3",
+    "opacity": 0.45,
+    "cellSize": 10
   }
 }

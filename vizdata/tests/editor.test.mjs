@@ -49,7 +49,7 @@ for (const type of ['bar','barh','barStack','barhStack','barStackNorm','barhStac
     for (const layer of run('valueLabelLayers()')) {
       if (layer.encoding[channel]?.field === 'Год') assert.equal(layer.encoding[channel].type, 'nominal');
     }
-    run(`(state.style.axes.${channel}.labels.step = 2)`);
+    run(`(state.style.axes.${channel}.labels.skip = 1)`);
     assert.deepEqual(run(`axisStepObj('${channel}').values`), [2016,2025]);
     if (type.startsWith('bar')) {
       run('(state.style.barGap = {mode:"gap", unit:"percent", value:30})');
@@ -350,7 +350,7 @@ test('SVG end labels overflow the plot viewport and keep the document boundary',
     return true;
   })()`);
   const svg = await run.async(`buildExportFrameSvg({blocks:{},plotChart:{x:24,y:100,w:400,h:300}})`);
-  assert.match(svg, /^<svg[^>]*width="600" height="600"[^>]*overflow="hidden"/);
+  assert.match(svg, /^<svg[^>]*width="640" height="640"[^>]*overflow="hidden"/);
   assert.match(svg, /<svg class="chart-export-plot"[^>]*overflow="visible"/);
   assert.match(svg, /Very long end label/);
   run('(state.style.endMarkers.right.label = false)');
@@ -362,7 +362,7 @@ test('PNG with end labels rasterizes the full document at 2× and 4× and releas
   run(`(() => {
     state.chartType = 'line';
     state.style.endMarkers.right.label = true;
-    prepareExportLayout = async () => ({W:600,H:600,blocks:{plot:{x:24,y:100,w:400,h:300}},plotChart:{x:24,y:100,w:400,h:300}});
+    prepareExportLayout = async () => ({W:640,H:640,blocks:{plot:{x:24,y:100,w:400,h:300}},plotChart:{x:24,y:100,w:400,h:300}});
     ensureSpecFonts = async () => {};
     setStatus = () => {};
     document.fonts = {ready:Promise.resolve()};
@@ -381,10 +381,10 @@ test('PNG with end labels rasterizes the full document at 2× and 4× and releas
   })()`);
   for (const scale of [2, 4]) {
     const result = await run.async(`rasterizeChartToPng(${scale})`);
-    assert.equal(result.canvas.width, 600 * scale);
-    assert.equal(result.canvas.height, 600 * scale);
+    assert.equal(result.canvas.width, 640 * scale);
+    assert.equal(result.canvas.height, 640 * scale);
     assert.equal(result.note, 'Embedded fonts');
-    assert.deepEqual(run('exportChecks.draw'), [0,0,600 * scale,600 * scale]);
+    assert.deepEqual(run('exportChecks.draw'), [0,0,640 * scale,640 * scale]);
     assert.match(run('exportChecks.svg'), /<svg class="chart-export-plot"[^>]*overflow="visible"/);
   }
   assert.equal(run('exportChecks.released'), 2);
@@ -392,4 +392,138 @@ test('PNG with end labels rasterizes the full document at 2× and 4× and releas
   run(`(loadImageFromUrl = async () => {throw Error('Image load failed');}, true)`);
   await assert.rejects(run.async('rasterizeChartToPng(2)'), /Image load failed/);
   assert.equal(run('exportChecks.released'), 3);
+});
+
+test('category skip removes labels, ticks and grid positions together', () => {
+  const run = withData();
+  run('(state.chartType = "bar")');
+  assert.deepEqual(run('encodingDef().x.axis.values'), [2016,2017,2025]);
+  run('(state.style.axes.x.labels.skip = 1)');
+  assert.deepEqual(run('encodingDef().x.axis.values'), [2016,2025]);
+  run('(state.style.axes.x.labels.skip = 2)');
+  assert.deepEqual(run('encodingDef().x.axis.values'), [2016]);
+});
+
+test('numeric ticks use five integer intervals, explicit steps and manual bounds', () => {
+  const run = withData();
+  assert.deepEqual(run('encodingDef().y.axis.values'), [0,8,16,24,32,40]);
+  assert.deepEqual(run('encodingDef().y.scale.domain'), [0,40]);
+  run('(state.style.axes.y.labels.numericStep = 10)');
+  assert.deepEqual(run('encodingDef().y.axis.values'), [0,10,20,30,40]);
+  run('(state.style.axes.y.range = {min:12,max:28})');
+  assert.deepEqual(run('encodingDef().y.axis.values'), [20]);
+  assert.deepEqual(run('encodingDef().y.scale.domain'), [12,28]);
+  run('(state.style.axes.y.labels.numericStep = 0.5)');
+  assert.equal(run('encodingDef().y.axis.values[1]'), 12.5);
+});
+
+test('numeric auto ticks cover negative, tiny and constant data without fractional ticks', () => {
+  const run = withData();
+  for (const values of [[-47,-2],[-4,7],[0.1,0.6],[0,0],[5,5]]) {
+    run(`(state.csvValues = ${JSON.stringify(values.map((v,i)=>({Год:i,Значение:v})))})`);
+    const enc = run('encodingDef().y');
+    assert.equal(enc.axis.values.length, 6);
+    assert.ok(enc.axis.values.every(Number.isInteger));
+    assert.ok(enc.scale.domain[0] <= Math.min(...values));
+    assert.ok(enc.scale.domain[1] >= Math.max(...values));
+  }
+});
+
+test('stacked ticks cover cumulative positive and negative totals; normalized ticks use percent units', () => {
+  const run = withData();
+  run(`(() => {
+    state.csvValues = [{x:'A',s:'one',y:60},{x:'A',s:'two',y:80},{x:'B',s:'one',y:-30},{x:'B',s:'two',y:-40}];
+    state.fields = {x:'x',y:'y',series:'s'};
+    state.chartType = 'barStack'; return true;
+  })()`);
+  assert.deepEqual(run('encodingDef().y.scale.domain'), [-100,150]);
+  run('(state.chartType = "barStackNorm")');
+  assert.deepEqual(run('encodingDef().y.axis.values'), [0,0.2,0.4,0.6,0.8,1]);
+  run('(state.style.axes.y.labels.numericStep = 25)');
+  assert.deepEqual(run('encodingDef().y.axis.values'), [0,0.25,0.5,0.75,1]);
+});
+
+test('dates form a continuous axis with five day intervals anchored at the latest date', () => {
+  const run = withData();
+  run(`(() => {
+    state.csvValues = [{date:'2026-12-06',value:3},{date:'2026-11-29',value:1},{date:'2026-12-01',value:2}];
+    state.fields = {x:'date',y:'value',series:''}; state.chartType = 'line'; return true;
+  })()`);
+  const dates = () => run('encodingDef().x.axis.values').map(v=>new Date(v).toISOString().slice(0,10));
+  assert.equal(run('encodingDef().x.type'), 'temporal');
+  assert.deepEqual(dates(), ['2026-11-26','2026-11-28','2026-11-30','2026-12-02','2026-12-04','2026-12-06']);
+  run('(state.style.axes.x.labels.anchor = "first")');
+  assert.deepEqual(dates(), ['2026-11-29','2026-12-01','2026-12-03','2026-12-05','2026-12-07','2026-12-09']);
+  run('(state.style.axes.x.labels.divisions = 2)');
+  assert.equal(dates().length, 3);
+  for (const chart of ['point','area']) {
+    run(`(state.chartType = '${chart}')`);
+    const ch = chart === 'barh' || chart === 'lollipopH' ? 'y' : 'x';
+    assert.equal(run(`encodingDef().${ch}.type`), 'temporal');
+    assert.equal(run(`encodingDef().${ch}.axis.values.length`), ch === 'y' ? 6 : 3);
+  }
+});
+
+test('axis controls follow heatmap fields and scatter axis swapping', () => {
+  const run = withData();
+  run(`(() => {state.csvValues = [{date:'2026-01-01',value:2,region:'A'}]; state.fields={x:'date',y:'value',series:'region'}; state.chartType='point'; return true;})()`);
+  assert.match(run('axisTickControls("x")'), /labels.divisions/);
+  assert.match(run('axisTickControls("y")'), /labels.numericStep/);
+  run('(state.fields.pointSwapAxes = true)');
+  assert.match(run('axisTickControls("y")'), /labels.anchor/);
+  run('(state.chartType = "heatmap")');
+  assert.equal(run('axisField("y").type'), 'nominal');
+  assert.deepEqual(run('encodingDef().y.axis.values'), ['A']);
+  assert.match(run('axisTickControls("y")'), /labels.skip/);
+});
+
+test('legacy category frequency migrates and new per-type settings round-trip', () => {
+  const run = withData();
+  assert.equal(run('mergeStyle(defaultState().style, {axes:{x:{labels:{step:3}}}}).axes.x.labels.skip'), 2);
+  run('(state.style.axes.x.labels = {...state.style.axes.x.labels,skip:2,divisions:8,anchor:"first",numericStep:12})');
+  assert.deepEqual(run('mergeStyle(defaultState().style, JSON.parse(JSON.stringify(state.style))).axes.x.labels'), run('state.style.axes.x.labels'));
+});
+
+
+test('dates remain categorical in grouped bars, lollipops and heatmap label layers', () => {
+  const run = withData();
+  run(`(() => {state.csvValues = [{date:'2026-01-01',value:2,region:'A'},{date:'2026-02-01',value:3,region:'B'}]; state.fields={x:'date',y:'value',series:'region'}; state.style.valueLabels.show=true; return true;})()`);
+  for (const type of ['bar','barh','lollipop','lollipopH','heatmap']) {
+    run(`(state.chartType = '${type}')`);
+    const ch = type === 'barh' || type === 'lollipopH' ? 'y' : 'x';
+    assert.equal(run(`encodingDef().${ch}.type`), 'nominal');
+    for (const layer of run('valueLabelLayers()')) {
+      if (layer.encoding[ch]?.field === 'date') assert.equal(layer.encoding[ch].type, 'nominal');
+    }
+  }
+});
+
+
+for (const [maximum, step] of [[290,60], [700,150], [7000,1500], [70,15], [83,20], [101,25], [1002,250], [4300,1000], [100,20], [125,25], [1000,200]]) {
+  test(`nice numeric axis: maximum ${maximum} uses step ${step}`, () => {
+    const run = withData();
+    run(`(state.csvValues = [{Год:1,Значение:${maximum}}])`);
+    const enc = run('encodingDef().y');
+    assert.deepEqual(enc.axis.values, Array.from({length:6}, (_,i)=>i*step));
+    assert.deepEqual(enc.scale.domain, [0,5*step]);
+  });
+}
+
+test('nice numeric range grows the step when rounding the lower bound needs extra room', () => {
+  const run = withData();
+  run('(state.csvValues = [{Год:1,Значение:-21},{Год:2,Значение:79}])');
+  assert.deepEqual(run('encodingDef().y.axis.values'), [-25,0,25,50,75,100]);
+  assert.deepEqual(run('encodingDef().y.scale.domain'), [-25,100]);
+});
+
+test('nice auto ticks respect manual bounds; clearing a manual step restores the nice step', () => {
+  const run = withData();
+  run('(state.style.axes.y.range = {min:101,max:201})');
+  assert.deepEqual(run('encodingDef().y.scale.domain'), [101,201]);
+  assert.deepEqual(run('encodingDef().y.axis.values'), [125,150,175,200]);
+  run('(state.style.axes.y.range = {min:null,max:null})');
+  run('(state.style.axes.y.labels.numericStep = 7)');
+  assert.deepEqual(run('encodingDef().y.axis.values'), [0,7,14,21,28,35]);
+  run('(state.style.axes.y.labels.numericStep = null)');
+  assert.deepEqual(run('encodingDef().y.axis.values'), [0,8,16,24,32,40]);
 });

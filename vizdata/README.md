@@ -88,7 +88,7 @@ You need a modern browser (Chrome, Firefox, Safari, Edge) and an internet connec
 - Fonts are embedded in the SVG export, so the file looks the same elsewhere.
 
 **Axes and marks**
-- Axis position, axis line, ticks, tick labels (padding, every N-th label, orientation), grid, manual min/max range, axis title gap.
+- Axis position, axis line, ticks, tick labels (padding, category skipping, time intervals and anchor date, numeric step, orientation), grid, manual min/max range, axis title gap.
 - Bar gap in percent or pixels, or a fixed bar width; line thickness, point size, area opacity, lollipop stem and head size.
 - Scatter projections to the X and Y axes; end markers for lines.
 
@@ -103,7 +103,7 @@ You need a modern browser (Chrome, Firefox, Safari, Edge) and an internet connec
 - Legend marker is drawn as a vector shape (square or circle) sized in font points, so preview, PNG and SVG match exactly.
 
 **Templates, export, sharing**
-- Built-in design templates (Grotesque, Antiqua) plus JSON files from `templates/` (Golos, Public Types). Save the current design as a template, import someone else's, or reset to defaults.
+- Built-in design templates (Default, Grotesque, Antiqua) plus JSON files from `templates/` (Golos, Public Types). Save the current design as a template, import someone else's, or reset to defaults.
 - Export to PNG 2× / 4× and SVG; save and load the project as `.json` with data included.
 - Collapsed/expanded state of panel sections, chosen language and local-font folder are remembered in the browser.
 
@@ -193,7 +193,7 @@ Asset paths for fonts and templates remain relative to `index.html`.
 
 ## License and feedback
 
-[MIT License](LICENSE). Author: **Alexey Novichkov**. Current version: **0.1.3** (beta).
+[MIT License](LICENSE). Author: **Alexey Novichkov**. Current version: **0.1.4** (beta).
 
 Third-party fonts in `Fonts/` and fonts loaded from Google Fonts are governed by their own licenses.
 
@@ -279,7 +279,7 @@ npx --yes serve -p 8080
 - Шрифты встраиваются в SVG-экспорт, поэтому файл выглядит одинаково на другом компьютере.
 
 **Оси и формы**
-- Расположение оси, линия оси, засечки, подписи засечек (отступ, каждая N-я, ориентация), сетка, ручной диапазон мин/макс, отступ заголовка оси.
+- Расположение оси, линия оси, засечки, подписи засечек (отступ, пропуск категорий, временные отрезки и опорная дата, числовой шаг, ориентация), сетка, ручной диапазон мин/макс, отступ заголовка оси.
 - Зазор между столбиками в процентах или пикселях либо фиксированная ширина; толщина линий, размер точек, прозрачность области, ножка и головка «леденца».
 - Проекции точек на оси X и Y; концевые маркеры линий.
 
@@ -294,7 +294,7 @@ npx --yes serve -p 8080
 - Маркер легенды рисуется вектором (квадрат или круг) и задаётся в кеглях шрифта, поэтому превью, PNG и SVG совпадают.
 
 **Шаблоны, экспорт, обмен**
-- Встроенные шаблоны оформления («Гротеск», «Антиква») и JSON-файлы из `templates/` (Golos, Public Types). Текущее оформление можно сохранить как шаблон, импортировать чужой или сбросить к значениям по умолчанию.
+- Встроенные шаблоны оформления («Стандартный», «Гротеск», «Антиква») и JSON-файлы из `templates/` (Golos, Public Types). Текущее оформление можно сохранить как шаблон, импортировать чужой или сбросить к значениям по умолчанию.
 - Экспорт в PNG 2× / 4× и SVG; сохранение и загрузка проекта в `.json` вместе с данными.
 - Свёрнутые и развёрнутые разделы панелей, выбранный язык и папка локальных шрифтов запоминаются в браузере.
 
@@ -386,8 +386,39 @@ node gen-tasks-examples.mjs    # → Examples/Tasks/ (готовый набор 
 
 ## Лицензия и обратная связь
 
-[MIT License](LICENSE). Автор: **Алексей Новичков**. Текущая версия: **0.1.3** (beta).
+[MIT License](LICENSE). Автор: **Алексей Новичков**. Текущая версия: **0.1.4** (beta).
 
 Права на сторонние шрифты в `Fonts/` и шрифты из Google Fonts регулируются их собственными лицензиями.
 
 Issues и pull requests приветствуются: баги импорта CSV, идеи новых типов графиков, улучшения вёрстки документа.
+
+
+## Axis intervals / Разбиение осей
+
+Tick labels, ticks and grid lines share the same positions. Category axes show all
+values by default; “Labels to skip” = 1 shows every other value. Continuous time
+axes use 5 intervals (6 ticks), anchored at the latest date by default. Dates
+without a time use whole-day steps, rounding the span outward; the first date can
+be selected as the anchor instead. Numeric axes use 5 intervals with an integer
+step selected from multiples of 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10 by powers
+of ten (fractional steps are skipped); automatic bounds
+are multiples of that step and cover all data. An explicit step can be fractional. Manual
+numeric bounds take priority. An empty step restores automatic calculation.
+Normalized bar charts express the tick step in percentage points. Bars, lollipops
+and heatmaps retain category axes, including numeric and date category names.
+
+Подписи, засечки и линии сетки используют общие позиции. Категориальная ось по
+умолчанию показывает все значения; пропуск 1 означает показ через одно значение.
+Временная ось делится на 5 отрезков (6 отметок) с опорой на последнюю дату; можно
+выбрать первую дату и другое число отрезков. Для дат без времени шаг округляется
+вверх до целых дней, свободная граница шкалы расширяется. Числовая ось делится на
+5 отрезков с удобным целым шагом: множители 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10
+умножаются на степени десяти; дробные шаги пропускаются. Допускаются, например,
+15, 150, 1500, а также 60, 600, 6000. Максимум 290 даёт шкалу 0–300 с шагом 60.
+Автоматические границы кратны шагу и охватывают все данные. Например, максимум
+101 даёт шкалу 0–125 с шагом 25, а максимум 1002 — шкалу 0–1250 с шагом 250.
+Вручную можно задать и дробный шаг.
+Ручные границы числовой оси приоритетны. Пустое поле шага возвращает автоматический
+расчёт. На нормированных диаграммах шаг указывается в процентных пунктах.
+Столбчатые, леденцовые диаграммы и теплокарты сохраняют категориальные оси,
+включая названия категорий в виде чисел и дат.

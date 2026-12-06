@@ -66,7 +66,7 @@ document.getElementById('run').onclick = async () => {
         const svgExport = await embedFontsInExportSvg(modes.svg.svg);
         results.push({fixture, previewSvgAt200: modes.svg.preview, previewCanvasAt100: modes.canvas.preview, svgEqual:normalize(modes.canvas.svg)===normalize(modes.svg.svg),
           plotOverflow: /class="chart-export-plot"[^>]*overflow="visible"/.test(modes.svg.svg),
-          svgSize: /width="600" height="600"/.test(modes.svg.svg), embeddedFonts:svgExport.embedded,
+          svgSize: /width="640" height="640"/.test(modes.svg.svg), embeddedFonts:svgExport.embedded,
           png2:comparePixels(modes.canvas.png2,modes.svg.png2), png4:comparePixels(modes.canvas.png4,modes.svg.png4)});
         if(fixture==='bar' || endFixture) captures.push(modes.svg.png2.toDataURL());
       }
@@ -74,7 +74,7 @@ document.getElementById('run').onclick = async () => {
       } finally { vegaEmbed = originalEmbed; state = originalState; setZoom(originalZoom); applyStateToControls(); render({immediate:true}); }
     })()`);
     result.textContent = JSON.stringify(report.results, null, 2);
-    for(const src of report.captures) { const img=new Image(); img.src=src; img.width=600; document.getElementById('images').append(img); }
+    for(const src of report.captures) { const img=new Image(); img.src=src; img.width=640; document.getElementById('images').append(img); }
   } catch(e) { result.textContent = e.stack; }
   finally { document.getElementById('run').disabled = false; }
 };

@@ -20,11 +20,11 @@
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500;1,600;1,700&family=Vollkorn:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,500;1,600;1,700;1,800;1,900&family=Vollkorn+SC:wght@400;600;700;900&family=Playfair+Display+SC:ital,wght@0,400;0,700;1,400&family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,500;1,600;1,700&family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&family=Source+Sans+3:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,500;1,600;1,700&family=Source+Serif+4:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,500;1,600;1,700&family=Source+Code+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&family=Source+Sans+Pro:ital,wght@0,300;0,400;0,600;0,700;1,400&family=Source+Serif+Pro:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet" />
 
   <!-- Локализация интерфейса (словари RU→EN) -->
-  <script src="./i18n.js"></script>
+  <script src="./i18n.js?v=0.1.4"></script>
   <!-- Локальные шрифты из папки Fonts/ (см. gen-fonts-manifest.mjs) -->
   <script src="./Fonts/fonts-manifest.js"></script>
   <!-- Шаблоны из папки templates/ (см. gen-templates-manifest.mjs) -->
-  <script src="./templates/templates-manifest.js"></script>
+  <script src="./templates/templates-manifest.js?v=0.1.4"></script>
 
   <!-- Vega -->
   <script src="https://cdn.jsdelivr.net/npm/vega@5/build/vega.min.js"></script>
@@ -210,8 +210,8 @@
         <p class="panel-sub panel-sub--gap">Подписи внизу</p>
         <div class="field"><label>Комментарий под диаграммой</label><textarea id="comment" class="text-input" placeholder="Необязательно"></textarea></div>
         <div class="row"><label style="flex:1;">Выравнивание</label><select data-path="style.text.comment.align" data-type="text" style="flex:1;"><option value="left">Слева</option><option value="center">По центру</option><option value="right">Справа</option></select></div>
-        <div class="field"><label>Футер · копирайт</label><input type="text" id="footCopy" class="text-input" /></div>
         <div class="field"><label>Футер · источники</label><input type="text" id="footSrc" class="text-input" /></div>
+        <div class="field"><label>Футер · копирайт</label><input type="text" id="footCopy" class="text-input" /></div>
         <div class="row"><label style="flex:1;">Выравнивание футера</label><select data-path="style.text.footer.align" data-type="text" style="flex:1;"><option value="left">Слева</option><option value="center">По центру</option><option value="right">Справа</option></select></div>
       </div>
 
@@ -580,6 +580,6 @@
   </div>
 
   <script src="./js/csv.js"></script>
-  <script src="./js/editor.js?v=0.1.3"></script>
+  <script src="./js/editor.js?v=0.1.4"></script>
 </body>
 </html>

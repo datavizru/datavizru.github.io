@@ -14,15 +14,24 @@ window.__CHART_TEMPLATES_MANIFEST__ = {
     "Golos.json": {
       "app": "make-your-chart-template",
       "version": 1,
-      "savedAt": "2026-06-22T06:59:17.158Z",
+      "savedAt": "2026-12-06T09:46:47.941Z",
       "size": {
-        "width": 600,
-        "height": 600
+        "width": 640,
+        "height": 640
       },
       "style": {
+        "axisNumberFormat": {
+          "decimal": ",",
+          "separator": "auto"
+        },
         "markColor": "#ef4e23",
-        "backgroundColor": "#F2F2F2",
+        "backgroundColor": "#f2f2f2",
         "scheme": "viridis",
+        "markStroke": {
+          "show": false,
+          "width": 1,
+          "color": "#000000"
+        },
         "strokeWidth": 2,
         "pointSize": 70,
         "lollipopStemWidth": 2,
@@ -38,7 +47,7 @@ window.__CHART_TEMPLATES_MANIFEST__ = {
         "text": {
           "title": {
             "font": "'Golos Text', sans-serif",
-            "size": 32,
+            "size": 30,
             "color": "#000000",
             "opacity": 1,
             "weight": 600,
@@ -47,7 +56,7 @@ window.__CHART_TEMPLATES_MANIFEST__ = {
             "align": "left",
             "lineHeight": {
               "unit": "px",
-              "value": 40
+              "value": 30
             }
           },
           "subtitle": {
@@ -327,6 +336,7 @@ window.__CHART_TEMPLATES_MANIFEST__ = {
           },
           "numberFormat": {
             "decimal": ",",
+            "separator": "auto",
             "grouping": true,
             "prefix": "",
             "suffix": ""
@@ -358,7 +368,7 @@ window.__CHART_TEMPLATES_MANIFEST__ = {
             "dy": 7
           },
           "left": {
-            "show": false,
+            "label": false,
             "marker": false,
             "markerSize": 6,
             "markerStroke": false,
@@ -367,7 +377,7 @@ window.__CHART_TEMPLATES_MANIFEST__ = {
             "markerStrokeOpacity": 1
           },
           "right": {
-            "show": false,
+            "label": false,
             "marker": false,
             "markerSize": 6,
             "markerStroke": false,
@@ -398,7 +408,10 @@ window.__CHART_TEMPLATES_MANIFEST__ = {
             "labels": {
               "show": true,
               "padding": 5,
-              "step": null,
+              "skip": 0,
+              "divisions": 5,
+              "anchor": "last",
+              "numericStep": null,
               "angle": 0
             },
             "grid": {
@@ -432,7 +445,10 @@ window.__CHART_TEMPLATES_MANIFEST__ = {
             "labels": {
               "show": true,
               "padding": 5,
-              "step": null,
+              "skip": 0,
+              "divisions": 5,
+              "anchor": "last",
+              "numericStep": null,
               "angle": 0
             },
             "grid": {
@@ -458,14 +474,20 @@ window.__CHART_TEMPLATES_MANIFEST__ = {
         },
         "padding": {
           "chart": {
-            "top": 28,
-            "right": 40,
-            "bottom": 29,
-            "left": 40
+            "top": 23,
+            "right": 30,
+            "bottom": 19,
+            "left": 30
+          },
+          "plot": {
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "left": 0
           },
           "title": {
             "top": 0,
-            "between": 7,
+            "between": 11,
             "bottom": 15
           },
           "legend": {
@@ -482,6 +504,12 @@ window.__CHART_TEMPLATES_MANIFEST__ = {
             "bottom": 7
           }
         }
+      },
+      "docGrid": {
+        "show": true,
+        "color": "#c8c8c3",
+        "opacity": 0.45,
+        "cellSize": 10
       }
     },
     "Public Types.json": {
@@ -489,8 +517,11 @@ window.__CHART_TEMPLATES_MANIFEST__ = {
       "version": 1,
       "savedAt": "2026-06-22T06:46:20.788Z",
       "size": {
-        "width": 600,
-        "height": 600
+        "width": 640,
+        "height": 640
+      },
+      "docGrid": {
+        "cellSize": 10
       },
       "style": {
         "markColor": "#7DAED3",
@@ -506,12 +537,12 @@ window.__CHART_TEMPLATES_MANIFEST__ = {
         "showPoints": false,
         "legend": {
           "markerShape": "circle",
-          "markerFontSize": 20
+          "markerFontSize": 15
         },
         "text": {
           "title": {
             "font": "'PT Serif', serif",
-            "size": 40,
+            "size": 30,
             "color": "#000000",
             "opacity": 1,
             "weight": 400,
@@ -525,7 +556,7 @@ window.__CHART_TEMPLATES_MANIFEST__ = {
           },
           "subtitle": {
             "font": "'PT Sans', sans-serif",
-            "size": 20,
+            "size": 18,
             "color": "#000000",
             "opacity": 1,
             "weight": 400,
@@ -539,7 +570,7 @@ window.__CHART_TEMPLATES_MANIFEST__ = {
           },
           "axisTitleX": {
             "font": "'PT Sans', sans-serif",
-            "size": 16,
+            "size": 15,
             "color": "#000000",
             "opacity": 1,
             "weight": 400,
@@ -553,7 +584,7 @@ window.__CHART_TEMPLATES_MANIFEST__ = {
           },
           "axisTitleY": {
             "font": "'PT Sans', sans-serif",
-            "size": 16,
+            "size": 15,
             "color": "#000000",
             "opacity": 1,
             "weight": 400,
@@ -567,7 +598,7 @@ window.__CHART_TEMPLATES_MANIFEST__ = {
           },
           "axisLabelX": {
             "font": "'PT Sans', sans-serif",
-            "size": 16,
+            "size": 12,
             "color": "#000000",
             "opacity": 1,
             "weight": 400,
@@ -581,7 +612,7 @@ window.__CHART_TEMPLATES_MANIFEST__ = {
           },
           "axisLabelY": {
             "font": "'PT Sans', sans-serif",
-            "size": 16,
+            "size": 12,
             "color": "#000000",
             "opacity": 1,
             "weight": 400,
@@ -595,7 +626,7 @@ window.__CHART_TEMPLATES_MANIFEST__ = {
           },
           "legendTitle": {
             "font": "'PT Sans', sans-serif",
-            "size": 16,
+            "size": 12,
             "color": "#000000",
             "opacity": 1,
             "weight": 400,
@@ -609,7 +640,7 @@ window.__CHART_TEMPLATES_MANIFEST__ = {
           },
           "legendLabel": {
             "font": "'PT Sans', sans-serif",
-            "size": 16,
+            "size": 15,
             "color": "#000000",
             "opacity": 1,
             "weight": 400,
@@ -623,7 +654,7 @@ window.__CHART_TEMPLATES_MANIFEST__ = {
           },
           "comment": {
             "font": "'PT Serif', serif",
-            "size": 16,
+            "size": 15,
             "color": "#000000",
             "opacity": 1,
             "weight": 400,
@@ -637,7 +668,7 @@ window.__CHART_TEMPLATES_MANIFEST__ = {
           },
           "footer": {
             "font": "'PT Sans', sans-serif",
-            "size": 16,
+            "size": 15,
             "color": "#000000",
             "opacity": 1,
             "weight": 400,
@@ -651,7 +682,7 @@ window.__CHART_TEMPLATES_MANIFEST__ = {
           },
           "valueLabel": {
             "font": "'PT Sans Caption', sans-serif",
-            "size": 12,
+            "size": 15,
             "color": "#000000",
             "opacity": 1,
             "weight": 400,
@@ -721,7 +752,7 @@ window.__CHART_TEMPLATES_MANIFEST__ = {
           },
           "endName": {
             "font": "'PT Sans', sans-serif",
-            "size": 12,
+            "size": 15,
             "color": "#000000",
             "opacity": 1,
             "weight": 700,
@@ -735,7 +766,7 @@ window.__CHART_TEMPLATES_MANIFEST__ = {
           },
           "endValue": {
             "font": "'PT Sans', sans-serif",
-            "size": 12,
+            "size": 15,
             "color": "#000000",
             "opacity": 1,
             "weight": 400,
@@ -931,20 +962,26 @@ window.__CHART_TEMPLATES_MANIFEST__ = {
         },
         "padding": {
           "chart": {
-            "top": 16,
+            "top": 24,
             "right": 30,
-            "bottom": 20,
+            "bottom": 19,
             "left": 30
+          },
+          "plot": {
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "left": 0
           },
           "title": {
             "top": 0,
-            "between": 7,
-            "bottom": 15
+            "between": 10,
+            "bottom": 27
           },
           "legend": {
-            "top": 9,
+            "top": 5,
             "titleGap": 10,
-            "bottom": 13
+            "bottom": 15
           },
           "comment": {
             "top": 15,

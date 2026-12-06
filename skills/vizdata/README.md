@@ -4,6 +4,8 @@
 
 ## Русский
 
+Версия комплекта: **0.1.4**. Движок и пять шаблонов синхронизированы с редактором. Холст по умолчанию — 640×640 px, сетка — 10 px; новые настройки осей, шаблон «Стандартный / Default» и порядок «источники → копирайт» работают и при автономном экспорте.
+
 Навык строит диаграммы по JSON-шаблонам Vizdata и сохраняет PNG и редактируемый SVG. Генерация выполняется локально. Шрифты, пять шаблонов и движок Vizdata входят в комплект.
 
 [Codex](#установка-навыка-в-codex) · [Другие агенты](#другие-агенты-с-поддержкой-навыков) · [Веб-чаты и API](#веб-чаты-и-api) · [Локальные модели](#локальные-модели)
@@ -27,11 +29,11 @@ mkdir -p "$skill_dir" && cp -R skills/vizdata/. "$skill_dir/"
 
 Откройте проект и приложите CSV, Excel, таблицу текстом или ТЗ. Если значения и требования лежат в разных файлах, приложите оба. Пример запроса для проектной копии:
 
-> Используй навык из skills/vizdata/SKILL.md. По приложенным таблице и ТЗ сделай диаграмму в шаблоне «Антиква», 600×600 px, экспорт 4×. Сохрани PNG и редактируемый SVG.
+> Используй навык из skills/vizdata/SKILL.md. По приложенным таблице и ТЗ сделай диаграмму в шаблоне «Антиква», 640×640 px, экспорт 4×. Сохрани PNG и редактируемый SVG.
 
 Если навык уже установлен в Codex, его можно вызвать по имени `$vizdata`. Укажите тип диаграммы или оставьте выбор по данным. Доступны **Стандартный**, **Гротеск**, **Антиква**, **Golos** и **Public Types**. Можно приложить собственный JSON-шаблон Vizdata.
 
-По умолчанию навык использует «Стандартный», холст **600×600 px**, масштаб **1×** и PNG. Размер холста определяет компоновку. Масштаб экспорта увеличивает готовую диаграмму целиком. При 600×600 и 4× оба файла имеют размер **2400×2400 px**, а система координат SVG остаётся 600×600.
+По умолчанию навык использует «Стандартный», холст **640×640 px**, масштаб **1×** и PNG. Размер холста определяет компоновку. Масштаб экспорта увеличивает готовую диаграмму целиком. При 640×640 и 4× оба файла имеют размер **2560×2560 px**, а система координат SVG остаётся 640×640.
 
 В заголовок навык выносит вывод из данных. Подзаголовок уточняет, что и за какой период сравнивается. При экспорте генератор связывает служебные слова и междометия со следующим словом в заголовке, подзаголовке, комментарии и футере.
 
@@ -65,7 +67,7 @@ New-Item -ItemType Directory -Force .claude/skills | Out-Null
 Copy-Item -Recurse -Force skills/vizdata .claude/skills/
 ```
 
-В новом сеансе откройте проект и вызовите навык. Для проверки попросите: «Используй vizdata. Построй горизонтальные полосы по данным: Север 34, Юг 18. Шаблон Антиква, холст 600×600, масштаб 2×, PNG и SVG. Верни оба файла». Ожидаемый результат: PNG 1200×1200 и редактируемый SVG с `viewBox="0 0 600 600"`.
+В новом сеансе откройте проект и вызовите навык. Для проверки попросите: «Используй vizdata. Построй горизонтальные полосы по данным: Север 34, Юг 18. Шаблон Антиква, холст 640×640, масштаб 2×, PNG и SVG. Верни оба файла». Ожидаемый результат: PNG 1280×1280 и редактируемый SVG с `viewBox="0 0 640 640"`.
 
 ### Веб-чаты и API
 
@@ -94,6 +96,8 @@ Copy-Item -Recurse -Force skills/vizdata .claude/skills/
 
 ## English
 
+Bundle version: **0.1.4**. The engine and five templates match the editor. The default canvas is 640×640 px with a 10 px grid; updated axes, the Default template and sources-before-copyright order also apply to standalone export.
+
 This skill renders charts from Vizdata JSON templates and exports PNG and editable SVG files. Rendering runs locally. The package includes the Vizdata renderer, fonts and five templates.
 
 [Codex](#install-the-skill-in-codex) · [Other agents](#other-agents-with-skill-support) · [Web chats and APIs](#web-chats-and-apis) · [Local models](#local-models)
@@ -117,11 +121,11 @@ mkdir -p "$skill_dir" && cp -R skills/vizdata/. "$skill_dir/"
 
 Open the project and attach a CSV, an Excel workbook, a pasted table or a brief. Attach both the data and the brief if they are separate files. To use the project copy, try this prompt:
 
-> Use the skill in skills/vizdata/SKILL.md. Turn the attached table and brief into a chart using the Antiqua template. Use a 600×600 px canvas and export at 4×. Save a PNG and an editable SVG.
+> Use the skill in skills/vizdata/SKILL.md. Turn the attached table and brief into a chart using the Antiqua template. Use a 640×640 px canvas and export at 4×. Save a PNG and an editable SVG.
 
 If the skill is already installed in Codex, invoke it as `$vizdata`. Specify a chart type or let Codex choose one based on the data. Available presets are **Standard**, **Grotesk**, **Antiqua**, **Golos** and **Public Types**. You can also attach a custom Vizdata JSON template.
 
-The chat defaults are Standard, a **600×600 px** canvas, **1×** export and PNG. Canvas size determines the layout. Export scale magnifies the entire chart. A 600×600 canvas exported at 4× produces **2400×2400 px** files and preserves the 600×600 coordinate system in the SVG.
+The chat defaults are Standard, a **640×640 px** canvas, **1×** export and PNG. Canvas size determines the layout. Export scale magnifies the entire chart. A 640×640 canvas exported at 4× produces **2560×2560 px** files and preserves the 640×640 coordinate system in the SVG.
 
 The headline leads with a finding from the data. The subtitle gives the measure and period. During export, the generator inserts nonbreaking spaces after common prepositions, conjunctions and interjections in the headline, subtitle, comment and footer.
 
@@ -155,7 +159,7 @@ New-Item -ItemType Directory -Force .claude/skills | Out-Null
 Copy-Item -Recurse -Force skills/vizdata .claude/skills/
 ```
 
-Open the project in a new session and invoke the skill. Try “Use vizdata to draw horizontal bars for North 34 and South 18. Use Antiqua, a 600×600 canvas and 2× export. Return both PNG and SVG.” Expect a 1200×1200 PNG and an editable SVG with `viewBox="0 0 600 600"`.
+Open the project in a new session and invoke the skill. Try “Use vizdata to draw horizontal bars for North 34 and South 18. Use Antiqua, a 640×640 canvas and 2× export. Return both PNG and SVG.” Expect a 1280×1280 PNG and an editable SVG with `viewBox="0 0 640 640"`.
 
 ### Web chats and APIs
 
@@ -203,7 +207,7 @@ To use an existing Chrome or Chromium installation, set `CHROME_PATH` to the bro
   "lang": "en",
   "numberLocale": "en",
   "showValueLabels": true,
-  "size": { "width": 600, "height": 600 },
+  "size": { "width": 640, "height": 640 },
   "exportScale": 4,
   "rows": [
     { "Department": "Box office", "Visitors": 34 },

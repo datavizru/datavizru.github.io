@@ -9,7 +9,7 @@ const assets = path.join(__dirname, '../assets');
 const engine = path.join(assets, 'renderer');
 const read = file => fs.readFileSync(file, 'utf8');
 const templates = { 'стандартный':'standard', 'гротеск':'grotesk', 'антиква':'antiqua',
-  standard:'standard', grotesk:'grotesk', antiqua:'antiqua', golos:'Golos', 'public types':'Public Types' };
+  default:'standard', standard:'standard', grotesk:'grotesk', antiqua:'antiqua', golos:'Golos', 'public types':'Public Types' };
 const types = new Set(['bar','barh','barStack','barhStack','barStackNorm','barhStackNorm','lollipop','lollipopH',
   'line','lineStepBefore','lineStepAfter','area','point','heatmap']);
 
@@ -51,7 +51,7 @@ async function generate(specFile) {
   const tpl = JSON.parse(read(preset ? path.join(assets,'templates',preset+'.json') : path.resolve(root,job.template)));
   if (!tpl.style || (tpl.app && tpl.app !== 'make-your-chart-template')) throw Error('Expected a Vizdata template JSON with style.');
   if (!types.has(job.chartType)) throw Error('Unknown chartType: '+job.chartType);
-  const size = job.size ?? {width:600,height:600};
+  const size = job.size ?? {width:640,height:640};
   const scale = job.exportScale ?? 1;
   if (!Number.isSafeInteger(scale) || scale < 1) throw Error('exportScale must be a positive integer');
   if (![size.width,size.height].every(v=>Number.isSafeInteger(v) && v>0)) throw Error('Invalid canvas dimensions');

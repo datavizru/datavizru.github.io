@@ -3,8 +3,11 @@
   "version": 1,
   "savedAt": "2026-06-14T09:19:04.766Z",
   "size": {
-    "width": 600,
-    "height": 600
+    "width": 640,
+    "height": 640
+  },
+  "docGrid": {
+    "cellSize": 10
   },
   "style": {
     "markColor": "#7F42E1",

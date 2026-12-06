@@ -2,8 +2,14 @@
   "app": "make-your-chart-template",
   "version": 1,
   "size": {
-    "width": 600,
-    "height": 600
+    "width": 640,
+    "height": 640
+  },
+  "docGrid": {
+    "show": true,
+    "color": "#c8c8c3",
+    "opacity": 0.45,
+    "cellSize": 10
   },
   "style": {
     "axisNumberFormat": {
@@ -33,7 +39,7 @@
     "text": {
       "title": {
         "font": "'PT Sans', sans-serif",
-        "size": 25,
+        "size": 30,
         "color": "#000000",
         "opacity": 1,
         "weight": 700,
@@ -42,7 +48,7 @@
         "align": "left",
         "lineHeight": {
           "unit": "percent",
-          "value": 120
+          "value": 100
         }
       },
       "subtitle": {
@@ -55,8 +61,8 @@
         "italic": false,
         "align": "left",
         "lineHeight": {
-          "unit": "percent",
-          "value": 120
+          "unit": "px",
+          "value": 20
         }
       },
       "axisTitleX": {
@@ -159,7 +165,7 @@
       },
       "footer": {
         "font": "'PT Sans', sans-serif",
-        "size": 12,
+        "size": 15,
         "color": "#000000",
         "opacity": 1,
         "weight": 400,
@@ -167,8 +173,8 @@
         "italic": false,
         "align": "left",
         "lineHeight": {
-          "unit": "percent",
-          "value": 120
+          "unit": "px",
+          "value": 20
         }
       },
       "valueLabel": {
@@ -394,7 +400,10 @@
         "labels": {
           "show": true,
           "padding": 5,
-          "step": null,
+          "skip": 0,
+          "divisions": 5,
+          "anchor": "last",
+          "numericStep": null,
           "angle": 0
         },
         "grid": {
@@ -428,7 +437,10 @@
         "labels": {
           "show": true,
           "padding": 5,
-          "step": null,
+          "skip": 0,
+          "divisions": 5,
+          "anchor": "last",
+          "numericStep": null,
           "angle": 0
         },
         "grid": {
@@ -454,10 +466,10 @@
     },
     "padding": {
       "chart": {
-        "top": 14,
-        "right": 22,
-        "bottom": 14,
-        "left": 24
+        "top": 24,
+        "right": 30,
+        "bottom": 19,
+        "left": 30
       },
       "plot": {
         "top": 0,
@@ -467,13 +479,13 @@
       },
       "title": {
         "top": 0,
-        "between": 7,
-        "bottom": 15
+        "between": 10,
+        "bottom": 27
       },
       "legend": {
-        "top": 9,
+        "top": 5,
         "titleGap": 10,
-        "bottom": 13
+        "bottom": 15
       },
       "comment": {
         "top": 15,

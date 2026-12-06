@@ -3,8 +3,11 @@
   "version": 1,
   "savedAt": "2026-06-22T06:46:20.788Z",
   "size": {
-    "width": 600,
-    "height": 600
+    "width": 640,
+    "height": 640
+  },
+  "docGrid": {
+    "cellSize": 10
   },
   "style": {
     "markColor": "#7DAED3",
@@ -20,12 +23,12 @@
     "showPoints": false,
     "legend": {
       "markerShape": "circle",
-      "markerFontSize": 20
+      "markerFontSize": 15
     },
     "text": {
       "title": {
         "font": "'PT Serif', serif",
-        "size": 40,
+        "size": 30,
         "color": "#000000",
         "opacity": 1,
         "weight": 400,
@@ -39,7 +42,7 @@
       },
       "subtitle": {
         "font": "'PT Sans', sans-serif",
-        "size": 20,
+        "size": 18,
         "color": "#000000",
         "opacity": 1,
         "weight": 400,
@@ -53,7 +56,7 @@
       },
       "axisTitleX": {
         "font": "'PT Sans', sans-serif",
-        "size": 16,
+        "size": 15,
         "color": "#000000",
         "opacity": 1,
         "weight": 400,
@@ -67,7 +70,7 @@
       },
       "axisTitleY": {
         "font": "'PT Sans', sans-serif",
-        "size": 16,
+        "size": 15,
         "color": "#000000",
         "opacity": 1,
         "weight": 400,
@@ -81,7 +84,7 @@
       },
       "axisLabelX": {
         "font": "'PT Sans', sans-serif",
-        "size": 16,
+        "size": 12,
         "color": "#000000",
         "opacity": 1,
         "weight": 400,
@@ -95,7 +98,7 @@
       },
       "axisLabelY": {
         "font": "'PT Sans', sans-serif",
-        "size": 16,
+        "size": 12,
         "color": "#000000",
         "opacity": 1,
         "weight": 400,
@@ -109,7 +112,7 @@
       },
       "legendTitle": {
         "font": "'PT Sans', sans-serif",
-        "size": 16,
+        "size": 12,
         "color": "#000000",
         "opacity": 1,
         "weight": 400,
@@ -123,7 +126,7 @@
       },
       "legendLabel": {
         "font": "'PT Sans', sans-serif",
-        "size": 16,
+        "size": 15,
         "color": "#000000",
         "opacity": 1,
         "weight": 400,
@@ -137,7 +140,7 @@
       },
       "comment": {
         "font": "'PT Serif', serif",
-        "size": 16,
+        "size": 15,
         "color": "#000000",
         "opacity": 1,
         "weight": 400,
@@ -151,7 +154,7 @@
       },
       "footer": {
         "font": "'PT Sans', sans-serif",
-        "size": 16,
+        "size": 15,
         "color": "#000000",
         "opacity": 1,
         "weight": 400,
@@ -165,7 +168,7 @@
       },
       "valueLabel": {
         "font": "'PT Sans Caption', sans-serif",
-        "size": 12,
+        "size": 15,
         "color": "#000000",
         "opacity": 1,
         "weight": 400,
@@ -235,7 +238,7 @@
       },
       "endName": {
         "font": "'PT Sans', sans-serif",
-        "size": 12,
+        "size": 15,
         "color": "#000000",
         "opacity": 1,
         "weight": 700,
@@ -249,7 +252,7 @@
       },
       "endValue": {
         "font": "'PT Sans', sans-serif",
-        "size": 12,
+        "size": 15,
         "color": "#000000",
         "opacity": 1,
         "weight": 400,
@@ -445,20 +448,26 @@
     },
     "padding": {
       "chart": {
-        "top": 16,
+        "top": 24,
         "right": 30,
-        "bottom": 20,
+        "bottom": 19,
         "left": 30
+      },
+      "plot": {
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "left": 0
       },
       "title": {
         "top": 0,
-        "between": 7,
-        "bottom": 15
+        "between": 10,
+        "bottom": 27
       },
       "legend": {
-        "top": 9,
+        "top": 5,
         "titleGap": 10,
-        "bottom": 13
+        "bottom": 15
       },
       "comment": {
         "top": 15,

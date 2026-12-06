@@ -1,4 +1,4 @@
-  const APP_VERSION = "0.1.3";
+  const APP_VERSION = "0.1.4";
   const APP_GITHUB_URL = "https://github.com/datavizru/datavizru.github.io";
   const APP_ISSUES_URL = APP_GITHUB_URL + "/issues";
   i18nSetLang(i18nStoredLang() || I18N_DEFAULT_LANG);
@@ -145,9 +145,8 @@
   function sampleFieldName(ru){ return i18nDataTerm(ru, i18nLang()); }
 
   /* ════════════════════════ СОСТОЯНИЕ ════════════════════════ */
-  const TEMPLATE_DEFAULT_SIZE = { width: 600, height: 600 };
-  const CHART_DOC_PADDING = { top: 14, right: 22, bottom: 14, left: 24 };
-  const CHROME_TITLE_SIZE = 25;
+  const TEMPLATE_DEFAULT_SIZE = { width: 640, height: 640 };
+  const DEFAULT_GRID_CELL_SIZE = 10;
   const CHROME_SUBTITLE_SIZE = 18;
   const LEGEND_LABEL_SIZE = 15;
   const defaultState = () => ({
@@ -169,7 +168,7 @@
     size: { ...TEMPLATE_DEFAULT_SIZE },
     // Сетка рабочей области (не входит в экспорт диаграммы).
     workspaceBg: { color: "#e8e8e6", opacity: 1 },
-    docGrid: { show: false, color: "#c8c8c3", opacity: 0.45, cellSize: 8 },
+    docGrid: { show: true, color: "#c8c8c3", opacity: 0.45, cellSize: DEFAULT_GRID_CELL_SIZE },
     style: {
       axisNumberFormat: { decimal: ",", separator: "auto" },
       markColor: "#ef4e23", backgroundColor: "#ffffff", scheme: "viridis",
@@ -180,8 +179,8 @@
       legend: { markerShape: "circle", markerFontSize: LEGEND_LABEL_SIZE },
       // Оформление каждой надписи: шрифт, размер, цвет, жирность, наклон.
       text: {
-        title:      textDefault({ size: CHROME_TITLE_SIZE, weight: 700, bold: true }),
-        subtitle:   textDefault({ size: CHROME_SUBTITLE_SIZE }),
+        title:      textDefault({ size: 30, weight: 700, bold: true, lineHeight: { unit: "percent", value: 100 } }),
+        subtitle:   textDefault({ size: CHROME_SUBTITLE_SIZE, lineHeight: { unit: "px", value: 20 } }),
         axisTitleX: textDefault({ size: 15 }),
         axisTitleY: textDefault({ size: 15 }),
         axisLabelX: textDefault({ size: 12 }),
@@ -189,7 +188,7 @@
         legendTitle: textDefault({ size: 12 }),
         legendLabel: textDefault({ size: LEGEND_LABEL_SIZE }),
         comment:    textDefault({ size: 15, italic: true }),
-        footer:     textDefault({ size: 12 }),
+        footer:     textDefault({ size: 15, lineHeight: { unit: "px", value: 20 } }),
         valueLabel: textDefault({ size: 15 }),
         pointLabelName:   textDefault({ size: 15, weight: 700, bold: true }),
         pointLabelSeries: textDefault({ size: 15 }),
@@ -241,10 +240,10 @@
       // Заливка и рамка области построения (внутри осей).
       plotArea: plotAreaDefault(),
       padding: {
-        chart: { ...CHART_DOC_PADDING },
+        chart: { top: 24, right: 30, bottom: 19, left: 30 },
         plot: { top: 0, right: 0, bottom: 0, left: 0 },
-        title: { top: 0, between: 7, bottom: 15 },
-        legend: { top: 9, titleGap: 10, bottom: 13 },
+        title: { top: 0, between: 10, bottom: 27 },
+        legend: { top: 5, titleGap: 10, bottom: 15 },
         comment: { top: 15, bottom: 0 },
         footer: { top: 11, bottom: 7 }
       }
@@ -306,7 +305,7 @@
       title:  { gap: 9, ...(which === "x" ? { align: "center" } : {}) },
       line:   { show: true,  color: "#000000", width: 1, opacity: 1 },
       ticks:  { show: true,  width: 1, length: 5, step: null },
-      labels: { show: true,  padding: 5, step: null, angle: 0 },
+      labels: { show: true, padding: 5, skip: 0, divisions: 5, anchor: "last", numericStep: null, angle: 0 },
       grid:   { show: true,  color: "#000000", width: 1, opacity: 0.1 },
       range:  { min: null, max: null }
     };
@@ -568,6 +567,10 @@
         grid:   { ...b.grid,   ...(l.grid   || {}) },
         range:  { ...b.range,  ...(l.range  || {}) }
       };
+      // Старое «каждая N-я» сохраняет смысл для категорий; числовой шаг теперь отдельный.
+      if (l.labels?.skip == null && l.labels?.step > 0)
+        out.axes[ax].labels.skip = Math.max(0, Math.round(l.labels.step) - 1);
+      delete out.axes[ax].labels.step;
     }
     out.lollipopHeadDiameter = normalizeLollipopHeadDiameter(loaded, base.lollipopHeadDiameter ?? 10);
     if (loaded.lollipopHeadDiameter == null && out.lollipopHeadSize != null)
@@ -699,6 +702,15 @@
       return looksLikePureNumber(s);
     });
   }
+  // ISO-даты распознаём отдельно от чисел и произвольных текстовых категорий.
+  function isTemporal(field){
+    const values = currentValues().map(r => r[field]).filter(v => v != null && v !== "");
+    return values.length > 0 && values.every(v =>
+      /^\d{4}-\d{2}(-\d{2})?([ T].*)?$/.test(String(v)) && Number.isFinite(Date.parse(v)));
+  }
+  function continuousFieldType(field){
+    return isTemporal(field) ? "temporal" : isQuantitative(field) ? "quantitative" : "nominal";
+  }
   function looksLikePureNumber(s){
     const t = String(s).trim().replace(/\s/g, "");
     if (!t) return false;
@@ -715,7 +727,8 @@
   function isLineFamily(t){ return t === "line" || t === "lineStepBefore" || t === "lineStepAfter"; }
   function isBarChart(t){ return t === "bar" || t === "barh" || isBarStack(t); }
   function categoryFieldType(field){
-    return usesCategoryGap(state.chartType) ? "nominal" : (isQuantitative(field) ? "quantitative" : "nominal");
+    // Столбики, леденцы и теплокарты сравнивают категории, даже если их имена — даты или числа.
+    return usesCategoryGap(state.chartType) || isHeatmap(state.chartType) ? "nominal" : continuousFieldType(field);
   }
   function usesCategoryGap(t){ return isBarChart(t) || isLollipop(t); }
   function isHeatmap(t){ return t === "heatmap"; }
@@ -1272,8 +1285,8 @@
   // Кодировка X/Y для точечной диаграммы (категория или число на любой оси).
   function pointChartXYEnc(){
     const vis = pointVisualXYFields();
-    const xType = isQuantitative(vis.x) ? "quantitative" : "nominal";
-    const yType = isQuantitative(vis.y) ? "quantitative" : "nominal";
+    const xType = continuousFieldType(vis.x);
+    const yType = continuousFieldType(vis.y);
     return {
       x: { field: vis.x, type: xType, ...(xType === "nominal" ? { sort: null } : {}) },
       y: { field: vis.y, type: yType, ...(yType === "nominal" ? { sort: null } : {}) }
@@ -1510,28 +1523,13 @@
         enc[chan] = { ...enc[chan], scale: { ...(enc[chan].scale || {}), paddingInner: pad, paddingOuter: pad / 2 } };
       }
     }
-    // Диапазон оси значений: пустые мин/макс — авто (Vega), иначе domainMin/domainMax.
+    // Один набор позиций управляет подписями, засечками и линиями сетки.
     for (const ch of ["x", "y"]) {
-      if (!enc[ch] || enc[ch].type !== "quantitative") continue;
-      const rg = state.style.axes[ch]?.range;
-      if (!rg) continue;
-      const hasMin = rg.min != null && rg.min !== "" && !isNaN(+rg.min);
-      const hasMax = rg.max != null && rg.max !== "" && !isNaN(+rg.max);
-      if (!hasMin && !hasMax) continue;
-      const sc = { ...(enc[ch].scale || {}), nice: false, clip: true };
-      if (hasMin && hasMax) {
-        sc.domain = [+rg.min, +rg.max];
-        sc.zero = false;
-      } else {
-        if (hasMin) { sc.domainMin = +rg.min; sc.zero = false; }
-        if (hasMax) sc.domainMax = +rg.max;
-      }
-      enc[ch] = { ...enc[ch], scale: sc };
+      if (!enc[ch]) continue;
+      const layout = axisTickLayout(ch);
+      if (layout.scale) enc[ch].scale = { ...(enc[ch].scale || {}), ...layout.scale };
+      enc[ch].axis = { ...(enc[ch].axis || {}), ...layout.axis };
     }
-    // Шаг засечек/подписей — на уровне кодировки соответствующей оси.
-    const sx = axisStepObj("x"), sy = axisStepObj("y");
-    if (enc.x && sx) enc.x = { ...enc.x, axis: { ...(enc.x.axis||{}), ...sx } };
-    if (enc.y && sy) enc.y = { ...enc.y, axis: { ...(enc.y.axis||{}), ...sy } };
     const valChNorm = isBarStackNorm(t) ? ((isBarH(t) || isLollipopH(t)) ? "x" : "y") : null;
     mergeQuantAxisFormat(enc, "x", valChNorm === "x");
     mergeQuantAxisFormat(enc, "y", valChNorm === "y");
@@ -1969,47 +1967,105 @@
   const tw = T => (T && T.weight != null ? T.weight : 400);
   const fs = i => (i ? "italic" : "normal");
 
-  // Поле данных и его числовой признак для визуальной оси (x — низ, y — слева).
+  // Тип именно визуальной оси, включая перестановку осей и теплокарту.
   function axisField(which){
     const t = state.chartType, fx = state.fields.x, fy = state.fields.y;
     if (t === "pie") return null;
-    if (isBarH(t) || isLollipopH(t)) return which === "x" ? { field:fy, quant:true } : { field:fx, quant:false };
-    if (t === "point") {
-      const vis = pointVisualXYFields();
-      const f = which === "x" ? vis.x : vis.y;
-      return { field: f, quant: isQuantitative(f) };
+    let field, type;
+    if (t === "heatmap") {
+      field = which === "x" ? fx : heatmapYField(); type = "nominal";
+    } else if (t === "point") {
+      field = pointVisualXYFields()[which]; type = continuousFieldType(field);
+    } else {
+      const category = which === ((isBarH(t) || isLollipopH(t)) ? "y" : "x");
+      field = category ? fx : fy;
+      type = category ? categoryFieldType(field) : "quantitative";
     }
-    return which === "x" ? { field:fx, quant:categoryFieldType(fx) === "quantitative" } : { field:fy, quant:true };
+    return { field, type, quant: type === "quantitative" };
   }
 
-  // Уникальные категории оси в порядке данных.
   function axisCategories(field){
-    const seen = new Set(), out = [];
-    for (const r of currentValues()){
-      const v = r[field];
-      if (!seen.has(v)) { seen.add(v); out.push(v); }
+    return [...new Set(currentValues().map(r => r[field]).filter(v => v != null && v !== ""))];
+  }
+  function numericAxisExtent(which, field){
+    let lo = 0, hi = 0;
+    const stacked = which === valueAxisChannel() &&
+      (isBarStack(state.chartType) || (state.chartType === "area" && seriesField()));
+    if (stacked && isBarStackNorm(state.chartType)) return [0, 1];
+    const groups = new Map();
+    for (const row of currentValues()) {
+      const value = Number(row[field]);
+      if (row[field] == null || row[field] === "" || !Number.isFinite(value)) continue;
+      if (stacked) {
+        const key = row[state.fields.x];
+        const pair = groups.get(key) || [0, 0];
+        pair[value < 0 ? 0 : 1] += value;
+        groups.set(key, pair);
+      } else { lo = Math.min(lo, value); hi = Math.max(hi, value); }
     }
-    return out;
+    for (const pair of groups.values()) { lo = Math.min(lo, pair[0]); hi = Math.max(hi, pair[1]); }
+    return [lo, hi];
   }
-  // «Красивый» шаг для числовой оси (1·10^k, 2·10^k, 5·10^k).
-  function niceStep(span, count){
-    const raw = span / Math.max(1, count);
-    const mag = Math.pow(10, Math.floor(Math.log10(raw)));
-    const norm = raw / mag;
-    const nice = norm < 1.5 ? 1 : norm < 3 ? 2 : norm < 7 ? 5 : 10;
-    return nice * mag;
+  // Удобные шаги разных порядков, включая 15, 150, 1500 и 60, 600, 6000.
+  // Дробные кандидаты (например, 1.5) пропускаем: автоматический шаг остаётся целым.
+  function niceIntegerStep(minimum){
+    const raw = Math.max(1, minimum);
+    const magnitude = 10 ** Math.floor(Math.log10(raw));
+    for (const multiplier of [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) {
+      const step = multiplier * magnitude;
+      if (Number.isInteger(step) && step >= raw) return step;
+    }
+    return 10 * magnitude;
   }
-  // Базовый (полный) набор засечек числовой оси — далее прореживается шагом.
-  function baseQuantTicks(field){
-    const vals = currentValues().map(r => parseFloat(r[field])).filter(v => !isNaN(v));
-    if (!vals.length) return null;
-    let lo = Math.min(...vals, 0), hi = Math.max(...vals);
-    if (hi === lo) hi = lo + 1;
-    const stepv = niceStep(hi - lo, 8);
-    const start = Math.floor(lo / stepv) * stepv;
-    const out = [];
-    for (let v = start; v <= hi + 1e-9 && out.length < 2000; v += stepv) out.push(+v.toFixed(10));
-    return out.length >= 2 ? out : null;
+  function axisTickLayout(which){
+    const af = axisField(which);
+    if (!af) return { axis: {} };
+    const labels = state.style.axes[which].labels;
+    if (af.type === "nominal") {
+      const skip = Number.isFinite(+labels.skip) ? Math.max(0, Math.floor(+labels.skip)) : 0;
+      return { axis: { values: axisCategories(af.field).filter((_, i) => i % (skip + 1) === 0) } };
+    }
+    if (af.type === "temporal") {
+      const dates = axisCategories(af.field).map(v => Date.parse(v)).filter(Number.isFinite).sort((a,b) => a-b);
+      if (!dates.length) return { axis: { values: [] } };
+      const divisions = Math.min(1000, Math.max(1, Math.round(+labels.divisions) || 5));
+      const hasTime = axisCategories(af.field).some(v => /[ T]\d{2}:/.test(String(v)));
+      const unit = hasTime ? 1 : 86400000;
+      const step = Math.max(unit, Math.ceil((dates.at(-1) - dates[0]) / divisions / unit) * unit);
+      const first = labels.anchor === "first" ? dates[0] : dates.at(-1) - divisions * step;
+      const values = Array.from({length: divisions + 1}, (_, i) => first + i * step);
+      return { axis: { values, format: hasTime ? (step < 1000 ? "%d.%m.%Y %H:%M:%S.%L" : "%d.%m.%Y %H:%M:%S") : "%d.%m.%Y" },
+        scale: { type: "utc", domain: [values[0], values.at(-1)], nice: false } };
+    }
+    // Нормированная диаграмма: шаг задаётся в процентных пунктах (0…100).
+    const factor = isBarStackNorm(state.chartType) && which === valueAxisChannel() ? 100 : 1;
+    let [lo, hi] = numericAxisExtent(which, af.field).map(v => v * factor);
+    const range = state.style.axes[which].range;
+    const hasMin = range.min != null && range.min !== "" && Number.isFinite(+range.min);
+    const hasMax = range.max != null && range.max !== "" && Number.isFinite(+range.max);
+    if (hasMin) lo = +range.min * factor;
+    if (hasMax) hi = +range.max * factor;
+    if (hi < lo) { if (hasMin && !hasMax) hi = lo + 5; else if (hasMax && !hasMin) lo = hi - 5; else [lo, hi] = [hi, lo]; }
+    if (hi === lo) { if (hasMax && !hasMin) lo -= 5; else hi += 5; }
+    const manual = Number.isFinite(+labels.numericStep) && +labels.numericStep > 0;
+    let step = manual ? +labels.numericStep : niceIntegerStep((hi - lo) / 5);
+    let start = Math.floor(lo / step) * step;
+    // Округление нижней границы может потребовать следующего удобного шага.
+    // Проверяем покрытие после каждого округления, сохраняя ровно пять отрезков.
+    while (!manual && start + 5 * step < hi) {
+      step = niceIntegerStep(step * (1 + 1e-12));
+      start = Math.floor(lo / step) * step;
+    }
+    const end = manual ? Math.ceil(hi / step) * step : start + 5 * step;
+    const domain = [hasMin || factor === 100 ? lo : start, hasMax || factor === 100 ? hi : end];
+    const first = Math.max(0, Math.ceil((domain[0] - start) / step - 1e-10));
+    const last = Math.floor((domain[1] - start) / step + 1e-10);
+    // Предохраняем редактор от миллионов линий при случайно слишком малом шаге.
+    const count = last - first + 1;
+    const stride = Math.max(1, Math.ceil(count / 2000));
+    const values = [];
+    for (let i = first; i <= last; i += stride) values.push(Number(((start + i * step) / factor).toPrecision(14)));
+    return { step, axis: { values }, scale: { domain: domain.map(v => v / factor), nice: false, zero: false } };
   }
 
   // Расположение оси: X — снизу/сверху, Y — слева/справа (Vega orient).
@@ -2065,20 +2121,7 @@
     return cfg;
   }
 
-  // Шаг подписей засечек: каждая N-я подпись (и соответствующая засечка).
-  // 1 или пусто — показывать все.
-  function axisStepObj(which){
-    const a = state.style.axes[which];
-    let skip = null;
-    if (a.labels.step != null && a.labels.step > 0) skip = Math.round(a.labels.step);
-    if (skip == null || skip <= 1) return null;
-    const af = axisField(which);
-    if (!af) return null;
-    const base = af.quant ? baseQuantTicks(af.field) : axisCategories(af.field);
-    if (!base || base.length < 2) return null;
-    const values = base.filter((_, i) => i % skip === 0);
-    return values.length ? { values } : null;
-  }
+  function axisStepObj(which){ return axisTickLayout(which).axis; }
 
   // Фон и рамка области построения — только view (внутренний холст Vega, без осей).
   // Рамку не рисуем отдельным rect-слоём: в layer value попадает в шкалы и наезжает на оси.
@@ -2416,8 +2459,8 @@
     const footLines = [];
     const fc = renderText(tx.footerCopyright).trim();
     const fs = renderText(tx.footerSources).trim();
-    if (fc) footLines.push(fc);
     if (fs) footLines.push(fs);
+    if (fc) footLines.push(fc);
     let legend = 0;
     if (state.style.showLegend && (seriesField() || isHeatmap(state.chartType))) {
       const lp = p.legend;
@@ -2456,8 +2499,8 @@
     const footLines = [];
     const fc = renderText(tx.footerCopyright).trim();
     const fs = renderText(tx.footerSources).trim();
-    if (fc) footLines.push(fc);
     if (fs) footLines.push(fs);
+    if (fc) footLines.push(fc);
 
     setChromeBlock($("#chromeTitle"), titleTxt ? escHtml(titleTxt).replace(/\n/g, "<br>") : "",
       p.title.top, subtitleTxt ? p.title.between : p.title.bottom, T.title);
@@ -2787,6 +2830,7 @@
   }
 
   function render(opts = {}){
+    syncAxisTickControls();
     clearTimeout(renderTimer);
     const gen = ++renderGen;
     const delay = opts.immediate ? 0 : 90;
@@ -3137,8 +3181,8 @@
     const footLines = [];
     const fc = renderText(tx.footerCopyright).trim();
     const footerSrc = renderText(tx.footerSources).trim();
-    if (fc) footLines.push(fc);
     if (footerSrc) footLines.push(footerSrc);
+    if (fc) footLines.push(fc);
     const footerTxt = footLines.length === 1 ? footLines[0] : footLines.join("\n");
     let svg = "";
     const top = which === "top" || which === "all";
@@ -3311,8 +3355,8 @@
     const footLines = [];
     const fc = renderText(tx.footerCopyright).trim();
     const footerSrc = renderText(tx.footerSources).trim();
-    if (fc) footLines.push(fc);
     if (footerSrc) footLines.push(footerSrc);
+    if (fc) footLines.push(fc);
     const footerTxt = footLines.length === 1 ? footLines[0] : footLines.join("\n");
     if (b.title && titleTxt) {
       canvasTextBlock(ctx, b.title.x, b.title.y, b.title.w, titleTxt, T.title, p.title.top);
@@ -4646,7 +4690,7 @@
       ${sub("Подписи засечек")}
       <div class="row"><label>Показывать</label>${sw(a+".labels.show")}</div>
       <div class="row"><label>Отступ от засечки</label><input type="number" data-path="${a}.labels.padding" data-type="num" min="0" max="40" step="1" /></div>
-      <div class="row"><label>Шаг (каждая N-я)</label><input type="number" data-path="${a}.labels.step" data-type="numOrNull" min="1" step="1" placeholder="все" /></div>
+      <div id="axisTickControls-${which}"></div>
       <div class="field"><label>Ориентация</label>
         <select data-path="${a}.labels.angle" data-type="num">
           <option value="0">Горизонтально</option>
@@ -4664,9 +4708,37 @@
       <div class="row"><label>Максимум</label><input type="number" data-path="${a}.range.max" data-type="numOrNull" step="any" placeholder="авто" /></div>
     `;
   }
+  function axisTickControls(which){
+    const path = `style.axes.${which}.labels`;
+    const type = axisField(which)?.type;
+    if (type === "temporal") return `
+      <div class="row"><label>Количество отрезков</label><input type="number" data-path="${path}.divisions" data-type="num" min="1" max="1000" step="1" /></div>
+      <div class="field"><label>Опорная дата</label><select data-path="${path}.anchor" data-type="text"><option value="first">Первая</option><option value="last">Последняя</option></select></div>`;
+    if (type === "quantitative") return `
+      <div class="row"><label>${isBarStackNorm(state.chartType) && which === valueAxisChannel() ? "Шаг, п. п." : "Шаг значений"}</label><input type="number" data-path="${path}.numericStep" data-type="numOrNull" min="0" step="any" /></div>
+      <p class="panel-note">Пустой шаг — автоматически на 5 отрезков.</p>`;
+    return `<div class="row"><label>Пропускать подписей</label><input type="number" data-path="${path}.skip" data-type="num" min="0" step="1" /></div>`;
+  }
+  function syncAxisTickControls(){
+    for (const which of ["x", "y"]) {
+      const host = document.getElementById(`axisTickControls-${which}`);
+      if (!host) continue;
+      const type = axisField(which)?.type + (isBarStackNorm(state.chartType) ? "-percent" : "");
+      if (host.dataset.axisType !== type) {
+        host.innerHTML = axisTickControls(which);
+        host.dataset.axisType = type;
+        bindGeneric();
+      }
+      host.querySelectorAll("[data-path]").forEach(el => {
+        if (document.activeElement !== el) el.value = getPath(state, el.dataset.path) ?? "";
+        if (el.dataset.path.endsWith(".numericStep")) el.placeholder = String(axisTickLayout(which).step);
+      });
+    }
+  }
   function buildAxes(){
     document.getElementById("axisX").innerHTML = axisBlock("x");
     document.getElementById("axisY").innerHTML = axisBlock("y");
+    syncAxisTickControls();
     refreshPanelSubGroups(document.getElementById("axisX"));
     refreshPanelSubGroups(document.getElementById("axisY"));
     bindGeneric();
@@ -4907,6 +4979,7 @@
     }
   }
   function applyGeneric(){
+    syncAxisTickControls();
     document.querySelectorAll("[data-path]").forEach(el => {
       const val = getPath(state, el.dataset.path);
       if (el.type === "checkbox" || el.dataset.type === "bool") el.checked = !!val;
@@ -5032,7 +5105,7 @@
       for (const k in tpl.texts) state.texts[k] = tpl.texts[k];
     }
     if (tpl.docGrid) {
-      state.docGrid = { ...defaultState().docGrid, ...tpl.docGrid };
+      state.docGrid = { ...state.docGrid, ...tpl.docGrid };
     }
     if (state.style.hideAxisTitles) {
       state.texts.axisTitleX = "";
@@ -5062,36 +5135,34 @@
   const FONT_GOLOS = "'Golos Text', sans-serif";
   const FONT_PLAYFAIR = "'Playfair', serif";
   const TEMPLATE_TEXT_COLOR = "#000000";
-  const AXIS_LABEL_FONT_SIZE = 12;
   const TEMPLATE_TEXT_KEYS = ["title","subtitle","legendTitle","axisTitleX","axisTitleY","axisLabelX","axisLabelY","legendLabel",
     "comment","footer","valueLabel","pointLabelName","pointLabelSeries","pointLabelX","pointLabelY","endName","endValue"];
   function interTextStyle(){
     const text = {};
+    const standardText = defaultState().style.text;
     for (const k of TEMPLATE_TEXT_KEYS) {
-      text[k] = { font: FONT_GOLOS, color: TEMPLATE_TEXT_COLOR };
-      if (k === "title") text[k].size = CHROME_TITLE_SIZE;
-      else if (k === "subtitle") text[k].size = CHROME_SUBTITLE_SIZE;
-      else if (k === "footer" || k === "axisLabelX" || k === "axisLabelY") text[k].size = AXIS_LABEL_FONT_SIZE;
+      text[k] = { font: FONT_GOLOS, color: TEMPLATE_TEXT_COLOR, size: standardText[k].size };
     }
     return text;
   }
   const ANTIQUA_CENTER_ALIGN_KEYS = new Set(["title","subtitle","legendTitle","legendLabel","comment","footer"]);
   function antiquaTextStyle(){
     const text = {};
+    const standardText = defaultState().style.text;
     for (const k of TEMPLATE_TEXT_KEYS) {
-      text[k] = { font: FONT_PLAYFAIR, color: TEMPLATE_TEXT_COLOR };
-      if (k === "title") { text[k].italic = false; text[k].bold = true; text[k].size = CHROME_TITLE_SIZE; }
-      else if (k === "subtitle") { text[k].italic = true; text[k].bold = false; text[k].size = CHROME_SUBTITLE_SIZE; }
+      text[k] = { font: FONT_PLAYFAIR, color: TEMPLATE_TEXT_COLOR, size: standardText[k].size };
+      if (k === "title") { text[k].italic = false; text[k].bold = true; }
+      else if (k === "subtitle") { text[k].italic = true; text[k].bold = false; }
       else if (k === "legendTitle") { text[k].italic = true; text[k].bold = false; }
       else if (k === "comment") text[k].italic = true;
       if (ANTIQUA_CENTER_ALIGN_KEYS.has(k)) text[k].align = "center";
-      if (k === "footer" || k === "axisLabelX" || k === "axisLabelY") text[k].size = AXIS_LABEL_FONT_SIZE;
     }
     return text;
   }
   const BUILTIN_TEMPLATES = {
-    "grotesk": { name: "Гротеск", style: {
-      padding: { chart: { ...CHART_DOC_PADDING } },
+    "standard": { name: "Стандартный", size: defaultState().size, docGrid: defaultState().docGrid, style: defaultState().style },
+    "grotesk": { name: "Гротеск", docGrid: { cellSize: DEFAULT_GRID_CELL_SIZE }, style: {
+      padding: defaultState().style.padding,
       markColor: "#000000",
       barGap: { mode: "gap", unit: "pixels", value: 2, fixedWidth: 24 },
       scheme: "greys",
@@ -5102,8 +5173,8 @@
       // из markColor и они станут чёрными, как и сами марки.
       pointProjections: { x: { color: "#ef4e23" }, y: { color: "#ef4e23" } }
     }},
-    "antiqua": { name: "Антиква", style: {
-      padding: { chart: { ...CHART_DOC_PADDING } },
+    "antiqua": { name: "Антиква", docGrid: { cellSize: DEFAULT_GRID_CELL_SIZE }, style: {
+      padding: defaultState().style.padding,
       markColor: "#808080",
       barGap: { mode: "fixed", unit: "percent", value: 30, fixedWidth: 10 },
       scheme: "greys",
@@ -5138,7 +5209,7 @@
       html += `</optgroup>`;
     }
     sel.innerHTML = html;
-    if (keep) sel.value = keep;
+    sel.value = keep || "b:standard";
   }
 
   async function loadTemplatesManifest(){
@@ -5189,8 +5260,8 @@
   }
   // Сброс оформления к значениям по умолчанию.
   function resetTemplate(){
-    applyTemplate({});
-    $("#templateSelect").value = "";
+    applyTemplate(BUILTIN_TEMPLATES.standard);
+    $("#templateSelect").value = "b:standard";
     setStatus(L("Оформление сброшено"));
   }
   function bindTemplateUI(){
@@ -5710,7 +5781,7 @@
       frame.style.width = w + "px";
       frame.style.height = h + "px";
     }
-    const cell = Math.max(2, Math.round(g.cellSize || 10));
+    const cell = Math.max(2, Math.round(g.cellSize || DEFAULT_GRID_CELL_SIZE));
     const { r, g: gb, b } = hexToRgb(g.color || "#c8c8c3");
     const a = g.opacity != null ? Math.min(1, Math.max(0, g.opacity)) : 0.45;
     const line = `rgba(${r},${gb},${b},${a})`;
