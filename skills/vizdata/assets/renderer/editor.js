@@ -168,7 +168,7 @@
     size: { ...TEMPLATE_DEFAULT_SIZE },
     // Сетка рабочей области (не входит в экспорт диаграммы).
     workspaceBg: { color: "#e8e8e6", opacity: 1 },
-    docGrid: { show: true, color: "#c8c8c3", opacity: 0.45, cellSize: DEFAULT_GRID_CELL_SIZE },
+    docGrid: { show: false, color: "#c8c8c3", opacity: 0.45, cellSize: DEFAULT_GRID_CELL_SIZE },
     style: {
       axisNumberFormat: { decimal: ",", separator: "auto" },
       markColor: "#ef4e23", backgroundColor: "#ffffff", scheme: "viridis",
