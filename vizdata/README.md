@@ -60,6 +60,7 @@ You need a modern browser (Chrome, Firefox, Safari, Edge) and an internet connec
 
 **Data**
 - CSV import with a choice of field delimiter (`,`, `;`, tab, `|`) and decimal separator (`.` / `,`).
+- **Download CSV** in the CSV file section exports all rows and columns of the current data set, including data restored from a project. It uses the selected separators and UTF-8.
 - Column mapping to X, Y and series; a separate point-label field and axis swap for scatter plots.
 - Nine built-in sample datasets, including a multi-series time series (10 series × 200 days) and a heatmap matrix. Sample content follows the interface language.
 
@@ -252,6 +253,7 @@ npx --yes serve -p 8080
 
 **Данные**
 - Импорт CSV с выбором разделителя полей (`,`, `;`, табуляция, `|`) и десятичного разделителя (`.` / `,`).
+- Кнопка **Скачать CSV** в подразделе **Файл CSV** выгружает все строки и столбцы текущего набора, в том числе данные из открытого проекта. Файл сохраняется в UTF-8 с выбранными разделителями.
 - Сопоставление столбцов с осями X, Y и рядом; отдельное поле подписи точки и обмен осей для точечной диаграммы.
 - Девять встроенных наборов данных, включая многорядный временной ряд (10 рядов × 200 дней) и матрицу для теплокарты. Содержимое наборов следует за языком интерфейса.
 
@@ -412,7 +414,8 @@ Normalized bar charts express the tick step in percentage points. Bars, lollipop
 and heatmaps retain category axes, including numeric and date category names.
 
 Each axis has a **Ticks and labels** group with tick marks, label visibility,
-spacing, orientation and typography. When the X or Y axis contains dates,
+spacing and orientation. Set the tick label typography in **Text styles**.
+When the X or Y axis contains dates,
 the same group offers presets and a custom date and time format such as
 `%-d %b %Y`. The axis title and tick-label visibility persist when a CSV is reloaded.
 
@@ -424,8 +427,10 @@ axis also has separate scale start and end fields. Use the data locale or ISO.
 Time without an offset is interpreted in UTC.
 
 Each axis has a **Reference lines** group for minimum, maximum, mean, median
-and zero. Set the opacity of the solid black lines, label visibility and label
-side separately for X and Y. The zero line is labeled `0`. Dates support the four
+and zero. Set the opacity of the solid black lines and choose whether to show
+labels on the left or right, above, below, or to the side. The **Text styles**
+section has separate typography for reference labels on X and Y.
+The zero line is labeled `0`. Dates support the four
 statistics. On 100% stacked charts, statistics use the displayed segment shares.
 Only reference lines within the displayed range are drawn.
 
@@ -446,7 +451,8 @@ Only reference lines within the displayed range are drawn.
 включая названия категорий в виде чисел и дат.
 
 В подразделе **Засечки и подписи** каждой оси собраны настройки отметок,
-видимости подписей, отступа, ориентации и шрифта. Если на оси X или Y выбраны
+видимости подписей, отступа и ориентации. Шрифт и цвет подписей задаются
+в разделе **Надписи**. Если на оси X или Y выбраны
 даты, там же доступны готовые форматы и свой шаблон записи, например `%-d %b %Y`.
 Перезагрузка CSV сохраняет видимость заголовка оси и подписей засечек.
 
@@ -458,8 +464,10 @@ Only reference lines within the displayed range are drawn.
 Время без указанного часового пояса считается UTC.
 
 В подразделе **Опорные линии** можно включить минимум, максимум, среднее, медиану
-и ноль. Прозрачность сплошных чёрных линий, видимость и сторона подписей
-задаются отдельно для X и Y.
+и ноль. Прозрачность сплошных чёрных линий, видимость и положение подписей
+задаются отдельно для X и Y. Доступны позиции сверху, снизу и сбоку слева
+или справа. Шрифт и цвет подписей линий настраиваются отдельно для каждой оси
+в разделе **Надписи**.
 У нулевой линии подпись `0`. На временной оси доступны
 четыре статистики. На диаграммах с накоплением 100% статистики рассчитываются
 по долям сегментов. Линии рисуются в пределах видимого диапазона оси.

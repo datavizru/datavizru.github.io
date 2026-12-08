@@ -187,6 +187,8 @@
         axisTitleY: textDefault({ size: 15 }),
         axisLabelX: textDefault({ size: 12 }),
         axisLabelY: textDefault({ size: 12 }),
+        referenceLabelX: textDefault({ size: 12 }),
+        referenceLabelY: textDefault({ size: 12 }),
         legendTitle: textDefault({ size: 12 }),
         legendLabel: textDefault({ size: LEGEND_LABEL_SIZE }),
         comment:    textDefault({ size: 15, italic: true }),
@@ -262,8 +264,10 @@
     { key: "subtitle",   label: "Подзаголовок" },
     { key: "axisTitleX", label: "Заголовок оси X" },
     { key: "axisTitleY", label: "Заголовок оси Y" },
-    { key: "axisLabelX", inAxisPanel: true },
-    { key: "axisLabelY", inAxisPanel: true },
+    { key: "axisLabelX", label: "Подписи засечек оси X" },
+    { key: "axisLabelY", label: "Подписи засечек оси Y" },
+    { key: "referenceLabelX", label: "Подписи опорных линий оси X" },
+    { key: "referenceLabelY", label: "Подписи опорных линий оси Y" },
     { key: "legendTitle", label: "Заголовок легенды" },
     { key: "legendLabel", label: "Текст легенды" },
     { key: "comment",    label: "Комментарий" },
@@ -302,6 +306,11 @@
     };
   }
   const REFERENCE_LINE_OPACITY = 0.55;
+  const REFERENCE_LABEL_POSITIONS = [
+    ["rightTop", "Справа сверху"], ["rightBottom", "Справа снизу"], ["rightSide", "Справа сбоку"],
+    ["leftTop", "Слева сверху"], ["leftBottom", "Слева снизу"], ["leftSide", "Слева сбоку"]
+  ];
+  const REFERENCE_LABEL_TEXT_FALLBACK = { referenceLabelX: "axisLabelX", referenceLabelY: "axisLabelY" };
   function axisDefault(which){
     return {
       position: which === "y" ? "left" : "bottom",
@@ -309,7 +318,7 @@
       line:   { show: true,  color: "#000000", width: 1, opacity: 1 },
       ticks:  { show: true,  width: 1, length: 5, step: null },
       labels: { show: true, padding: 5, skip: 0, divisions: 5, anchor: "last", numericStep: null, numericTicks: "", timeTicks: "", angle: 0, timeFormat: "auto", customTimeFormat: "" },
-      referenceLines: { min: false, max: false, mean: false, median: false, zero: false, opacity: REFERENCE_LINE_OPACITY, showLabels: true, labelSide: "right" },
+      referenceLines: { min: false, max: false, mean: false, median: false, zero: false, opacity: REFERENCE_LINE_OPACITY, showLabels: true, labelPosition: "rightTop" },
       grid:   { show: true,  color: "#000000", width: 1, opacity: 0.1 },
       range:  { min: null, max: null, start: "", end: "" }
     };
@@ -534,7 +543,7 @@
     };
     out.text = {};
     for (const k in base.text) {
-      const lk = loaded.text?.[k] || {};
+      const lk = loaded.text?.[k] ?? loaded.text?.[REFERENCE_LABEL_TEXT_FALLBACK[k]] ?? {};
       const merged = { ...base.text[k], ...lk };
       // Жирность: weight + italic из списка начертаний семейства; bold — кнопка «Ж».
       if (lk.weight == null && lk.bold != null)
@@ -562,13 +571,16 @@
     out.axes = {};
     for (const ax of ["x","y"]) {
       const b = base.axes[ax], l = loaded.axes?.[ax] || {};
+      const { labelSide, ...lines } = l.referenceLines || {};
+      const labelPosition = REFERENCE_LABEL_POSITIONS.some(([key]) => key === lines.labelPosition) ? lines.labelPosition
+        : labelSide === "left" ? "leftTop" : labelSide === "right" ? "rightTop" : b.referenceLines.labelPosition;
       out.axes[ax] = {
         position: l.position || b.position || (ax === "y" ? "left" : "bottom"),
         title:  { ...b.title,  ...(l.title  || {}) },
         line:   { ...b.line,   ...(l.line   || {}) },
         ticks:  { ...b.ticks,  ...(l.ticks  || {}) },
         labels: { ...b.labels, ...(l.labels || {}) },
-        referenceLines: { ...b.referenceLines, ...l.referenceLines },
+        referenceLines: { ...b.referenceLines, ...lines, labelPosition },
         grid:   { ...b.grid,   ...(l.grid   || {}) },
         range:  { ...b.range,  ...(l.range  || {}) }
       };
@@ -2330,6 +2342,81 @@
     }
     return [...lines.values()].sort((a, b) => b.value - a.value).map((line, index) => ({ ...line, index }));
   }
+  function referenceAxisOffset(which, channel, percent){
+    if (!channel) return 0;
+    const axis = state.style.axes[which];
+    const suffix = which.toUpperCase();
+    let offset = axis.ticks.show ? axis.ticks.length : 0;
+    if (axisLabelsShow(which) && channel.axis.values?.length) {
+      const style = state.style.text[`axisLabel${suffix}`];
+      const locale = typeof vega === "undefined" ? null : vega.locale(chartNumberFormatLocaleDef(axisNumberFormat()), dataFormats().time);
+      const format = !locale || channel.type === "nominal" ? String
+        : channel.type === "temporal" ? locale.utcFormat(channel.axis.format)
+          : locale.format(chartFormatSpec(percent, axisNumberFormat()));
+      const angle = axis.labels.angle * Math.PI / 180;
+      const measure = _measureCtx?.measureText
+        ? label => measureSvgTextWidth(label, style)
+        : label => label.length * style.size * 0.6;
+      const width = Math.max(...channel.axis.values.map(value => measure(format(value))));
+      const cos = Math.abs(Math.cos(angle)), sin = Math.abs(Math.sin(angle));
+      offset += axis.labels.padding + (which === "x" ? sin * width + cos * style.size : cos * width + sin * style.size);
+    }
+    if (channel.title) offset += axisTitleGap(which) + state.style.text[`axisTitle${suffix}`].size;
+    return Math.ceil(offset);
+  }
+  function referenceLabelPlacement(which, values, style, chartEncoding, percent, placement, position){
+    const vertical = which === "x";
+    const right = placement.startsWith("right");
+    const top = placement.endsWith("Top");
+    const bottom = placement.endsWith("Bottom");
+    const side = !top && !bottom;
+    const size = style.size || 12;
+    const gap = 5;
+    const rowHeight = Math.max(size + 3, lineHeightPx(size, style.lineHeight));
+    const spacing = `min(${rowHeight}, max(0, (height - ${size} - ${gap * 2}) / ${Math.max(1, values.length - 1)}))`;
+    const alignLeft = (vertical || side) ? right : !right;
+    const aboveAnchor = vertical ? bottom : top;
+    const xOffset = !vertical && side && axisOrient("y") === (right ? "right" : "left")
+      ? referenceAxisOffset("y", chartEncoding.y, percent) : 0;
+    let captionY;
+    if (vertical) {
+      if (top) captionY = `${gap} + datum.index * (${spacing})`;
+      else if (bottom) captionY = `height - ${gap} - datum.index * (${spacing})`;
+      else captionY = `height / 2 + (datum.index - ${(values.length - 1) / 2}) * (${spacing})`;
+    } else if (side) {
+      // Separate nearby side labels, which are centered on their lines.
+      const rows = values.map((_, i) => {
+        const prior = values.slice(0, i + 1).map((d, j) => `scale("y", ${d.value}) + ${i - j} * (${spacing})`);
+        return `min(height - ${size / 2} - ${values.length - 1 - i} * (${spacing}), max(${size / 2} + ${i} * (${spacing}), ${prior.join(", ")}))`;
+      });
+      captionY = `[${rows.join(", ")}][datum.index]`;
+    } else {
+      const axisAtEdge = axisOrient("x") === (top ? "top" : "bottom");
+      const yOffset = axisAtEdge ? referenceAxisOffset("x", chartEncoding.x, false) : 0;
+      const rows = values.map((_, i) => {
+        const neighbors = top ? values.slice(i) : values.slice(0, i + 1);
+        const positions = neighbors.map((d, j) => {
+          const shift = top ? -j : i - j;
+          return `scale("y", ${d.value}) + (${top ? -gap : gap}) + (${shift}) * (${spacing})`;
+        });
+        const anchor = positions.length === 1 ? positions[0] : `${top ? "min" : "max"}(${positions.join(", ")})`;
+        if (!yOffset) return anchor;
+        const beyondAxis = top ? `(${anchor}) < ${size}` : `(${anchor}) > height - ${size}`;
+        return `(${anchor}) + ((${beyondAxis}) ? ${top ? -yOffset : yOffset} : 0)`;
+      });
+      captionY = `[${rows.join(", ")}][datum.index]`;
+    }
+    return {
+      mark: {
+        ...textMarkFromStyle(style),
+        align: alignLeft ? "left" : "right",
+        baseline: side ? "middle" : (aboveAnchor ? "bottom" : "top"),
+        dx: (alignLeft ? 1 : -1) * (gap + xOffset)
+      },
+      x: vertical ? position : { value: right ? "width" : 0 },
+      y: { value: { expr: captionY } }
+    };
+  }
   function referenceLineLayers(chartEncoding){
     const rules = [], labels = [];
     for (const which of ["x", "y"]) {
@@ -2344,7 +2431,6 @@
       const data = { values };
       const vertical = which === "x";
       const other = vertical ? "y" : "x";
-      const right = settings.labelSide !== "left";
       const opacity = Number.isFinite(settings.opacity) ? Math.max(0, Math.min(1, settings.opacity)) : REFERENCE_LINE_OPACITY;
       // Vega-Lite объединяет настройки общих осей. Передаём ту же ось, что у данных.
       const position = { ...channel, field: "value", stack: null };
@@ -2355,34 +2441,16 @@
       });
       if (!settings.showLabels) continue;
 
-      const style = state.style.text[`axisLabel${which.toUpperCase()}`];
+      const style = state.style.text[`referenceLabel${which.toUpperCase()}`];
       const format = axis.type === "temporal"
         ? `utcFormat(datum.value, ${JSON.stringify(channel.axis.format)})`
         : vegaFormatWithLocale("datum.value", chartFormatSpec(percent, axisNumberFormat()), AXIS_FORMAT_LOCALE);
-      const text = { field: "caption", type: "nominal" };
-      const size = style.size || 12;
-      const gap = 5;
-      const spacing = `min(${size + 3}, max(0, (height - ${size} - ${gap}) / ${Math.max(1, values.length - 1)}))`;
-      // Для X разносим подписи по строкам сверху. Для Y привязываем к линии
-      // и раздвигаем близкие подписи, оставляя их внутри области построения.
-      let captionY = `${gap} + datum.index * (${spacing})`;
-      if (!vertical) {
-        const rows = values.map((_, i) => {
-          const prior = values.slice(0, i + 1).map((d, j) => `scale("y", ${d.value}) - 3 + ${i - j} * (${spacing})`);
-          return `min(height - ${values.length - 1 - i} * (${spacing}), max(${size} + ${i} * (${spacing}), ${prior.join(", ")}))`;
-        });
-        captionY = `[${rows.join(", ")}][datum.index]`;
-      }
+      const { mark, x, y } = referenceLabelPlacement(which, values, style, chartEncoding, percent, settings.labelPosition, position);
       labels.push({
         data,
         transform: [{ calculate: `datum.name ? datum.name + ' ' + ${format} : '0'`, as: "caption" }],
-        mark: {
-          ...textMarkFromStyle(style),
-          align: vertical === right ? "left" : "right",
-          baseline: vertical ? "top" : "bottom",
-          dx: vertical === right ? gap : -gap
-        },
-        encoding: { x: vertical ? position : { value: right ? "width" : 0 }, y: { value: { expr: captionY } }, text }
+        mark,
+        encoding: { x, y, text: { field: "caption", type: "nominal" } }
       });
     }
     return { rules, labels };
@@ -4047,6 +4115,22 @@
     });
   }
 
+  function exportCSV(){
+    const rows = currentValues();
+    const csv = CsvParser.stringify(rows, {
+      delimiter: state.csv.delimiter,
+      decimal: state.csv.decimal || dataFormats().decimal
+    });
+    if (!csv) {
+      setStatus(L("Нет данных для экспорта CSV"));
+      return;
+    }
+    const source = state.dataset === "__csv__" ? state.csvFileName : "";
+    const name = source ? source.replace(/\.csv$/i, "") + "-export.csv" : "vizdata.csv";
+    downloadBlob("\uFEFF" + csv, name, "text/csv;charset=utf-8");
+    setStatus(L("CSV выгружен · {n} строк", { n: rows.length }));
+  }
+
   function updateCsvNameLabel(){
     const el = $("#csvName");
     if (!el) return;
@@ -4917,7 +5001,7 @@
   function buildTextStyles(){
     const isPt = state.chartType === "point";
     document.getElementById("textStyles").innerHTML =
-      TEXTS.filter(t => !t.inAxisPanel && (!t.pointOnly || isPt)).map(t => textStyleRow(t.key, t.label)).join("");
+      TEXTS.filter(t => !t.pointOnly || isPt).map(t => textStyleRow(t.key, t.label)).join("");
     initAllTextsFontOptions();
     bindAllTextsFont();
     bindAllTextsColor();
@@ -4975,7 +5059,6 @@
           <option value="-90">Вертикально (вниз)</option>
         </select>
       </div>
-      ${textStyleRow(`axisLabel${which.toUpperCase()}`, "Шрифт и цвет подписей")}
       ${sub("Сетка")}
       <div class="row"><label>Показывать</label>${sw(a+".grid.show")}</div>
       <div class="row"><label>Цвет</label><input type="color" data-path="${a}.grid.color" data-type="text" /><input type="number" class="op" title="Прозрачность" data-path="${a}.grid.opacity" data-type="num" min="0" max="1" step="0.05" /></div>
@@ -4996,10 +5079,9 @@
           <input id="axisReferenceOpacity-${which}" type="number" data-path="${a}.referenceLines.opacity" data-type="num" min="0" max="1" step="0.05" />
         </div>
         <div class="row"><label for="axisReferenceLabels-${which}">Показывать подписи линий</label>${sw(`${a}.referenceLines.showLabels`, `axisReferenceLabels-${which}`)}</div>
-        <div class="field"><label for="axisReferenceSide-${which}">Расположение подписей</label>
-          <select id="axisReferenceSide-${which}" data-path="${a}.referenceLines.labelSide" data-type="text">
-            <option value="left">Слева</option>
-            <option value="right">Справа</option>
+        <div class="field"><label for="axisReferencePosition-${which}">Расположение подписей</label>
+          <select id="axisReferencePosition-${which}" data-path="${a}.referenceLines.labelPosition" data-type="text">
+            ${REFERENCE_LABEL_POSITIONS.map(([key, label]) => `<option value="${key}">${label}</option>`).join("")}
           </select></div>
       </div>
     `;
@@ -5509,7 +5591,7 @@
   const FONT_GOLOS = "'Golos Text', sans-serif";
   const FONT_PLAYFAIR = "'Playfair', serif";
   const TEMPLATE_TEXT_COLOR = "#000000";
-  const TEMPLATE_TEXT_KEYS = ["title","subtitle","legendTitle","axisTitleX","axisTitleY","axisLabelX","axisLabelY","legendLabel",
+  const TEMPLATE_TEXT_KEYS = ["title","subtitle","legendTitle","axisTitleX","axisTitleY","axisLabelX","axisLabelY","referenceLabelX","referenceLabelY","legendLabel",
     "comment","footer","valueLabel","pointLabelName","pointLabelSeries","pointLabelX","pointLabelY","endName","endValue"];
   function interTextStyle(){
     const text = {};
@@ -6087,6 +6169,7 @@
       render();
     });
     $("#csvBtn").addEventListener("click", () => $("#csvFile").click());
+    $("#csvExportBtn").addEventListener("click", exportCSV);
     $("#csvFile").addEventListener("change", e => { if (e.target.files[0]) loadCSV(e.target.files[0]); e.target.value=""; });
   }
 

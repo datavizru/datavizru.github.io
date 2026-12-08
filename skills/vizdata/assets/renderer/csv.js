@@ -36,7 +36,7 @@ const CsvParser = (() => {
     if (decimalSep === ",") {
       if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s))
         return parseFloat(s.replace(/\./g, "").replace(",", "."));
-      if (/^-?\d+(,\d+)?$/.test(s))
+      if (/^[+-]?\d+(,\d+)?(?:e[+-]?\d+)?$/i.test(s))
         return parseFloat(s.replace(",", "."));
     } else if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) {
       return Number(s.replace(/,/g, ""));
@@ -44,6 +44,20 @@ const CsvParser = (() => {
     const n = Number(s);
     if (s && Number.isFinite(n)) return n;
     return val;
+  }
+
+  function stringify(rows, { delimiter = ",", decimal = "." } = {}){
+    const fields = new Set();
+    for (const row of rows) for (const key of Object.keys(row)) fields.add(key);
+    if (!fields.size) return "";
+    const columns = [...fields];
+    const escape = value => {
+      const text = typeof value === "number" && decimal !== "." ? String(value).replace(".", decimal) : String(value ?? "");
+      return text.includes(delimiter) || /["\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+    };
+    const records = [columns.map(escape).join(delimiter)];
+    for (const row of rows) records.push(columns.map(field => escape(row[field])).join(delimiter));
+    return records.join("\r\n") + "\r\n";
   }
 
   function create({ read, translate = text => text } = {}) {
@@ -141,5 +155,5 @@ const CsvParser = (() => {
 
     return { parse };
   }
-  return { create, normalizeDate, normalizeNumber };
+  return { create, normalizeDate, normalizeNumber, stringify };
 })();

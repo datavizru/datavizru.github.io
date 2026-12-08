@@ -38,6 +38,20 @@ test('CSV preserves numeric years and decimal values', () => {
   assert.deepEqual(run('currentValues()'), [{Год:2016,Значение:12.4},{Год:2017,Значение:15.8},{Год:2025,Значение:30.2}]);
 });
 
+test('CSV export preserves column order, missing values, quoting and decimal settings', () => {
+  const run = editor();
+  const rows = [
+    { City: 'A;B', Value: 12.5, Note: 'one "quote"\nand a line' },
+    { City: 'C', Value: null, Added: 0 },
+    { City: 'D', Value: 1.2e-7 }
+  ];
+  assert.equal(run(`CsvParser.stringify(${JSON.stringify(rows)}, { delimiter: ";", decimal: "," })`),
+    'City;Value;Note;Added\r\n"A;B";12,5;"one ""quote""\nand a line";\r\nC;;;0\r\nD;1,2e-7;;\r\n');
+  assert.equal(run('CsvParser.normalizeNumber("1,2e-7", ",")'), 1.2e-7);
+  assert.equal(run(`CsvParser.stringify([{ Value: 12.5 }], { delimiter: ",", decimal: "," })`),
+    'Value\r\n"12,5"\r\n');
+});
+
 for (const type of ['bar','barh','barStack','barhStack','barStackNorm','barhStackNorm','lollipop','lollipopH']) {
   test(`${type}: numeric categories and label layers use the same discrete scale`, () => {
     const run = withData();
@@ -601,7 +615,11 @@ test('reference statistics use plotted axes, combine coincidences and respect bo
     for (const axis of ["x", "y"]) Object.assign(state.style.axes[axis].referenceLines, {
       min: true, max: true, mean: true, median: true, zero: true
     });
+    delete state.style.axes.y.referenceLines.labelPosition;
     state.style.axes.y.referenceLines.labelSide = "left";
+    delete state.style.text.referenceLabelY;
+    state.style.text.axisLabelY.color = "#3e526b";
+    state.style.text.referenceLabelX.color = "#a12b44";
     state.style.axes.x.referenceLines.opacity = 0.2;
     state.style.axes.x.line.color = "#dd0000";
     state.style.axes.y.range.min = 2;
@@ -617,6 +635,10 @@ test('reference statistics use plotted axes, combine coincidences and respect bo
   ]);
   assert.equal(layers.labels[0].mark.align, 'left');
   assert.equal(layers.labels[1].encoding.x.value, 0);
+  assert.equal(run('state.style.axes.y.referenceLines.labelPosition'), 'leftTop');
+  assert.equal(layers.labels[1].mark.color, '#3e526b');
+  assert.equal(layers.labels[0].mark.color, '#a12b44');
+  assert.notEqual(run('axisConfig("x").labelColor'), layers.labels[0].mark.color);
   assert.equal(layers.rules[0].mark.stroke, '#000000');
   assert.equal(layers.rules[0].mark.strokeDash, undefined);
   assert.equal(layers.rules[0].mark.opacity, 0.2);
@@ -630,6 +652,33 @@ test('reference statistics use plotted axes, combine coincidences and respect bo
   const hidden = run('referenceLineLayers(encodingDef())');
   assert.deepEqual(hidden.rules, layers.rules);
   assert.deepEqual(hidden.labels, [layers.labels[1]]);
+});
+
+test('reference captions have six independent positions on either axis', () => {
+  const run = withData();
+  run(`(() => {
+    state.chartType = "point";
+    state.style.axes.x.referenceLines.mean = true;
+    state.style.axes.y.referenceLines.mean = true;
+    return true;
+  })()`);
+  for (const [position, xBaseline, yBaseline, xAlign, yAlign] of [
+    ['rightTop', 'top', 'bottom', 'left', 'right'],
+    ['rightBottom', 'bottom', 'top', 'left', 'right'],
+    ['rightSide', 'middle', 'middle', 'left', 'left'],
+    ['leftTop', 'top', 'bottom', 'right', 'left'],
+    ['leftBottom', 'bottom', 'top', 'right', 'left'],
+    ['leftSide', 'middle', 'middle', 'right', 'right']
+  ]) {
+    const [x, y] = run(`(() => {
+      state.style.axes.x.referenceLines.labelPosition = "${position}";
+      state.style.axes.y.referenceLines.labelPosition = "${position}";
+      return referenceLineLayers(encodingDef()).labels;
+    })()`);
+    assert.deepEqual([x.mark.baseline, y.mark.baseline, x.mark.align, y.mark.align],
+      [xBaseline, yBaseline, xAlign, yAlign], position);
+    if (position === 'leftSide') assert.ok(y.mark.dx < -5);
+  }
 });
 
 test('date references omit zero and normalized bars use segment shares', () => {

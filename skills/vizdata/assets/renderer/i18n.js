@@ -155,6 +155,9 @@ const I18N_UI = {
   "Точка (1.25)": "Period (1.25)",
   "Запятая (1,25)": "Comma (1,25)",
   "Загрузить CSV…": "Load CSV…",
+  "Скачать CSV": "Download CSV",
+  "Нет данных для экспорта CSV": "No data to export as CSV",
+  "CSV выгружен · {n} строк": "CSV exported · {n} rows",
   "Мои данные (CSV)": "My data (CSV)",
 
   /* ── Наборы данных ── */
@@ -314,7 +317,10 @@ const I18N_UI = {
   "Засечки и подписи": "Ticks and labels",
   "Показывать засечки": "Show ticks",
   "Показывать подписи": "Show tick labels",
-  "Шрифт и цвет подписей": "Label font and color",
+  "Подписи засечек оси X": "X-axis tick labels",
+  "Подписи засечек оси Y": "Y-axis tick labels",
+  "Подписи опорных линий оси X": "X-axis reference line labels",
+  "Подписи опорных линий оси Y": "Y-axis reference line labels",
   "Отступ от засечки": "Offset from tick",
   "Пропускать подписей": "Labels to skip",
   "Количество отрезков": "Number of intervals",
@@ -363,6 +369,12 @@ const I18N_UI = {
   "Медиана": "Median",
   "Ноль": "Zero",
   "Расположение подписей": "Label position",
+  "Справа сверху": "Top right",
+  "Справа снизу": "Bottom right",
+  "Справа сбоку": "Right side",
+  "Слева сверху": "Top left",
+  "Слева снизу": "Bottom left",
+  "Слева сбоку": "Left side",
 
   /* ── Цветовая шкала (тепловая карта) ── */
   "Цветовая шкала": "Color scale",
