@@ -168,26 +168,75 @@ test('stacked series order follows first appearance in the data', () => {
 });
 
 
-test('automatic formats follow the interface language for axes and values', () => {
+test('data locale starts from the interface language and changes independently', () => {
   const run = editor();
-  for (const lang of ['en', 'ru', 'en']) {
-    run(`(i18nSetLang('${lang}'), true)`);
+  assert.equal(run('state.dataLocale'), 'en-US');
+  run('(i18nSetLang("ru"), true)');
+  assert.equal(run('defaultState().dataLocale'), 'ru-RU');
+  assert.equal(run('state.dataLocale'), 'en-US');
+  for (const locale of ['en-US', 'ru-RU', 'en-US']) {
+    run(`(state.dataLocale = '${locale}')`);
     const locales = run('configDef().numberFormatLocale');
-    for (const locale of [locales.chart, locales.chartAxis]) {
-      assert.equal(locale.decimal, lang === 'ru' ? ',' : '.');
-      assert.equal(locale.thousands, lang === 'ru' ? ' ' : ',');
+    for (const number of [locales.chart, locales.chartAxis]) {
+      assert.equal(number.decimal, locale === 'ru-RU' ? ',' : '.');
+      assert.equal(number.thousands, locale === 'ru-RU' ? ' ' : ',');
     }
   }
   run('(state.style.axisNumberFormat = {separator:"space", decimal:","})');
   run('(state.style.valueLabels.numberFormat = {separator:"none", decimal:"."})');
-  for (const lang of ['ru', 'en']) {
-    run(`(i18nSetLang('${lang}'), true)`);
+  for (const locale of ['ru-RU', 'en-US']) {
+    run(`(state.dataLocale = '${locale}')`);
     const locales = run('configDef().numberFormatLocale');
     assert.equal(locales.chartAxis.decimal, ',');
     assert.equal(locales.chartAxis.thousands, ' ');
     assert.equal(locales.chart.decimal, '.');
     assert.equal(locales.chart.thousands, '');
   }
+});
+
+test('CSV locale interprets grouped numbers and dates after parsing cell boundaries', () => {
+  const run = editor();
+  const csv = JSON.stringify('Date,Value,Count,Text\n03/04/2025,"1,234",7,"ref 12,34"\n05/06/2025,"12,345",8,"keep"');
+  assert.deepEqual(run(`parseCsvText(${csv}).rows`), [
+    { Date: '2025-03-04', Value: 1234, Count: 7, Text: 'ref 12,34' },
+    { Date: '2025-05-06', Value: 12345, Count: 8, Text: 'keep' }
+  ]);
+  run('(state.dataLocale = "ru-RU")');
+  assert.deepEqual(run(`parseCsvText(${csv}).rows`), [
+    { Date: '2025-04-03', Value: 1.234, Count: 7, Text: 'ref 12,34' },
+    { Date: '2025-06-05', Value: 12.345, Count: 8, Text: 'keep' }
+  ]);
+  assert.equal(run(`parseCsvText(${csv}, { decimal: "." }).rows[0].Value`), 1234);
+  assert.equal(run(`parseCsvText("Date;Value\\n31.02.2025;1.234,56").rows[0].Date`), '31.02.2025');
+  assert.equal(run(`parseCsvText("Date;Value\\n31.01.2025 13:15;1.234,56").rows[0].Date`), '2025-01-31T13:15:00.000Z');
+});
+
+test('time formats and axis titles survive a style round trip and field updates', () => {
+  const run = editor();
+  run(`(() => {
+    state.csvValues = parseCsvText("date,value\\n2025-01-01,10\\n2025-01-06,20").rows;
+    state.dataset = "__csv__";
+    state.fields = { x: "date", y: "value", series: "" };
+    state.chartType = "line";
+    state.style.axes.x.title.show = false;
+    state.style.axes.x.labels.timeFormat = "custom";
+    state.style.axes.x.labels.customTimeFormat = "%-d %B %Y";
+    state.style = migrateStyle(cloneState(state.style));
+    syncAxisTitlesFromFields(false);
+    return true;
+  })()`);
+  assert.equal(run('encodingDef().x.title'), null);
+  assert.equal(run('encodingDef().y.title'), 'value');
+  assert.equal(run('encodingDef().x.axis.format'), '%-d %B %Y');
+  run('(state.chartType = "bar")');
+  assert.equal(run('encodingDef().x.type'), 'nominal');
+  assert.match(run('encodingDef().x.axis.labelExpr'), /%-d %B %Y/);
+  run('(state.style.axes.x.title.show = true)');
+  assert.equal(run('encodingDef().x.title'), 'date');
+  run('(state.style = migrateStyle({ hideAxisTitles: true }))');
+  assert.equal(run('encodingDef().x.title'), null);
+  assert.equal(run('axisLabelsShow("x")'), true);
+  assert.equal(run('axisLabelsShow("y")'), false);
 });
 
 for (const type of ['bar', 'barh', 'barStack', 'barhStack', 'barStackNorm', 'barhStackNorm', 'point', 'area', 'heatmap']) {
@@ -464,17 +513,155 @@ test('dates form a continuous axis with five day intervals anchored at the lates
   }
 });
 
+test('manual numeric ticks are sorted, deduplicated and limited by fixed bounds', () => {
+  const run = withData();
+  run(`(() => {
+    state.dataLocale = "ru-RU";
+    state.style.axes.y.labels.numericTicks = "50; -2,5\\n12,5; 12,5; 0";
+    return true;
+  })()`);
+  assert.deepEqual(run('axisTickLayout("y").axis.values'), [-2.5, 0, 12.5, 50]);
+  assert.deepEqual(run('axisTickLayout("y").scale.domain'), [-2.5, 50]);
+  run('(state.style.axes.y.range.min = 0, state.style.axes.y.range.max = 30)');
+  assert.deepEqual(run('encodingDef().y.axis.values'), [0, 12.5]);
+  run('(state.chartType = "barStackNorm", state.style.axes.y.range.min = null, state.style.axes.y.range.max = null)');
+  assert.deepEqual(run('encodingDef().y.axis.values'), [0, 0.125, 0.5]);
+  assert.equal(run('readAxisTicks("1; invalid", false).error'), 'invalid');
+});
+
+test('manual temporal bounds use data locale and clip marks at the chosen dates', () => {
+  const run = withData();
+  run(`(() => {
+    state.csvValues = [{date:"2026-12-01", value:1}, {date:"2026-12-31", value:3}];
+    state.fields = {x:"date", y:"value", series:""};
+    state.chartType = "line";
+    state.style = migrateStyle(mergeStyle(defaultState().style, {axes:{x:{
+      range:{ start:"12/02/2026 09:30", end:"12/18/2026 09:30" },
+      labels:{ timeTicks:"12/01/2026; 12/02/2026 09:30 .. 12/18/2026 09:30 / 7d; 12/18/2026 09:30" }
+    }}}));
+    return true;
+  })()`);
+  assert.deepEqual(run('encodingDef().x.scale.domain'), [
+    Date.parse('2026-12-02T09:30Z'), Date.parse('2026-12-18T09:30Z')
+  ]);
+  assert.deepEqual(run('encodingDef().x.axis.values').map(value => new Date(value).toISOString()), [
+    '2026-12-02T09:30:00.000Z', '2026-12-09T09:30:00.000Z',
+    '2026-12-16T09:30:00.000Z', '2026-12-18T09:30:00.000Z'
+  ]);
+  assert.equal(run('markDef().clip'), true);
+  run(`(() => {
+    state.dataLocale = "ru-RU";
+    state.style.axes.x.range.start = "02.12.2026";
+    state.style.axes.x.range.end = "05.12.2026";
+    state.style.axes.x.labels.timeTicks = "";
+    return true;
+  })()`);
+  assert.deepEqual(run('encodingDef().x.axis.values').map(value => new Date(value).toISOString().slice(0, 10)), [
+    '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05'
+  ]);
+  run('(state.style.axes.x.range.start = "06.12.2026")');
+  assert.equal(run('timeAxisBounds(state.style.axes.x.range).reversed'), true);
+  assert.equal(run('markDef().clip ?? false'), false);
+});
+
+test('calendar intervals handle short months and reject invalid or oversized input', () => {
+  const run = withData();
+  run('(state.dataLocale = "ru-RU")');
+  assert.deepEqual(run('readAxisTicks("31.01.2024 .. 31.03.2024 / 1mo", true).values')
+    .map(value => new Date(value).toISOString().slice(0, 10)), ['2024-01-31', '2024-02-29', '2024-03-31']);
+  assert.equal(run('readAxisTicks("31.02.2026", true).error'), 'invalid');
+  assert.equal(run('readAxisTicks("12/18/2026", true).error'), 'invalid');
+  assert.equal(run('readAxisTicks("2026-12-01 .. 2026-12-31 / 1s", true).error'), 'tooMany');
+  assert.equal(run('readAxisTicks("2026-12-01 .. 2026-12-31 / 0d", true).error'), 'invalid');
+});
+
 test('axis controls follow heatmap fields and scatter axis swapping', () => {
   const run = withData();
   run(`(() => {state.csvValues = [{date:'2026-01-01',value:2,region:'A'}]; state.fields={x:'date',y:'value',series:'region'}; state.chartType='point'; return true;})()`);
   assert.match(run('axisTickControls("x")'), /labels.divisions/);
+  assert.match(run('axisTickControls("x")'), /id="axisTimeFormat-x"/);
   assert.match(run('axisTickControls("y")'), /labels.numericStep/);
+  assert.doesNotMatch(run('axisTickControls("y")'), /axisTimeFormat/);
   run('(state.fields.pointSwapAxes = true)');
   assert.match(run('axisTickControls("y")'), /labels.anchor/);
+  assert.match(run('axisTickControls("y")'), /id="axisTimeFormat-y"/);
+  assert.doesNotMatch(run('axisTickControls("x")'), /axisTimeFormat/);
   run('(state.chartType = "heatmap")');
   assert.equal(run('axisField("y").type'), 'nominal');
   assert.deepEqual(run('encodingDef().y.axis.values'), ['A']);
   assert.match(run('axisTickControls("y")'), /labels.skip/);
+});
+
+test('reference statistics use plotted axes, combine coincidences and respect bounds', () => {
+  const run = withData();
+  run(`(() => {
+    state.csvValues = [{ x: 0, y: 1 }, { x: 1, y: 3 }, { x: 4, y: 8 }, { x: 10, y: 12 }, { x: 10, y: "" }];
+    state.fields = { x: "x", y: "y", series: "" };
+    state.chartType = "point";
+    for (const axis of ["x", "y"]) Object.assign(state.style.axes[axis].referenceLines, {
+      min: true, max: true, mean: true, median: true, zero: true
+    });
+    state.style.axes.y.referenceLines.labelSide = "left";
+    state.style.axes.x.referenceLines.opacity = 0.2;
+    state.style.axes.x.line.color = "#dd0000";
+    state.style.axes.y.range.min = 2;
+    state.style = migrateStyle(cloneState(state.style));
+    return true;
+  })()`);
+  const layers = run('referenceLineLayers(encodingDef())');
+  assert.deepEqual(layers.rules[0].data.values.map(({ value, name }) => [value, name]), [
+    [10, 'Maximum'], [5, 'Mean'], [4, 'Median'], [0, 'Minimum']
+  ]);
+  assert.deepEqual(layers.rules[1].data.values.map(({ value, name }) => [value, name]), [
+    [12, 'Maximum'], [6, 'Mean'], [5.5, 'Median']
+  ]);
+  assert.equal(layers.labels[0].mark.align, 'left');
+  assert.equal(layers.labels[1].encoding.x.value, 0);
+  assert.equal(layers.rules[0].mark.stroke, '#000000');
+  assert.equal(layers.rules[0].mark.strokeDash, undefined);
+  assert.equal(layers.rules[0].mark.opacity, 0.2);
+  assert.equal(layers.rules[1].mark.opacity, 0.55);
+  assert.equal(run('mergeStyle(defaultState().style, { axes: { y: { labels: { show: false } } } }).axes.y.referenceLines.zero'), false);
+  run(`(() => {
+    state.style.axes.x.referenceLines.showLabels = false;
+    state.style = migrateStyle(cloneState(state.style));
+    return true;
+  })()`);
+  const hidden = run('referenceLineLayers(encodingDef())');
+  assert.deepEqual(hidden.rules, layers.rules);
+  assert.deepEqual(hidden.labels, [layers.labels[1]]);
+});
+
+test('date references omit zero and normalized bars use segment shares', () => {
+  const run = withData();
+  run(`(() => {
+    state.csvValues = [
+      { date: "2026-12-01", value: 1, series: "A" },
+      { date: "2026-12-01", value: 3, series: "B" },
+      { date: "2026-12-07", value: 2, series: "A" }
+    ];
+    state.fields = { x: "date", y: "value", series: "series" };
+    state.chartType = "line";
+    state.dataLocale = "ru-RU";
+    Object.assign(state.style.axes.x.referenceLines, { min: true, mean: true, zero: true });
+    Object.assign(state.style.axes.y.referenceLines, { min: true, max: true, median: true });
+    return true;
+  })()`);
+  const dateLayers = run('referenceLineLayers(encodingDef())');
+  assert.deepEqual(dateLayers.rules[0].data.values.map(({ value, name }) => [value, name]), [
+    [Date.parse('2026-12-03'), 'Среднее'], [Date.parse('2026-12-01'), 'Минимум']
+  ]);
+  assert.match(dateLayers.labels[0].transform[0].calculate, /utcFormat/);
+  run('(state.chartType = "barStackNorm")');
+  const percentLayers = run('referenceLineLayers(encodingDef())');
+  assert.equal(percentLayers.rules.length, 1);
+  assert.deepEqual(percentLayers.rules[0].data.values.map(d => d.value), [1, 0.75, 0.25]);
+  assert.match(percentLayers.labels[0].transform[0].calculate, /\.0%/);
+  run('(state.style.axes.y.referenceLines.zero = true)');
+  const zeroLayers = run('referenceLineLayers(encodingDef())');
+  const zero = zeroLayers.rules[0].data.values.at(-1);
+  assert.equal(zero.value, 0);
+  assert.equal(vm.runInNewContext(zeroLayers.labels[0].transform[0].calculate, { datum: zero }), '0');
 });
 
 test('legacy category frequency migrates and new per-type settings round-trip', () => {
@@ -492,6 +679,7 @@ test('dates remain categorical in grouped bars, lollipops and heatmap label laye
     run(`(state.chartType = '${type}')`);
     const ch = type === 'barh' || type === 'lollipopH' ? 'y' : 'x';
     assert.equal(run(`encodingDef().${ch}.type`), 'nominal');
+    assert.match(run(`axisTickControls("${ch}")`), new RegExp(`id="axisTimeFormat-${ch}"`));
     for (const layer of run('valueLabelLayers()')) {
       if (layer.encoding[ch]?.field === 'date') assert.equal(layer.encoding[ch].type, 'nominal');
     }

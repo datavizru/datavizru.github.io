@@ -79,19 +79,14 @@ async function generate(specFile) {
     }
     const csvFileName=job.csv ? path.basename(job.csv) : '';
     const families=await page.evaluate(({job,tpl,size,csvText,csvFileName,texts})=>{
-      const locale = job.numberLocale;
+      const locale = job.dataLocale ?? job.numberLocale;
       if (locale != null && (typeof locale !== 'string' || !Intl.NumberFormat.supportedLocalesOf(locale).length)) {
-        throw Error('Unsupported numberLocale: ' + locale);
+        throw Error('Unsupported data locale: ' + locale);
       }
       i18nSetLang(job.lang || (locale ? new Intl.Locale(locale).language : 'ru'));
       state=defaultState();
+      state.dataLocale=projectDataLocale(locale, state.dataLocale);
       state.style=normalizeStyleFonts(mergeStyle(state.style,tpl.style));
-      if (locale) {
-        const decimal = new Intl.NumberFormat(locale, {maximumFractionDigits:2});
-        const percent = new Intl.NumberFormat(locale, {style:'percent', maximumFractionDigits:0});
-        vega.expressionFunction('vizdataNumber', (value, isPercent) => (isPercent ? percent : decimal).format(value));
-        state.numberLocale = locale;
-      }
       if (job.showValueLabels != null) {
         if (typeof job.showValueLabels !== 'boolean') throw Error('showValueLabels must be a boolean');
         state.style.valueLabels.show = job.showValueLabels;

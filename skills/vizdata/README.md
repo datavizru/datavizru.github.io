@@ -4,7 +4,7 @@
 
 ## Русский
 
-Версия комплекта: **0.1.4**. Движок и пять шаблонов синхронизированы с редактором. Холст по умолчанию — 640×640 px, сетка — 10 px; новые настройки осей, шаблон «Стандартный / Default» и порядок «источники → копирайт» работают и при автономном экспорте.
+Версия комплекта — **0.1.5**. Автономный генератор использует тот же движок, что редактор, и поддерживает локаль данных, ручные отметки, формат и диапазон временной шкалы и опорные линии. В комплекте пять шаблонов. Холст по умолчанию — 640×640 px, шаг модульной сетки — 10 px.
 
 Навык строит диаграммы по JSON-шаблонам Vizdata и сохраняет PNG и редактируемый SVG. Генерация выполняется локально. Шрифты, пять шаблонов и движок Vizdata входят в комплект.
 
@@ -96,7 +96,7 @@ Copy-Item -Recurse -Force skills/vizdata .claude/skills/
 
 ## English
 
-Bundle version: **0.1.4**. The engine and five templates match the editor. The default canvas is 640×640 px with a 10 px grid; updated axes, the Default template and sources-before-copyright order also apply to standalone export.
+Bundle version **0.1.5** uses the same engine as the editor. The standalone generator supports data locale, custom tick positions, time scale formatting and bounds, and reference lines. The bundle includes five templates. The default canvas is 640×640 px with a 10 px document grid.
 
 This skill renders charts from Vizdata JSON templates and exports PNG and editable SVG files. Rendering runs locally. The package includes the Vizdata renderer, fonts and five templates.
 
@@ -205,7 +205,7 @@ To use an existing Chrome or Chromium installation, set `CHROME_PATH` to the bro
   "template": "antiqua",
   "chartType": "barh",
   "lang": "en",
-  "numberLocale": "en",
+  "dataLocale": "en-US",
   "showValueLabels": true,
   "size": { "width": 640, "height": 640 },
   "exportScale": 4,

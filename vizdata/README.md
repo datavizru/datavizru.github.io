@@ -94,7 +94,8 @@ You need a modern browser (Chrome, Firefox, Safari, Edge) and an internet connec
 
 **Value labels**
 - Position for bars (outside/inside the tip, center, base), pixel offsets, marker with optional stroke.
-- Number format: independent decimal and thousands separators for axes and value labels in **Text → Number format**. Choose no grouping, spaces (regular, non-breaking, narrow), commas or periods. Auto follows the interface language: English uses `12,345.67`, Russian uses `12 345,67`. Prefix and suffix remain in the value-label panel.
+- **Data → Data locale** controls how CSV decimals and local dates are read and how numbers and dates appear by default. English (US) uses `12,345.67` and `12/08/2026`. Russian uses `12 345,67` and `08.12.2026`. The interface language sets the initial locale on page load. Projects save the selected locale. ISO dates work with either locale.
+- **Text → Number format** lets you override the decimal and thousands separators for axes and value labels independently. Choose no grouping, regular or non-breaking spaces, commas or periods.
 - For scatter plots: name, series, X and Y on separate lines, with per-line styling.
 
 **Color**
@@ -193,7 +194,7 @@ Asset paths for fonts and templates remain relative to `index.html`.
 
 ## License and feedback
 
-[MIT License](LICENSE). Author: **Alexey Novichkov**. Current version: **0.1.4** (beta).
+[MIT License](LICENSE). Author: **Alexey Novichkov**. Current version: **0.1.5** (beta).
 
 Third-party fonts in `Fonts/` and fonts loaded from Google Fonts are governed by their own licenses.
 
@@ -353,8 +354,11 @@ node gen-tasks-examples.mjs    # → Examples/Tasks/ (готовый набор 
 В левой панели **Текст → Числовой формат** можно независимо настроить разделители
 дробной части и разрядов для осей и подписей значений. Доступны отсутствие разделителя,
 обычный, неразрывный и узкий неразрывный пробелы, запятая и точка.
-Режим «Авто» следует языку интерфейса: ENG — `12,345.67`, RUS — `12 345,67`.
-В этом режиме дробный разделитель выбирается автоматически.
+Режим «Авто» следует настройке **Данные → Локаль данных**. Для английской локали (США)
+примеры оформления — `12,345.67` и `12/08/2026`, для русской — `12 345,67` и `08.12.2026`.
+Локаль определяет чтение десятичных чисел и дат в CSV. Даты ISO поддерживаются в обеих локалях.
+При открытии редактора начальная локаль берётся из языка интерфейса. Дальше её можно менять
+отдельно, и выбранная локаль сохраняется в JSON проекта.
 Числовые категории столбчатых и леденцовых диаграмм размещаются равномерно в порядке данных;
 настройки зазоров работают и для годов. У линейных, площадных и точечных диаграмм
 числовые координаты сохраняют непрерывную шкалу.
@@ -386,7 +390,7 @@ node gen-tasks-examples.mjs    # → Examples/Tasks/ (готовый набор 
 
 ## Лицензия и обратная связь
 
-[MIT License](LICENSE). Автор: **Алексей Новичков**. Текущая версия: **0.1.4** (beta).
+[MIT License](LICENSE). Автор: **Алексей Новичков**. Текущая версия: **0.1.5** (beta).
 
 Права на сторонние шрифты в `Fonts/` и шрифты из Google Fonts регулируются их собственными лицензиями.
 
@@ -407,6 +411,24 @@ numeric bounds take priority. An empty step restores automatic calculation.
 Normalized bar charts express the tick step in percentage points. Bars, lollipops
 and heatmaps retain category axes, including numeric and date category names.
 
+Each axis has a **Ticks and labels** group with tick marks, label visibility,
+spacing, orientation and typography. When the X or Y axis contains dates,
+the same group offers presets and a custom date and time format such as
+`%-d %b %Y`. The axis title and tick-label visibility persist when a CSV is reloaded.
+
+**Custom tick positions** uses the same positions for ticks, labels and grid
+lines. For a numeric axis, enter values such as `0; 12.5; 25`. For a time axis,
+enter dates or a range with a step, such as `12/01/2026 .. 12/31/2026 / 7d`
+for English (US), or `01.12.2026 .. 31.12.2026 / 7d` for Russian. The time
+axis also has separate scale start and end fields. Use the data locale or ISO.
+Time without an offset is interpreted in UTC.
+
+Each axis has a **Reference lines** group for minimum, maximum, mean, median
+and zero. Set the opacity of the solid black lines, label visibility and label
+side separately for X and Y. The zero line is labeled `0`. Dates support the four
+statistics. On 100% stacked charts, statistics use the displayed segment shares.
+Only reference lines within the displayed range are drawn.
+
 Подписи, засечки и линии сетки используют общие позиции. Категориальная ось по
 умолчанию показывает все значения; пропуск 1 означает показ через одно значение.
 Временная ось делится на 5 отрезков (6 отметок) с опорой на последнюю дату; можно
@@ -422,3 +444,22 @@ and heatmaps retain category axes, including numeric and date category names.
 расчёт. На нормированных диаграммах шаг указывается в процентных пунктах.
 Столбчатые, леденцовые диаграммы и теплокарты сохраняют категориальные оси,
 включая названия категорий в виде чисел и дат.
+
+В подразделе **Засечки и подписи** каждой оси собраны настройки отметок,
+видимости подписей, отступа, ориентации и шрифта. Если на оси X или Y выбраны
+даты, там же доступны готовые форматы и свой шаблон записи, например `%-d %b %Y`.
+Перезагрузка CSV сохраняет видимость заголовка оси и подписей засечек.
+
+Поле **Ручные отметки** задаёт общие позиции засечек, подписей и сетки.
+Числа и даты разделяйте новой строкой или точкой с запятой, например `0; 12,5; 25`.
+Для ряда дат с шагом используйте `01.12.2026 .. 31.12.2026 / 7d` в русской локали
+или `12/01/2026 .. 12/31/2026 / 7d` в английской (США). Даты в полях **Начало шкалы**
+и **Конец шкалы** можно записать в выбранной локали или в формате ISO.
+Время без указанного часового пояса считается UTC.
+
+В подразделе **Опорные линии** можно включить минимум, максимум, среднее, медиану
+и ноль. Прозрачность сплошных чёрных линий, видимость и сторона подписей
+задаются отдельно для X и Y.
+У нулевой линии подпись `0`. На временной оси доступны
+четыре статистики. На диаграммах с накоплением 100% статистики рассчитываются
+по долям сегментов. Линии рисуются в пределах видимого диапазона оси.

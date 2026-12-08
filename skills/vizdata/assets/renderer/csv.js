@@ -3,22 +3,50 @@
  * Classic scripts preserve support for opening index.html through file://.
  */
 const CsvParser = (() => {
-  function create({ read, translate = text => text } = {}) {
-    function normalizeCsvCell(val, decimalSep){
-      if (val == null || val === "") return val;
-      if (typeof val === "number") return val;
-      const s = String(val).trim();
-      if (decimalSep === ",") {
-        if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s))
-          return parseFloat(s.replace(/\./g, "").replace(",", "."));
-        if (/^-?\d+(,\d+)?$/.test(s))
-          return parseFloat(s.replace(",", "."));
-      }
-      const n = Number(s.replace(/\s/g, ""));
-      if (!isNaN(n) && isFinite(n)) return n;
-      return val;
+  function normalizeDate(val, american = false){
+    if (typeof val !== "string") return null;
+    const text = val.trim();
+    const iso = /^(\d{4})-(\d{2})(?:-(\d{2})([T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?)?$/.exec(text);
+    let year, month, day, time;
+    if (iso) {
+      [, year, month, day, time] = iso;
+    } else {
+      const local = /^(\d{1,2})([./])(\d{1,2})\2(\d{4})([T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)?$/.exec(text);
+      if (!local) return null;
+      const [, first, sep, second, localYear, localTime] = local;
+      if (american && sep !== "/") return null;
+      year = localYear;
+      time = localTime;
+      month = (american ? first : second).padStart(2, "0");
+      day = (american ? second : first).padStart(2, "0");
     }
+    const date = `${year}-${month}-${day || "01"}`;
+    const calendar = new Date(date);
+    if (!Number.isFinite(+calendar) || !calendar.toISOString().startsWith(date + "T")) return null;
+    if (!time) return day ? date : date.slice(0, 7);
+    const timestamp = date + time.replace(/^ /, "T") + (/(?:Z|[+-]\d{2}:?\d{2})$/.test(time) ? "" : "Z");
+    const instant = new Date(timestamp);
+    return Number.isFinite(+instant) ? instant.toISOString() : null;
+  }
 
+  function normalizeNumber(val, decimalSep){
+    if (val == null || val === "") return val;
+    if (typeof val === "number") return val;
+    const s = String(val).trim().replace(/\s/g, "");
+    if (decimalSep === ",") {
+      if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s))
+        return parseFloat(s.replace(/\./g, "").replace(",", "."));
+      if (/^-?\d+(,\d+)?$/.test(s))
+        return parseFloat(s.replace(",", "."));
+    } else if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) {
+      return Number(s.replace(/,/g, ""));
+    }
+    const n = Number(s);
+    if (s && Number.isFinite(n)) return n;
+    return val;
+  }
+
+  function create({ read, translate = text => text } = {}) {
     function stripCsvBom(text){
       return String(text || "").replace(/^\uFEFF/, "");
     }
@@ -47,10 +75,6 @@ const CsvParser = (() => {
         if (n > bestN) { bestN = n; best = d; }
       }
       return bestN > 1 ? best : ",";
-    }
-    function preprocessCsvDecimals(text, decimal){
-      if (decimal !== ",") return text;
-      return text.replace(/(\d)\s*,\s*(\d)/g, "$1.$2");
     }
     function parseDelimitedRows(text, delimiter){
       const lines = stripCsvBom(text).split(/\r?\n/).filter(l => l.trim() !== "");
@@ -81,23 +105,26 @@ const CsvParser = (() => {
     }
     function parse(text, opts){
       opts = opts || {};
-      let src = stripCsvBom(text);
-      const decimal = opts.decimal != null ? opts.decimal : ".";
+      const src = stripCsvBom(text);
+      const decimal = opts.decimal || ".";
       let delimiter = opts.delimiter != null ? opts.delimiter : ",";
       const firstLine = src.split(/\r?\n/).find(l => l.trim() !== "") || "";
       if (opts.autoDelimiter !== false && firstLine)
         delimiter = detectCsvDelimiter(firstLine);
-      src = preprocessCsvDecimals(src, decimal);
       const rawRows = readCsvRows(src, delimiter);
       if (!rawRows.length) throw new Error(translate("пустой файл"));
       const keyMap = sanitizeKeys(Object.keys(rawRows[0]));
-      const cellDec = decimal === "," ? "." : decimal;
       const rows = rawRows.map(row => {
         const out = {};
         for (const [k, v] of Object.entries(row))
-          out[keyMap[k] || k] = normalizeCsvCell(v, cellDec);
+          out[keyMap[k] || k] = normalizeNumber(v, decimal);
         return out;
       });
+      const american = new Intl.Locale(opts.locale || "en-US").maximize().region === "US";
+      for (const field of Object.values(keyMap)) {
+        const dates = rows.map(row => row[field] == null || row[field] === "" ? "" : normalizeDate(row[field], american));
+        if (dates.every(date => date !== null)) dates.forEach((date, i) => { if (date) rows[i][field] = date; });
+      }
       return { rows, delimiter };
     }
     // Безопасные имена колонок (без «.», «[», «]»), с устранением дублей.
@@ -114,5 +141,5 @@ const CsvParser = (() => {
 
     return { parse };
   }
-  return { create };
+  return { create, normalizeDate, normalizeNumber };
 })();

@@ -269,6 +269,8 @@
       background-repeat:no-repeat; background-position:right 8px center; padding-right:26px;
     }
     input:focus, textarea:focus, select:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-weak); }
+    .side.right .panel-note.axis-input-error { color:#a32520; }
+    .side.right :is(input, textarea)[aria-invalid="true"] { border-color:#a32520; }
 
     .text-char-hint {
       font-size:11px; color:var(--muted); line-height:1.5; margin:0 0 8px;
@@ -303,6 +305,20 @@
     .color-field--compact { flex:1; min-width:0; }
     .color-field--compact .color-hex { margin-top:4px; }
     .heatmap-stop-row .color-field-head { display:flex; align-items:center; }
+    .text-style > .color-field { margin-top:6px; }
+    .text-style > .color-field > .color-field-head {
+      display:grid; grid-template-columns:var(--ctrl-h) minmax(0, 3fr) minmax(0, 2fr) var(--ctrl-h) var(--ctrl-h);
+      gap:6px;
+    }
+    .text-style > .color-field > .color-field-head :is(input[type=color], input[type=number], .tgl) {
+      width:100%; min-width:0; height:var(--ctrl-h);
+    }
+    .text-style > .color-field > .color-field-head input[type=number] {
+      padding-inline:4px; text-align:center; appearance:textfield;
+    }
+    .text-style > .color-field > .color-field-head input[type=number]::-webkit-inner-spin-button {
+      appearance:none; margin:0;
+    }
 
     /* чекбокс / переключатель */
     .switch { position:relative; width:34px; height:20px; flex:none; }

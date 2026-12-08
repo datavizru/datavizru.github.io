@@ -1,4 +1,4 @@
-  const APP_VERSION = "0.1.4";
+  const APP_VERSION = "0.1.5";
   const APP_GITHUB_URL = "https://github.com/datavizru/datavizru.github.io";
   const APP_ISSUES_URL = APP_GITHUB_URL + "/issues";
   i18nSetLang(i18nStoredLang() || I18N_DEFAULT_LANG);
@@ -149,13 +149,15 @@
   const DEFAULT_GRID_CELL_SIZE = 10;
   const CHROME_SUBTITLE_SIZE = 18;
   const LEGEND_LABEL_SIZE = 15;
+  const DATA_LOCALES = { en: "en-US", ru: "ru-RU" };
   const defaultState = () => ({
     chartType: "bar",
     dataset: "monthly",
     csvValues: null,
     csvRawText: null,
     csvFileName: "",
-    csv: { delimiter: ",", decimal: "." },
+    dataLocale: DATA_LOCALES[i18nLang()],
+    csv: { delimiter: ",", decimal: "" },
     fields: { x: sampleFieldName("Месяц"), y: sampleFieldName("Продажи"), series:"", pointLabel:"", pointSwapAxes: false },
     texts: {
       title: L("Визуализируй свои данные"),
@@ -260,8 +262,8 @@
     { key: "subtitle",   label: "Подзаголовок" },
     { key: "axisTitleX", label: "Заголовок оси X" },
     { key: "axisTitleY", label: "Заголовок оси Y" },
-    { key: "axisLabelX", label: "Подписи оси X" },
-    { key: "axisLabelY", label: "Подписи оси Y" },
+    { key: "axisLabelX", inAxisPanel: true },
+    { key: "axisLabelY", inAxisPanel: true },
     { key: "legendTitle", label: "Заголовок легенды" },
     { key: "legendLabel", label: "Текст легенды" },
     { key: "comment",    label: "Комментарий" },
@@ -299,15 +301,17 @@
       borderEnabled: true, borderColor: "#000000", borderOpacity: 0.1, borderWidth: 1
     };
   }
+  const REFERENCE_LINE_OPACITY = 0.55;
   function axisDefault(which){
     return {
       position: which === "y" ? "left" : "bottom",
-      title:  { gap: 9, ...(which === "x" ? { align: "center" } : {}) },
+      title:  { show: true, gap: 9, ...(which === "x" ? { align: "center" } : {}) },
       line:   { show: true,  color: "#000000", width: 1, opacity: 1 },
       ticks:  { show: true,  width: 1, length: 5, step: null },
-      labels: { show: true, padding: 5, skip: 0, divisions: 5, anchor: "last", numericStep: null, angle: 0 },
+      labels: { show: true, padding: 5, skip: 0, divisions: 5, anchor: "last", numericStep: null, numericTicks: "", timeTicks: "", angle: 0, timeFormat: "auto", customTimeFormat: "" },
+      referenceLines: { min: false, max: false, mean: false, median: false, zero: false, opacity: REFERENCE_LINE_OPACITY, showLabels: true, labelSide: "right" },
       grid:   { show: true,  color: "#000000", width: 1, opacity: 0.1 },
-      range:  { min: null, max: null }
+      range:  { min: null, max: null, start: "", end: "" }
     };
   }
   function pointProjectionDefault(color){
@@ -564,14 +568,20 @@
         line:   { ...b.line,   ...(l.line   || {}) },
         ticks:  { ...b.ticks,  ...(l.ticks  || {}) },
         labels: { ...b.labels, ...(l.labels || {}) },
+        referenceLines: { ...b.referenceLines, ...l.referenceLines },
         grid:   { ...b.grid,   ...(l.grid   || {}) },
         range:  { ...b.range,  ...(l.range  || {}) }
       };
+      if (loaded.hideAxisTitles && l.title?.show == null) {
+        out.axes[ax].title.show = false;
+        out.axes[ax].labels.show = null;
+      }
       // Старое «каждая N-я» сохраняет смысл для категорий; числовой шаг теперь отдельный.
       if (l.labels?.skip == null && l.labels?.step > 0)
         out.axes[ax].labels.skip = Math.max(0, Math.round(l.labels.step) - 1);
       delete out.axes[ax].labels.step;
     }
+    delete out.hideAxisTitles;
     out.lollipopHeadDiameter = normalizeLollipopHeadDiameter(loaded, base.lollipopHeadDiameter ?? 10);
     if (loaded.lollipopHeadDiameter == null && out.lollipopHeadSize != null)
       out.lollipopHeadDiameter = normalizeLollipopHeadDiameter({ lollipopHeadSize: out.lollipopHeadSize }, base.lollipopHeadDiameter ?? 10);
@@ -589,7 +599,7 @@
   function migrateStyle(loaded){
     const base = defaultState().style;
     if (!loaded) return mergeStyle(base, {});
-    if (loaded.text && loaded.axes) return mergeStyle(base, loaded);
+    if ((loaded.text && loaded.axes) || loaded.hideAxisTitles) return mergeStyle(base, loaded);
 
     const out = mergeStyle(base, {
       markColor: loaded.markColor, backgroundColor: loaded.backgroundColor, scheme: loaded.scheme,
@@ -699,22 +709,17 @@
       const s = String(raw).trim();
       // ISO-даты и периоды вроде 2025-01 не считаем числовым полем (parseFloat("2025-01") === 2025).
       if (/^\d{4}-\d{2}(-\d{2})?([ T].*)?$/i.test(s)) return false;
-      return looksLikePureNumber(s);
+      return s !== "" && Number.isFinite(Number(s));
     });
   }
-  // ISO-даты распознаём отдельно от чисел и произвольных текстовых категорий.
+  // CSV-парсер переводит даты в ISO. Значения из проектов распознаём тем же способом.
   function isTemporal(field){
-    const values = currentValues().map(r => r[field]).filter(v => v != null && v !== "");
-    return values.length > 0 && values.every(v =>
-      /^\d{4}-\d{2}(-\d{2})?([ T].*)?$/.test(String(v)) && Number.isFinite(Date.parse(v)));
+    const values = axisCategories(field);
+    return values.length > 0 && values.every(v => typeof v === "string" && /^\d{4}-/.test(v)
+      && CsvParser.normalizeDate(v) !== null);
   }
   function continuousFieldType(field){
     return isTemporal(field) ? "temporal" : isQuantitative(field) ? "quantitative" : "nominal";
-  }
-  function looksLikePureNumber(s){
-    const t = String(s).trim().replace(/\s/g, "");
-    if (!t) return false;
-    return /^-?\d+([.,]\d+)?$/.test(t) || /^-?\d{1,3}([.,]\d{3})+([.,]\d+)?$/.test(t);
   }
 
   /* ════════════════════════ СПЕЦИФИКАЦИЯ VEGA-LITE ════════════════════════ */
@@ -755,19 +760,21 @@
   }
   function axisLabelsShow(which){
     const a = state.style.axes[which];
-    if (!state.style.hideAxisTitles) return a.labels.show;
+    if (a.labels.show != null) return a.labels.show;
     const cat = categoryAxisChannel();
     return cat === which;
   }
   function plotMarkClip(){
-    const ch = valueAxisChannel();
-    if (ch) return quantAxisRangeActive(ch);
-    if (state.chartType === "point") {
-      const vis = pointVisualXYFields();
-      return (isQuantitative(vis.x) && quantAxisRangeActive("x"))
-          || (isQuantitative(vis.y) && quantAxisRangeActive("y"));
-    }
-    return false;
+    return ["x", "y"].some(which => {
+      const range = state.style.axes[which].range;
+      const numeric = quantAxisRangeActive(which);
+      if (!numeric && !range.start && !range.end) return false;
+      const axis = axisField(which);
+      if (axis?.quant) return numeric;
+      if (axis?.type !== "temporal") return false;
+      const { start, end } = timeAxisBounds(range);
+      return start !== null || end !== null;
+    });
   }
   function withPlotClip(mark){
     if (!plotMarkClip() || !mark) return mark;
@@ -907,11 +914,9 @@
     const hm = state.style.heatmap || {};
     const showTitle = hm.legendTitleShow !== false;
     const { min, max } = heatmapScaleExtent(valField);
-    const specFmt = JSON.stringify(chartFormatSpec(false));
-    const locLit = JSON.stringify(CHART_FORMAT_LOCALE);
     const { prefix, suffix } = valueLabelNumberFormat();
     const p = escVegaStr(prefix), s = escVegaStr(suffix);
-    const fmt = `'${p}' + format(datum.value, ${specFmt}, ${locLit}) + '${s}'`;
+    const fmt = `'${p}' + ${vegaFormatWithLocale("datum.value", chartFormatSpec(false))} + '${s}'`;
     const labelExpr = min === max
       ? fmt
       : `(abs(datum.value - ${min}) < 1e-6 || abs(datum.value - ${max}) < 1e-6) ? (${fmt}) : ''`;
@@ -1068,9 +1073,8 @@
     return d > 0 ? d / 2 : 0;
   }
   // Леденцовая: ножка (rule от 0 до значения) + головка (point на конце). 0 = скрыть часть.
-  function lollipopChartLayers(){
+  function lollipopChartLayers(enc = encodingDef()){
     const s = state.style, t = state.chartType, mo = s.markOpacity ?? 1;
-    const enc = encodingDef();
     const stemW = lollipopStemWidth();
     const headD = lollipopHeadDiameter();
     const headVegaSize = lollipopHeadVegaSize();
@@ -1115,7 +1119,7 @@
     return layers;
   }
 
-  // Подпись оси на графике: только из поля ввода; пустое поле → подписи нет.
+  // Текст заголовка также используется в подписях точек.
   function axisTitle(key){
     const v = renderText(state.texts[key] || "").trim();
     return v || null;
@@ -1129,15 +1133,6 @@
   }
   // Поля «Заголовок оси X/Y» ← имена выбранных столбцов (onlyIfEmpty: не затирать свой текст).
   function syncAxisTitlesFromFields(onlyIfEmpty){
-    if (state.style.hideAxisTitles) {
-      state.texts.axisTitleX = "";
-      state.texts.axisTitleY = "";
-      const elX = document.getElementById("axisTitleX");
-      const elY = document.getElementById("axisTitleY");
-      if (elX) elX.value = "";
-      if (elY) elY.value = "";
-      return;
-    }
     const cols = axisTitleColumns();
     const set = (key, col) => {
       const raw = state.texts[key];
@@ -1159,12 +1154,55 @@
   }
   const CHART_FORMAT_LOCALE = "chart";
   const AXIS_FORMAT_LOCALE = "chartAxis";
+  const DATA_FORMATS = new Map();
+  function dataFormats(locale = state.dataLocale){
+    if (!DATA_FORMATS.has(locale)) {
+      const number = new Intl.NumberFormat(locale);
+      const numberParts = Object.fromEntries(number.formatToParts(12345.6).map(p => [p.type, p.value]));
+      const dateOptions = { timeZone: "UTC", calendar: "gregory" };
+      const date = new Intl.DateTimeFormat(locale, { ...dateOptions, numberingSystem: "latn", day: "2-digit", month: "2-digit", year: "numeric" });
+      const dateParts = date.formatToParts(0);
+      const dateTokens = { day: "%d", month: "%m", year: "%Y" };
+      const datePattern = dateParts.map(p => dateTokens[p.type] ?? p.value.replace(/%/g, "%%")).join("");
+      const dateInput = dateParts.map(({ type, value }) => dateTokens[type]
+        ? `(?<${type}>\\d{${type === "year" ? "4" : "1,2"}})`
+        : value.replace(/[\u061c\u200e\u200f]/g, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+      ).join("");
+      const names = (part, width, dates) => {
+        const format = new Intl.DateTimeFormat(locale, { ...dateOptions, [part]: width });
+        return dates.map(d => format.format(d));
+      };
+      const weekdays = Array.from({ length: 7 }, (_, i) => Date.UTC(2024, 0, 7 + i));
+      const months = Array.from({ length: 12 }, (_, i) => Date.UTC(2024, i, 1));
+      DATA_FORMATS.set(locale, {
+        decimal: numberParts.decimal,
+        thousands: new Intl.Locale(locale).language === "ru" ? " " : (numberParts.group ?? ""),
+        date,
+        dateInput: new RegExp(`^${dateInput}(?<time>[ T]\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?(?:Z|[+-]\\d{2}:?\\d{2})?)?$`),
+        time: {
+          date: datePattern, time: "%H:%M:%S", dateTime: "%x %X",
+          periods: ["AM", "PM"],
+          days: names("weekday", "long", weekdays),
+          shortDays: names("weekday", "short", weekdays),
+          months: names("month", "long", months),
+          shortMonths: names("month", "short", months)
+        }
+      });
+    }
+    return DATA_FORMATS.get(locale);
+  }
+  function projectDataLocale(value, fallback){
+    if (typeof value !== "string") return fallback;
+    try { return Intl.NumberFormat.supportedLocalesOf(value)[0] || fallback; }
+    catch { return fallback; }
+  }
   function normalizeNumberFormat(f = {}){
     const separators = { none: "", space: " ", nbsp: "\u00a0", narrow: "\u202f", comma: ",", dot: "." };
     const separator = f.separator ?? (f.grouping === false ? "none" : "auto");
     const auto = separator === "auto";
-    const decimal = auto ? (i18nLang() === "ru" ? "," : ".") : (f.decimal === "," ? "," : ".");
-    const thousands = auto ? (i18nLang() === "ru" ? " " : ",") : (separators[separator] ?? (decimal === "," ? " " : ","));
+    const regional = dataFormats();
+    const decimal = auto ? regional.decimal : (f.decimal === "," ? "," : ".");
+    const thousands = auto ? regional.thousands : (separators[separator] ?? (decimal === "," ? " " : ","));
     return { decimal, thousands, grouping: thousands !== "", prefix: String(f.prefix || ""), suffix: String(f.suffix || "") };
   }
   function valueLabelNumberFormat(){
@@ -1186,16 +1224,14 @@
     if (percent) return ".0%";
     return format.grouping ? ",.2~f" : ".2~f";
   }
-  function vegaFormatWithLocale(valueExpr, spec){
+  function vegaFormatWithLocale(valueExpr, spec, locale = CHART_FORMAT_LOCALE){
     const specLit = JSON.stringify(spec);
-    const locLit = JSON.stringify(CHART_FORMAT_LOCALE);
+    const locLit = JSON.stringify(locale);
     return `format((+(${valueExpr})), ${specLit}, ${locLit})`;
   }
   function quantAxisFormatProps(percent){
     const spec = chartFormatSpec(percent, axisNumberFormat());
-    const specLit = JSON.stringify(spec);
-    const locLit = JSON.stringify(AXIS_FORMAT_LOCALE);
-    return { labelExpr: `format(datum.value, ${specLit}, ${locLit})` };
+    return { labelExpr: vegaFormatWithLocale("datum.value", spec, AXIS_FORMAT_LOCALE) };
   }
   function mergeQuantAxisFormat(enc, channel, percent){
     const def = enc[channel];
@@ -1540,7 +1576,7 @@
       if (!enc[ch]) continue;
       const axis = { ...(enc[ch].axis || {}), orient: axisOrient(ch) };
       if (ch === "x") Object.assign(axis, axisTitlePlacementX());
-      enc[ch] = { ...enc[ch], axis };
+      enc[ch] = { ...enc[ch], axis, ...(!s.axes[ch].title.show ? { title: null } : {}) };
     }
     return enc;
   }
@@ -1846,6 +1882,7 @@
     });
 
     const stackedArea = t === "area" && series;
+    const timeRange = xType === "temporal" ? timeAxisBounds(state.style.axes.x.range) : null;
     const yEndEnc = stackedArea
       ? { field: "__stk1", type: "quantitative" }
       : { field: y, type: "quantitative" };
@@ -1881,6 +1918,8 @@
       const labelTransform = [...transform];
       const range = state.style.axes.y.range;
       const yRef = vegaDatumRef(yEndEnc.field);
+      if (timeRange?.start != null) labelTransform.push({ filter: `toNumber(toDate(${vegaDatumRef(x)})) >= ${timeRange.start}` });
+      if (timeRange?.end != null) labelTransform.push({ filter: `toNumber(toDate(${vegaDatumRef(x)})) <= ${timeRange.end}` });
       for (const [key, op] of [["min", ">="], ["max", "<="]]) {
         const bound = range[key];
         if (bound != null && bound !== "" && Number.isFinite(+bound)) {
@@ -2020,26 +2059,139 @@
     }
     return 10 * magnitude;
   }
+  const TIME_FORMAT_PRESETS = [
+    ["auto", "Авто", ""],
+    ["date", "Числовая дата", "%x"],
+    ["iso", "Дата ISO", "%Y-%m-%d"],
+    ["dayMonth", "День и месяц", "%-d %b"],
+    ["monthYear", "Месяц и год", "%b %Y"],
+    ["year", "Год", "%Y"],
+    ["time", "Часы и минуты", "%H:%M"],
+    ["dateTime", "Дата и время", "%x %H:%M"],
+    ["custom", "Свой формат", ""]
+  ];
+  function axisHasDates(axis){
+    return axis?.type === "temporal" || (axis?.type === "nominal" && isTemporal(axis.field));
+  }
+  const DAY_MS = 86400000;
+  const MAX_AXIS_TICKS = 2000;
+  function parseAxisDate(text){
+    const raw = String(text ?? "").trim().replace(/[\u061c\u200e\u200f]/g, "");
+    const local = dataFormats().dateInput.exec(raw)?.groups;
+    if (!local && !/^\d{4}-/.test(raw)) return NaN;
+    const iso = local
+      ? `${local.year}-${local.month.padStart(2, "0")}-${local.day.padStart(2, "0")}${local.time ?? ""}`
+      : raw;
+    return Date.parse(CsvParser.normalizeDate(iso, true));
+  }
+  function timeAxisBounds(range){
+    const start = parseAxisDate(range.start), end = parseAxisDate(range.end);
+    const reversed = Number.isFinite(start) && Number.isFinite(end) && start >= end;
+    return {
+      start: !reversed && Number.isFinite(start) ? start : null,
+      end: !reversed && Number.isFinite(end) ? end : null,
+      invalidStart: Boolean(String(range.start ?? "").trim()) && !Number.isFinite(start),
+      invalidEnd: Boolean(String(range.end ?? "").trim()) && !Number.isFinite(end),
+      reversed
+    };
+  }
+  function intervalDate(start, count, unit){
+    const milliseconds = { s: 1000, min: 60000, h: 3600000, d: DAY_MS, w: 7 * DAY_MS };
+    if (milliseconds[unit]) return start + count * milliseconds[unit];
+    // Keep the original day when stepping by calendar months, clamping shorter months.
+    const date = new Date(start);
+    const day = date.getUTCDate();
+    date.setUTCDate(1);
+    date.setUTCMonth(date.getUTCMonth() + count * (unit === "y" ? 12 : 1) + 1);
+    date.setUTCDate(0);
+    date.setUTCDate(Math.min(day, date.getUTCDate()));
+    return +date;
+  }
+  function readAxisTicks(text, temporal){
+    const entries = String(text ?? "").split(/[;\r\n]+/).map(entry => entry.trim()).filter(Boolean);
+    if (!entries.length) return { values: null };
+    if (entries.length > MAX_AXIS_TICKS) return { error: "tooMany" };
+    const values = [];
+    for (const entry of entries) {
+      const interval = temporal && /^(.+?)\s*\.\.\s*(.+?)\s*\/\s*(\d+)\s*(min|mo|[shdwy])$/i.exec(entry);
+      if (interval) {
+        const [, from, to, amount, unit] = interval;
+        const start = parseAxisDate(from), end = parseAxisDate(to), step = Number(amount);
+        if (!Number.isFinite(start) || !Number.isFinite(end) || start > end || !Number.isSafeInteger(step) || step < 1)
+          return { error: "invalid" };
+        for (let i = 0; ; i++) {
+          const value = intervalDate(start, i * step, unit.toLowerCase());
+          if (!Number.isFinite(value) || value > end) break;
+          if (values.length >= MAX_AXIS_TICKS) return { error: "tooMany" };
+          values.push(value);
+        }
+      } else {
+        const value = temporal ? parseAxisDate(entry) : CsvParser.normalizeNumber(entry, dataFormats().decimal);
+        if (!Number.isFinite(value)) return { error: "invalid" };
+        if (values.length >= MAX_AXIS_TICKS) return { error: "tooMany" };
+        values.push(value);
+      }
+    }
+    return { values: [...new Set(values)].sort((a, b) => a - b) };
+  }
+  function axisDateHasTime(value){ return /[ T]\d{2}:/.test(value); }
+  function axisTimeFormat(labels, hasTime, step){
+    const format = labels.timeFormat === "custom" ? labels.customTimeFormat
+      : TIME_FORMAT_PRESETS.find(([key]) => key === labels.timeFormat)?.[2];
+    if (typeof format === "string" && format.trim()) return format;
+    if (hasTime) return step < 1000 ? "%x %H:%M:%S.%L" : "%x %H:%M:%S";
+    return "%x";
+  }
+  function timeAxisTickLayout(which, field, labels){
+    const categories = axisCategories(field);
+    const dates = categories.map(v => Date.parse(v)).filter(Number.isFinite).sort((a,b) => a-b);
+    if (!dates.length) return { axis: { values: [] } };
+    const range = state.style.axes[which].range;
+    const { start, end } = timeAxisBounds(range);
+    const { values: manual } = readAxisTicks(labels.timeTicks, true);
+    const hasTime = categories.some(axisDateHasTime)
+      || (start !== null && axisDateHasTime(range.start)) || (end !== null && axisDateHasTime(range.end))
+      || Boolean(manual && (axisDateHasTime(labels.timeTicks) || manual.some(value => value % DAY_MS !== 0)));
+    const unit = hasTime ? 1 : DAY_MS;
+    let first = start ?? Math.min(dates[0], manual?.[0] ?? Infinity);
+    let last = end ?? Math.max(dates.at(-1), manual?.at(-1) ?? -Infinity);
+    if (last <= first && (start !== null || end !== null || manual)) {
+      if (end !== null) first = last - unit;
+      else last = first + unit;
+    }
+    const divisions = Math.min(1000, Math.max(1, Math.round(+labels.divisions) || 5));
+    let values;
+    if (manual) {
+      values = manual.filter(value => value >= first && value <= last);
+    } else if (start !== null && end !== null) {
+      // Distribute the ticks between fixed endpoints without generating fractional days.
+      const ticks = Math.min(divisions, (last - first) / unit);
+      values = Array.from({ length: ticks + 1 }, (_, i) => first + Math.round((last - first) / unit * i / ticks) * unit);
+    } else {
+      const step = Math.max(unit, Math.ceil((last - first) / divisions / unit) * unit);
+      if (start !== null || (end === null && labels.anchor === "first")) last = first + divisions * step;
+      else first = last - divisions * step;
+      values = Array.from({ length: divisions + 1 }, (_, i) => first + i * step);
+    }
+    const step = Math.min(...values.slice(1).map((value, i) => value - values[i]));
+    return { axis: { values, format: axisTimeFormat(labels, hasTime, step) },
+      scale: { type: "utc", domain: [first, last], nice: false } };
+  }
   function axisTickLayout(which){
     const af = axisField(which);
     if (!af) return { axis: {} };
     const labels = state.style.axes[which].labels;
     if (af.type === "nominal") {
       const skip = Number.isFinite(+labels.skip) ? Math.max(0, Math.floor(+labels.skip)) : 0;
-      return { axis: { values: axisCategories(af.field).filter((_, i) => i % (skip + 1) === 0) } };
+      const categories = axisCategories(af.field);
+      const axis = { values: categories.filter((_, i) => i % (skip + 1) === 0) };
+      if (axisHasDates(af)) {
+        const format = JSON.stringify(axisTimeFormat(labels, categories.some(axisDateHasTime)));
+        axis.labelExpr = `utcFormat(toDate(datum.value), ${format})`;
+      }
+      return { axis };
     }
-    if (af.type === "temporal") {
-      const dates = axisCategories(af.field).map(v => Date.parse(v)).filter(Number.isFinite).sort((a,b) => a-b);
-      if (!dates.length) return { axis: { values: [] } };
-      const divisions = Math.min(1000, Math.max(1, Math.round(+labels.divisions) || 5));
-      const hasTime = axisCategories(af.field).some(v => /[ T]\d{2}:/.test(String(v)));
-      const unit = hasTime ? 1 : 86400000;
-      const step = Math.max(unit, Math.ceil((dates.at(-1) - dates[0]) / divisions / unit) * unit);
-      const first = labels.anchor === "first" ? dates[0] : dates.at(-1) - divisions * step;
-      const values = Array.from({length: divisions + 1}, (_, i) => first + i * step);
-      return { axis: { values, format: hasTime ? (step < 1000 ? "%d.%m.%Y %H:%M:%S.%L" : "%d.%m.%Y %H:%M:%S") : "%d.%m.%Y" },
-        scale: { type: "utc", domain: [values[0], values.at(-1)], nice: false } };
-    }
+    if (af.type === "temporal") return timeAxisTickLayout(which, af.field, labels);
     // Нормированная диаграмма: шаг задаётся в процентных пунктах (0…100).
     const factor = isBarStackNorm(state.chartType) && which === valueAxisChannel() ? 100 : 1;
     let [lo, hi] = numericAxisExtent(which, af.field).map(v => v * factor);
@@ -2061,11 +2213,18 @@
     }
     const end = manual ? Math.ceil(hi / step) * step : start + 5 * step;
     const domain = [hasMin || factor === 100 ? lo : start, hasMax || factor === 100 ? hi : end];
+    const { values: requested } = readAxisTicks(labels.numericTicks, false);
+    if (requested) {
+      if (!hasMin && factor === 1) domain[0] = Math.min(domain[0], requested[0]);
+      if (!hasMax && factor === 1) domain[1] = Math.max(domain[1], requested.at(-1));
+      const values = requested.filter(value => value >= domain[0] && value <= domain[1]).map(value => value / factor);
+      return { step, axis: { values }, scale: { domain: domain.map(v => v / factor), nice: false, zero: false } };
+    }
     const first = Math.max(0, Math.ceil((domain[0] - start) / step - 1e-10));
     const last = Math.floor((domain[1] - start) / step + 1e-10);
     // Предохраняем редактор от миллионов линий при случайно слишком малом шаге.
     const count = last - first + 1;
-    const stride = Math.max(1, Math.ceil(count / 2000));
+    const stride = Math.max(1, Math.ceil(count / MAX_AXIS_TICKS));
     const values = [];
     for (let i = first; i <= last; i += stride) values.push(Number(((start + i * step) / factor).toPrecision(14)));
     return { step, axis: { values }, scale: { domain: domain.map(v => v / factor), nice: false, zero: false } };
@@ -2126,6 +2285,109 @@
 
   function axisStepObj(which){ return axisTickLayout(which).axis; }
 
+  const REFERENCE_STATISTICS = [
+    ["min", "Минимум"], ["max", "Максимум"], ["mean", "Среднее"], ["median", "Медиана"], ["zero", "Ноль"]
+  ];
+  function axisReferenceValues(axis, percent){
+    const observations = [];
+    const totals = new Map();
+    for (const row of currentValues()) {
+      const raw = row[axis.field];
+      if (raw == null || String(raw).trim() === "") continue;
+      const value = axis.type === "temporal" ? Date.parse(raw) : Number(raw);
+      if (!Number.isFinite(value)) continue;
+      const category = row[state.fields.x];
+      observations.push({ category, value });
+      if (percent) totals.set(category, (totals.get(category) ?? 0) + Math.abs(value));
+    }
+    return observations.map(({ category, value }) =>
+      percent ? Math.abs(value) / (totals.get(category) || 1) : value
+    );
+  }
+  function axisReferenceData(which, axis, domain, percent){
+    const selected = state.style.axes[which].referenceLines;
+    const active = REFERENCE_STATISTICS.filter(([key]) => selected[key] && (key !== "zero" || axis.quant));
+    if (!active.length) return [];
+    const values = axisReferenceValues(axis, percent).sort((a, b) => a - b);
+    const middle = Math.floor(values.length / 2);
+    const statistics = {
+      min: values[0],
+      max: values.at(-1),
+      mean: values.reduce((total, value) => total + value / values.length, 0),
+      median: values.length % 2 ? values[middle] : values[middle - 1] / 2 + values[middle] / 2,
+      zero: 0
+    };
+    const lines = new Map();
+    const russian = new Intl.Locale(state.dataLocale).language === "ru";
+    for (const [key, name] of active) {
+      const value = statistics[key];
+      if ((key !== "zero" && !values.length) || !Number.isFinite(value) || value < domain[0] || value > domain[1]) continue;
+      const position = value.toPrecision(14);
+      const caption = key === "zero" ? "" : (russian ? name : tEn(name));
+      const line = lines.get(position);
+      if (!line) lines.set(position, { value, name: caption });
+      else if (caption) line.name = [line.name, caption].filter(Boolean).join(" / ");
+    }
+    return [...lines.values()].sort((a, b) => b.value - a.value).map((line, index) => ({ ...line, index }));
+  }
+  function referenceLineLayers(chartEncoding){
+    const rules = [], labels = [];
+    for (const which of ["x", "y"]) {
+      const axis = axisField(which);
+      const settings = state.style.axes[which].referenceLines;
+      if ((!axis?.quant && axis?.type !== "temporal") || !REFERENCE_STATISTICS.some(([key]) => settings[key])) continue;
+      const channel = chartEncoding[which];
+      if (!channel?.scale?.domain) continue;
+      const percent = isBarStackNorm(state.chartType) && which === valueAxisChannel();
+      const values = axisReferenceData(which, axis, channel.scale.domain, percent);
+      if (!values.length) continue;
+      const data = { values };
+      const vertical = which === "x";
+      const other = vertical ? "y" : "x";
+      const right = settings.labelSide !== "left";
+      const opacity = Number.isFinite(settings.opacity) ? Math.max(0, Math.min(1, settings.opacity)) : REFERENCE_LINE_OPACITY;
+      // Vega-Lite объединяет настройки общих осей. Передаём ту же ось, что у данных.
+      const position = { ...channel, field: "value", stack: null };
+      rules.push({
+        data,
+        mark: { type: "rule", stroke: "#000000", opacity, clip: true },
+        encoding: { [which]: position, [other]: { value: 0 }, [other + "2"]: { value: vertical ? "height" : "width" } }
+      });
+      if (!settings.showLabels) continue;
+
+      const style = state.style.text[`axisLabel${which.toUpperCase()}`];
+      const format = axis.type === "temporal"
+        ? `utcFormat(datum.value, ${JSON.stringify(channel.axis.format)})`
+        : vegaFormatWithLocale("datum.value", chartFormatSpec(percent, axisNumberFormat()), AXIS_FORMAT_LOCALE);
+      const text = { field: "caption", type: "nominal" };
+      const size = style.size || 12;
+      const gap = 5;
+      const spacing = `min(${size + 3}, max(0, (height - ${size} - ${gap}) / ${Math.max(1, values.length - 1)}))`;
+      // Для X разносим подписи по строкам сверху. Для Y привязываем к линии
+      // и раздвигаем близкие подписи, оставляя их внутри области построения.
+      let captionY = `${gap} + datum.index * (${spacing})`;
+      if (!vertical) {
+        const rows = values.map((_, i) => {
+          const prior = values.slice(0, i + 1).map((d, j) => `scale("y", ${d.value}) - 3 + ${i - j} * (${spacing})`);
+          return `min(height - ${values.length - 1 - i} * (${spacing}), max(${size} + ${i} * (${spacing}), ${prior.join(", ")}))`;
+        });
+        captionY = `[${rows.join(", ")}][datum.index]`;
+      }
+      labels.push({
+        data,
+        transform: [{ calculate: `datum.name ? datum.name + ' ' + ${format} : '0'`, as: "caption" }],
+        mark: {
+          ...textMarkFromStyle(style),
+          align: vertical === right ? "left" : "right",
+          baseline: vertical ? "top" : "bottom",
+          dx: vertical === right ? gap : -gap
+        },
+        encoding: { x: vertical ? position : { value: right ? "width" : 0 }, y: { value: { expr: captionY } }, text }
+      });
+    }
+    return { rules, labels };
+  }
+
   // Фон и рамка области построения — только view (внутренний холст Vega, без осей).
   // Рамку не рисуем отдельным rect-слоём: в layer value попадает в шкалы и наезжает на оси.
   function plotBorderPadding(){
@@ -2155,7 +2417,7 @@
     return {
       font: SYSTEM_FONT,
       background: "transparent",
-      locale: { number: numLocale },
+      locale: { number: numLocale, time: dataFormats().time },
       numberFormatLocale: {
         [CHART_FORMAT_LOCALE]: numLocale,
         [AXIS_FORMAT_LOCALE]: chartNumberFormatLocaleDef(axisNumberFormat())
@@ -2587,9 +2849,11 @@
       data: { values: currentValues() }
     };
     if (stackOn) chartLayer.transform = [seriesOrderIndexTransform(series)];
+    const chartEncoding = encodingDef();
     const chartMarks = isLollipop(state.chartType)
-      ? lollipopChartLayers()
-      : [{ mark: markDef(), encoding: encodingDef() }];
+      ? lollipopChartLayers(chartEncoding)
+      : [{ mark: markDef(), encoding: chartEncoding }];
+    const references = referenceLineLayers(chartEncoding);
     const borderPad = plotBorderPadding();
     const vlPad = outerValueLabelChartPadding();
     if (borderPad || vlPad) {
@@ -2600,7 +2864,8 @@
         left: Math.max(borderPad?.left || 0, vlPad?.left || 0)
       };
     }
-    const subLayers = [...projLayers, ...chartMarks, ...labelLayers].map(clipLayerMark).concat(endMarkerLayers());
+    const subLayers = [...[...projLayers, ...chartMarks, ...labelLayers].map(clipLayerMark),
+      ...references.rules, ...references.labels, ...endMarkerLayers()];
     if (subLayers.length > 1) chartLayer.layer = subLayers;
     else {
       chartLayer.mark = subLayers[0].mark;
@@ -3739,6 +4004,7 @@
           workspaceBg: { ...base.workspaceBg, ...(loaded.workspaceBg || {}) },
           docGrid: { ...base.docGrid, ...(loaded.docGrid || {}) },
           style: migrateStyle(styleSrc),
+          dataLocale: projectDataLocale(loaded.dataLocale ?? loaded.numberLocale, base.dataLocale),
           csv:    {...base.csv,    ...(loaded.csv||{})}
         };
         plotW = plotH = 0; textShiftX = 0;
@@ -3775,7 +4041,8 @@
   function parseCsvText(text, opts = {}){
     return csvParser.parse(text, {
       ...opts,
-      decimal: opts?.decimal ?? state.csv.decimal,
+      locale: state.dataLocale,
+      decimal: opts.decimal || state.csv.decimal || dataFormats().decimal,
       delimiter: opts?.delimiter ?? state.csv.delimiter
     });
   }
@@ -3785,7 +4052,7 @@
     if (!el) return;
     if (!state.csvValues?.length) { el.textContent = ""; return; }
     const d = csvDelimLabel(state.csv.delimiter);
-    const dec = L(state.csv.decimal === "," ? "запятая" : "точка");
+    const dec = L((state.csv.decimal || dataFormats().decimal) === "," ? "запятая" : "точка");
     const n = state.csvValues.length;
     el.textContent = state.csvFileName
       ? L("{file} · {n} строк · «{d}» · {dec}", { file: state.csvFileName, n, d, dec })
@@ -3807,28 +4074,35 @@
   }
 
   function reparseCsvIfLoaded(){
-    if (!state.csvRawText) return;
+    if (!state.csvRawText) return false;
     try {
       const { rows, delimiter } = parseCsvText(state.csvRawText, { autoDelimiter: false });
       state.csv.delimiter = delimiter;
       const delimEl = document.getElementById("csvDelimiter");
       if (delimEl) delimEl.value = delimiter;
-      applyCsvRows(rows, state.csvFileName, { keepFields: true });
+      if (state.dataset === "__csv__") applyCsvRows(rows, state.csvFileName, { keepFields: true });
+      else {
+        state.csvValues = rows;
+        updateCsvNameLabel();
+      }
       setStatus(L("CSV перечитан с новыми настройками"));
+      return state.dataset === "__csv__";
     } catch(e){ setStatus(L("Ошибка CSV: ") + e.message); }
+    return false;
   }
 
   function loadCSV(file){
     const reader = new FileReader();
     reader.onload = () => {
       try {
+        const { rows, delimiter } = parseCsvText(reader.result, { autoDelimiter: true });
+        const keepFields = state.dataset === "__csv__" && [state.fields.x, state.fields.y].every(field => Object.hasOwn(rows[0], field));
         state.csvRawText = reader.result;
         state.csvFileName = file.name;
-        const { rows, delimiter } = parseCsvText(state.csvRawText, { autoDelimiter: true });
         state.csv.delimiter = delimiter;
         const delimEl = document.getElementById("csvDelimiter");
         if (delimEl) delimEl.value = delimiter;
-        applyCsvRows(rows, file.name);
+        applyCsvRows(rows, file.name, { keepFields });
         setStatus(L("CSV загружен"));
       } catch(e){ setStatus(L("Ошибка CSV: ") + e.message); }
     };
@@ -3919,7 +4193,7 @@
     ["showLegend","style.showLegend","bool"],
     ["chartType","chartType","text"],
     ["fieldX","fields.x","text"],["fieldY","fields.y","text"],
-    ["csvDelimiter","csv.delimiter","text"],["csvDecimal","csv.decimal","text"]
+    ["dataLocale","dataLocale","text"],["csvDelimiter","csv.delimiter","text"],["csvDecimal","csv.decimal","text"]
   ];
 
   /* ── Локальные шрифты (папка Fonts/) ── */
@@ -4616,10 +4890,10 @@
         <label style="flex:1;">Выравнивание</label>
         ${textAlignSelectHtml(`${b}.align`)}
       </div>` : "";
-    return `<div class="field">
+    return `<div class="field text-style">
       <label class="panel-element-title">${label}</label>
       <select data-path="${b}.font" data-type="text">${fontOptionsHTML()}</select>
-      <div class="row" style="margin:6px 0 0;gap:8px;">
+      <div class="row">
         <input type="number" data-path="${b}.size" data-type="num" min="6" max="72" step="1" />
         <input type="color" data-path="${b}.color" data-type="text" />
         <input type="number" class="op" title="Прозрачность" data-path="${b}.opacity" data-type="num" min="0" max="1" step="0.05" />
@@ -4643,7 +4917,7 @@
   function buildTextStyles(){
     const isPt = state.chartType === "point";
     document.getElementById("textStyles").innerHTML =
-      TEXTS.filter(t => !t.pointOnly || isPt).map(t => textStyleRow(t.key, t.label)).join("");
+      TEXTS.filter(t => !t.inAxisPanel && (!t.pointOnly || isPt)).map(t => textStyleRow(t.key, t.label)).join("");
     initAllTextsFontOptions();
     bindAllTextsFont();
     bindAllTextsColor();
@@ -4659,7 +4933,7 @@
   /* ── Генерация правой панели: настройки оси ── */
   function axisBlock(which){
     const a = `style.axes.${which}`;
-    const sw = path => `<span class="switch"><input type="checkbox" data-path="${path}" data-type="bool" /><span class="track"></span></span>`;
+    const sw = (path, id) => `<span class="switch"><input type="checkbox"${id ? ` id="${id}"` : ""} data-path="${path}" data-type="bool" /><span class="track"></span></span>`;
     const sub = txt => `<p class="panel-sub">${txt}</p>`;
     const posFld = which === "x"
       ? `<div class="field"><label>Расположение</label>
@@ -4675,6 +4949,7 @@
     return `
       ${posFld}
       ${sub("Заголовок оси")}
+      <div class="row"><label for="axisTitleShow-${which}">Показывать заголовок оси</label>${sw(a+".title.show", `axisTitleShow-${which}`)}</div>
       ${which === "x" ? `<div class="field"><label>Выравнивание</label>
             <select data-path="${a}.title.align" data-type="text">
               <option value="center">По центру</option>
@@ -4686,12 +4961,11 @@
       <div class="row"><label>Показывать</label>${sw(a+".line.show")}</div>
       <div class="row"><label>Цвет</label><input type="color" data-path="${a}.line.color" data-type="text" /><input type="number" class="op" title="Прозрачность" data-path="${a}.line.opacity" data-type="num" min="0" max="1" step="0.05" /></div>
       <div class="row"><label>Толщина</label><input type="number" data-path="${a}.line.width" data-type="num" min="0" max="8" step="0.5" /></div>
-      ${sub("Засечки")}
-      <div class="row"><label>Показывать</label>${sw(a+".ticks.show")}</div>
+      ${sub("Засечки и подписи")}
+      <div class="row"><label for="axisTicksShow-${which}">Показывать засечки</label>${sw(a+".ticks.show", `axisTicksShow-${which}`)}</div>
       <div class="row"><label>Толщина</label><input type="number" data-path="${a}.ticks.width" data-type="num" min="0" max="8" step="0.5" /></div>
       <div class="row"><label>Длина</label><input type="number" data-path="${a}.ticks.length" data-type="num" min="0" max="40" step="1" /></div>
-      ${sub("Подписи засечек")}
-      <div class="row"><label>Показывать</label>${sw(a+".labels.show")}</div>
+      <div class="row"><label for="axisTickLabelsShow-${which}">Показывать подписи</label>${sw(a+".labels.show", `axisTickLabelsShow-${which}`)}</div>
       <div class="row"><label>Отступ от засечки</label><input type="number" data-path="${a}.labels.padding" data-type="num" min="0" max="40" step="1" /></div>
       <div id="axisTickControls-${which}"></div>
       <div class="field"><label>Ориентация</label>
@@ -4701,32 +4975,111 @@
           <option value="-90">Вертикально (вниз)</option>
         </select>
       </div>
+      ${textStyleRow(`axisLabel${which.toUpperCase()}`, "Шрифт и цвет подписей")}
       ${sub("Сетка")}
       <div class="row"><label>Показывать</label>${sw(a+".grid.show")}</div>
       <div class="row"><label>Цвет</label><input type="color" data-path="${a}.grid.color" data-type="text" /><input type="number" class="op" title="Прозрачность" data-path="${a}.grid.opacity" data-type="num" min="0" max="1" step="0.05" /></div>
       <div class="row"><label>Толщина</label><input type="number" data-path="${a}.grid.width" data-type="num" min="0" max="8" step="0.5" /></div>
       ${sub("Диапазон значений (для числовой оси)")}
-      <p class="panel-note">Пустые минимум и максимум — шкала по данным автоматически.</p>
-      <div class="row"><label>Минимум</label><input type="number" data-path="${a}.range.min" data-type="numOrNull" step="any" placeholder="авто" /></div>
-      <div class="row"><label>Максимум</label><input type="number" data-path="${a}.range.max" data-type="numOrNull" step="any" placeholder="авто" /></div>
+      <div id="axisNumericRange-${which}">
+        <p class="panel-note">Пустые минимум и максимум — шкала по данным автоматически.</p>
+        <div class="row"><label>Минимум</label><input type="number" data-path="${a}.range.min" data-type="numOrNull" step="any" placeholder="авто" /></div>
+        <div class="row"><label>Максимум</label><input type="number" data-path="${a}.range.max" data-type="numOrNull" step="any" placeholder="авто" /></div>
+      </div>
+      ${sub("Опорные линии")}
+      <div id="axisReferences-${which}">
+        ${REFERENCE_STATISTICS.map(([key, label]) => {
+          const id = `axisReference-${which}-${key}`;
+          return `<div class="row"><label for="${id}">${label}</label>${sw(`${a}.referenceLines.${key}`, id)}</div>`;
+        }).join("")}
+        <div class="row"><label for="axisReferenceOpacity-${which}">Прозрачность</label>
+          <input id="axisReferenceOpacity-${which}" type="number" data-path="${a}.referenceLines.opacity" data-type="num" min="0" max="1" step="0.05" />
+        </div>
+        <div class="row"><label for="axisReferenceLabels-${which}">Показывать подписи линий</label>${sw(`${a}.referenceLines.showLabels`, `axisReferenceLabels-${which}`)}</div>
+        <div class="field"><label for="axisReferenceSide-${which}">Расположение подписей</label>
+          <select id="axisReferenceSide-${which}" data-path="${a}.referenceLines.labelSide" data-type="text">
+            <option value="left">Слева</option>
+            <option value="right">Справа</option>
+          </select></div>
+      </div>
     `;
   }
   function axisTickControls(which){
     const path = `style.axes.${which}.labels`;
-    const type = axisField(which)?.type;
-    if (type === "temporal") return `
+    const axis = axisField(which);
+    const type = axis?.type;
+    const temporal = type === "temporal";
+    const decimal = dataFormats().decimal;
+    const exampleDate = day => dataFormats().date.format(Date.UTC(2026, 11, day)).replace(/[\u061c\u200e\u200f]/g, "");
+    const ticks = temporal ? `${exampleDate(1)}; ${exampleDate(8)}; ${exampleDate(15)}`
+      : (isBarStackNorm(state.chartType) ? "0; 25; 50; 75; 100" : `0; 12${decimal}5; 25`);
+    const tickList = `
+      <div class="field"><label for="axisManualTicks-${which}">Ручные отметки</label>
+        <textarea id="axisManualTicks-${which}" data-path="${path}.${temporal ? "timeTicks" : "numericTicks"}" data-type="text" rows="3"
+          placeholder="${escHtml(ticks)}" aria-describedby="axisManualTicksHint-${which} axisManualTicksError-${which}"></textarea>
+        <div id="axisManualTicksHint-${which}">
+          <p class="panel-note">${escHtml(L("Разделяйте отметки новой строкой или точкой с запятой, например {example}. Пустой список использует автоматические отметки.", { example: ticks }))}</p>
+          ${temporal ? `
+            <p class="panel-note">${escHtml(L("Для ряда с заданным шагом пишите {example}.", { example: `${exampleDate(1)} .. ${exampleDate(31)} / 7d` }))}</p>
+            <p class="panel-note">Шаг можно задавать в секундах (s), минутах (min), часах (h), днях (d), неделях (w), календарных месяцах (mo) и годах (y). Конечная дата входит в ряд, если на неё попадает шаг.</p>
+          ` : (isBarStackNorm(state.chartType) ? `<p class="panel-note">Указывайте отметки в процентных пунктах.</p>` : "")}
+        </div>
+        <p class="panel-note axis-input-error" id="axisManualTicksError-${which}" role="status" hidden></p>
+      </div>`;
+    const format = axisHasDates(axis) ? `
+      <div class="field"><label for="axisTimeFormat-${which}">Формат даты и времени</label>
+        <select id="axisTimeFormat-${which}" data-path="${path}.timeFormat" data-type="text">
+          ${TIME_FORMAT_PRESETS.map(([key, label]) => `<option value="${key}">${label}</option>`).join("")}
+        </select></div>
+      <div class="field" id="customTimeFormatRow-${which}" hidden>
+        <label for="customTimeFormat-${which}">Свой формат</label>
+        <input id="customTimeFormat-${which}" type="text" data-path="${path}.customTimeFormat" data-type="text"
+          placeholder="%-d %b %Y" aria-describedby="customTimeFormatHint-${which}" />
+        <p class="panel-note" id="customTimeFormatHint-${which}">Используйте %d для дня, %m для номера месяца, %b или %B для его названия, %Y для года, %H:%M:%S для времени. Минус убирает ведущий ноль (%-d), %% выводит знак процента. Пробелы и знаки препинания выводятся как есть.</p>
+      </div>` : "";
+    if (temporal) return `
+      <div class="field"><label for="axisTimeStart-${which}">Начало шкалы</label>
+        <input id="axisTimeStart-${which}" type="text" data-path="style.axes.${which}.range.start" data-type="text"
+          placeholder="${escHtml(exampleDate(1))}" aria-describedby="axisTimeRangeHint-${which} axisTimeRangeError-${which}" /></div>
+      <div class="field"><label for="axisTimeEnd-${which}">Конец шкалы</label>
+        <input id="axisTimeEnd-${which}" type="text" data-path="style.axes.${which}.range.end" data-type="text"
+          placeholder="${escHtml(exampleDate(31))}" aria-describedby="axisTimeRangeHint-${which} axisTimeRangeError-${which}" /></div>
+      <p class="panel-note" id="axisTimeRangeHint-${which}">${escHtml(L("Введите дату как {date} или {dateTime} со временем. Подходит также формат ISO, например 2026-12-18T09:30Z. Время без часового пояса считается UTC. Пустая граница определяется по данным и отметкам.", {
+        date: exampleDate(18), dateTime: exampleDate(18) + " 09:30"
+      }))}</p>
+      <p class="panel-note axis-input-error" id="axisTimeRangeError-${which}" role="status" hidden></p>
       <div class="row"><label>Количество отрезков</label><input type="number" data-path="${path}.divisions" data-type="num" min="1" max="1000" step="1" /></div>
-      <div class="field"><label>Опорная дата</label><select data-path="${path}.anchor" data-type="text"><option value="first">Первая</option><option value="last">Последняя</option></select></div>`;
+      <div class="field"><label>Опорная дата</label><select data-path="${path}.anchor" data-type="text"><option value="first">Первая</option><option value="last">Последняя</option></select></div>
+      ${tickList}
+      ${format}`;
     if (type === "quantitative") return `
       <div class="row"><label>${isBarStackNorm(state.chartType) && which === valueAxisChannel() ? "Шаг, п. п." : "Шаг значений"}</label><input type="number" data-path="${path}.numericStep" data-type="numOrNull" min="0" step="any" /></div>
-      <p class="panel-note">Пустой шаг — автоматически на 5 отрезков.</p>`;
-    return `<div class="row"><label>Пропускать подписей</label><input type="number" data-path="${path}.skip" data-type="num" min="0" step="1" /></div>`;
+      <p class="panel-note">Пустой шаг — автоматически на 5 отрезков.</p>
+      ${tickList}`;
+    return `<div class="row"><label>Пропускать подписей</label><input type="number" data-path="${path}.skip" data-type="num" min="0" step="1" /></div>${format}`;
+  }
+  function showAxisInputError(id, message){
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (el.textContent !== message) el.textContent = message;
+    el.hidden = !message;
   }
   function syncAxisTickControls(){
     for (const which of ["x", "y"]) {
       const host = document.getElementById(`axisTickControls-${which}`);
       if (!host) continue;
-      const type = axisField(which)?.type + (isBarStackNorm(state.chartType) ? "-percent" : "");
+      const axis = axisField(which);
+      const numericRange = document.getElementById(`axisNumericRange-${which}`)?.closest(".panel-group");
+      if (numericRange) numericRange.hidden = !axis?.quant;
+      const references = document.getElementById(`axisReferences-${which}`);
+      if (references) {
+        references.hidden = !axis?.quant && axis?.type !== "temporal";
+        const group = references.closest(".panel-group");
+        if (group) group.hidden = references.hidden;
+        const zero = document.getElementById(`axisReference-${which}-zero`)?.closest(".row");
+        if (zero) zero.style.display = axis?.quant ? "" : "none";
+      }
+      const type = [axis?.type, axisHasDates(axis), isBarStackNorm(state.chartType), state.dataLocale, i18nLang()].join("|");
       if (host.dataset.axisType !== type) {
         host.innerHTML = axisTickControls(which);
         host.dataset.axisType = type;
@@ -4736,14 +5089,32 @@
         if (document.activeElement !== el) el.value = getPath(state, el.dataset.path) ?? "";
         if (el.dataset.path.endsWith(".numericStep")) el.placeholder = String(axisTickLayout(which).step);
       });
+      const custom = document.getElementById(`customTimeFormatRow-${which}`);
+      if (custom) custom.hidden = state.style.axes[which].labels.timeFormat !== "custom";
+      const ticks = document.getElementById(`axisManualTicks-${which}`);
+      if (ticks) {
+        const { error } = readAxisTicks(getPath(state, ticks.dataset.path), axis.type === "temporal");
+        ticks.setAttribute("aria-invalid", String(Boolean(error)));
+        const message = error === "tooMany" ? L("В списке больше {max} отметок.", { max: MAX_AXIS_TICKS })
+          : error ? L("Проверьте формат ручных отметок.") : "";
+        showAxisInputError(`axisManualTicksError-${which}`, message);
+      }
+      if (axis?.type === "temporal") {
+        const { invalidStart, invalidEnd, reversed } = timeAxisBounds(state.style.axes[which].range);
+        document.getElementById(`axisTimeStart-${which}`).setAttribute("aria-invalid", String(invalidStart || reversed));
+        document.getElementById(`axisTimeEnd-${which}`).setAttribute("aria-invalid", String(invalidEnd || reversed));
+        const message = reversed ? L("Начало шкалы должно быть раньше конца.")
+          : (invalidStart || invalidEnd ? L("Проверьте формат даты в границах шкалы.") : "");
+        showAxisInputError(`axisTimeRangeError-${which}`, message);
+      }
     }
   }
   function buildAxes(){
     document.getElementById("axisX").innerHTML = axisBlock("x");
     document.getElementById("axisY").innerHTML = axisBlock("y");
-    syncAxisTickControls();
     refreshPanelSubGroups(document.getElementById("axisX"));
     refreshPanelSubGroups(document.getElementById("axisY"));
+    syncAxisTickControls();
     bindGeneric();
     enhanceColorInputs(document.getElementById("axisX"));
     enhanceColorInputs(document.getElementById("axisY"));
@@ -4985,7 +5356,10 @@
     syncAxisTickControls();
     document.querySelectorAll("[data-path]").forEach(el => {
       const val = getPath(state, el.dataset.path);
-      if (el.type === "checkbox" || el.dataset.type === "bool") el.checked = !!val;
+      if (el.type === "checkbox" || el.dataset.type === "bool") {
+        const axis = el.dataset.path.match(/^style\.axes\.([xy])\.labels\.show$/);
+        el.checked = axis ? axisLabelsShow(axis[1]) : !!val;
+      }
       else if (el.type === "color") syncColorHexField(el);
       else el.value = (val == null ? "" : val);
     });
@@ -5032,6 +5406,7 @@
         else if (type === "numOrNull") { v = el.value.trim() === "" ? null : parseFloat(el.value); if (v != null && isNaN(v)) return; }
         else v = el.value;
         setPath(state, path, v);
+        if (/^style\.axes\.[xy]\.labels\.timeFormat$/.test(path)) syncAxisTickControls();
         if (path === "style.markStroke.show") syncMarkStrokeUI();
         if (path.startsWith("style.axisNumberFormat.") || path.startsWith("style.valueLabels.numberFormat.")) syncNumberFormatControls();
         const fm = path.match(/^style\.text\.([^.]+)\.font$/);
@@ -5109,10 +5484,6 @@
     }
     if (tpl.docGrid) {
       state.docGrid = { ...state.docGrid, ...tpl.docGrid };
-    }
-    if (state.style.hideAxisTitles) {
-      state.texts.axisTitleX = "";
-      state.texts.axisTitleY = "";
     }
     plotW = plotH = 0; textShiftX = 0;
     applyStateToControls();
@@ -5513,6 +5884,15 @@
   }
 
   function applyStateToControls(){
+    const dataLocale = $("#dataLocale");
+    if (dataLocale) {
+      dataLocale.querySelector("option[data-project-locale]")?.remove();
+      if (![...dataLocale.options].some(option => option.value === state.dataLocale)) {
+        const option = new Option(state.dataLocale, state.dataLocale);
+        option.dataset.projectLocale = "";
+        dataLocale.add(option);
+      }
+    }
     for (const [id, path, type] of BINDINGS){
       const el = document.getElementById(id); if (!el) continue;
       const val = getPath(state, path);
@@ -5522,8 +5902,7 @@
     }
     syncColorUI();
     $("#dataset").value = state.dataset;
-    if (state.csvValues?.length && state.csvFileName)
-      $("#csvName").textContent = `${state.csvFileName} · ${state.csvValues.length} строк`;
+    updateCsvNameLabel();
     applyWorkspaceBg();
     applyDocGrid();
     syncValueLabelsPointHint();
@@ -5612,7 +5991,10 @@
         if (type==="num" && isNaN(v)) return;
         const prevChartType = id === "chartType" ? state.chartType : null;
         setPath(state, path, v);
-        if (id === "csvDelimiter" || id === "csvDecimal") reparseCsvIfLoaded();
+        if (id === "dataLocale") {
+          if (!reparseCsvIfLoaded()) render();
+        }
+        else if (id === "csvDelimiter" || id === "csvDecimal") reparseCsvIfLoaded();
         else if (/^workspaceBg/.test(id)) applyWorkspaceBg();
         else if (/^docGrid/.test(id)) applyDocGrid();
         else if (id === "width" || id === "height") {
