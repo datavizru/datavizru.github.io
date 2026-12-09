@@ -4,7 +4,7 @@
 
 ## Русский
 
-Версия комплекта — **0.1.5**. Автономный генератор использует тот же движок, что редактор, и поддерживает локаль данных, ручные отметки, формат и диапазон временной шкалы и опорные линии. В комплекте пять шаблонов. Холст по умолчанию — 640×640 px, шаг модульной сетки — 10 px.
+Версия комплекта — **0.1.6**. Автономный генератор использует тот же движок, что редактор. Для числовых осей, подписей значений и концевых подписей можно выбрать готовый формат или задать свой, с префиксом и суффиксом. В комплекте пять шаблонов. Холст по умолчанию — 640×640 px, шаг модульной сетки — 10 px.
 
 Навык строит диаграммы по JSON-шаблонам Vizdata и сохраняет PNG и редактируемый SVG. Генерация выполняется локально. Шрифты, пять шаблонов и движок Vizdata входят в комплект.
 
@@ -96,7 +96,7 @@ Copy-Item -Recurse -Force skills/vizdata .claude/skills/
 
 ## English
 
-Bundle version **0.1.5** uses the same engine as the editor. The standalone generator supports data locale, custom tick positions, time scale formatting and bounds, and reference lines. The bundle includes five templates. The default canvas is 640×640 px with a 10 px document grid.
+Bundle version **0.1.6** uses the same engine as the editor. Numeric axes, value labels, and line end labels support preset and custom number formats, with optional prefixes and suffixes. The bundle includes five templates. The default canvas is 640×640 px with a 10 px document grid.
 
 This skill renders charts from Vizdata JSON templates and exports PNG and editable SVG files. Rendering runs locally. The package includes the Vizdata renderer, fonts and five templates.
 

@@ -12,6 +12,12 @@ const I18N_DEFAULT_LANG = "en";
 /* Надписи интерфейса: разметка, генерируемые панели, статусы, подсказки.
    {name} в статусах — подстановка через t(key, vars). */
 const I18N_UI = {
+  /* Release 0.1.6 */
+  "9 декабря 2026": "9 December 2026",
+  "vizdata 0.1.6 — Star Wars и форматы чисел": "vizdata 0.1.6 — Star Wars and number formats",
+  "Редактор теперь открывается с диаграммой рейтингов IMDb для девяти основных фильмов «Звёздных войн». Подписи диаграммы соответствуют языку интерфейса. Таблица доступна в примерах, а новое превью видно на главной странице.": "The editor now opens with a chart of IMDb ratings for the nine main Star Wars films. The chart labels follow the interface language. Its data is available in the sample datasets, and the home page shows the new preview.",
+  "Числовые оси, подписи значений и подписи на концах линий можно форматировать независимо. Выберите готовый вариант, например целое число, два десятичных знака или проценты, либо введите свой формат D3. Для каждого можно добавить префикс и суффикс.": "Format numeric axes, value labels, and line end labels independently. Choose a preset such as integers, two decimal places, or percentages, or enter your own D3 format. You can add a prefix and suffix to each.",
+  "Палитра по умолчанию для рядов — Observable 10. Числовые форматы сохраняются в проектах, а обновлённый навык vizdata применяет их при автономном экспорте PNG и SVG.": "Observable 10 is the default series palette. Number formats are saved in projects, and the updated vizdata skill uses them when exporting PNG and SVG locally.",
   /* Release 0.1.5 */
   "8 декабря 2026": "8 December 2026",
   "vizdata 0.1.5 — ручные отметки и опорные линии": "vizdata 0.1.5 — custom ticks and reference lines",
@@ -40,6 +46,7 @@ const I18N_UI = {
   "Загрузите таблицу в формате CSV, настройте диаграмму и сохраните её в PNG или SVG.": "Upload a CSV file, customize your chart, and export it as PNG or SVG.",
   "Начать работать": "Get started",
   "Редактор со столбчатой диаграммой и панелями настроек": "Chart editor showing a column chart and its settings panels",
+  "Редактор с диаграммой рейтингов IMDb для фильмов «Звёздных войн»": "Chart editor showing IMDb ratings for Star Wars films",
   "30 ноября 2026": "30 November 2026",
   "Навык vizdata строит диаграммы в разных ИИ-ассистентах": "The vizdata skill brings chart creation to multiple AI assistants",
   "Передайте таблицу или техническое задание в Codex, Claude Code или Gemini CLI. Выберите один из пяти шаблонов и укажите размер. Ассистент запустит генератор vizdata и сохранит диаграмму в PNG или редактируемом SVG.": "Give Codex, Claude Code or Gemini CLI a spreadsheet or a chart brief. Choose one of five templates and set the dimensions. The assistant runs the vizdata generator and saves the chart as a PNG or an editable SVG.",
@@ -78,7 +85,7 @@ const I18N_UI = {
   "Дробная часть на осях": "Axis decimal separator",
   "Дробная часть в подписях значений": "Value label decimal separator",
   "Без разделителя (12345)": "None (12345)",
-  "Авто (по языку интерфейса)": "Auto (interface language)",
+  "Авто (по локали данных)": "Auto (data locale)",
   "Пробел (12 345)": "Space (12 345)",
   "Неразрывный пробел": "Non-breaking space",
   "Узкий неразрывный пробел": "Narrow non-breaking space",
@@ -347,6 +354,18 @@ const I18N_UI = {
   "Часы и минуты": "Hours and minutes",
   "Дата и время": "Date and time",
   "Свой формат": "Custom format",
+  "Автоматически": "Automatic",
+  "Целое число": "Integer",
+  "Один знак после запятой": "One decimal place",
+  "Два знака после запятой": "Two decimal places",
+  "Проценты": "Percent",
+  "Проценты с одним десятичным знаком": "Percent with one decimal place",
+  "Сокращённая запись (SI)": "SI abbreviation",
+  "Научная запись": "Scientific notation",
+  "Введите формат D3. Например, .2f показывает два десятичных знака, ,.2f ещё и группирует разряды, а .1% превращает долю 0,125 в 12,5%.": "Enter a D3 format. For example, .2f shows two decimal places, ,.2f also groups digits, and .1% turns 0.125 into 12.5%.",
+  "Единицу измерения или знак валюты можно добавить в поля префикса и суффикса.": "Use the prefix and suffix fields to add units or a currency symbol.",
+  "Синтаксис числовых форматов D3": "D3 number format syntax",
+  "Проверьте числовой формат. Пока используется автоматический.": "Check the number format. The automatic format is used in the meantime.",
   "Используйте %d для дня, %m для номера месяца, %b или %B для его названия, %Y для года, %H:%M:%S для времени. Минус убирает ведущий ноль (%-d), %% выводит знак процента. Пробелы и знаки препинания выводятся как есть.": "Use %d for the day, %m for the month number, %b or %B for the month name, %Y for the year, and %H:%M:%S for the time. A minus sign removes the leading zero (%-d). Use %% for a literal percent sign. Spaces and punctuation appear as typed.",
   "Первая": "First",
   "Последняя": "Last",

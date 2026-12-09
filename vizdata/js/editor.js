@@ -1,4 +1,4 @@
-  const APP_VERSION = "0.1.5";
+  const APP_VERSION = "0.1.6";
   const APP_GITHUB_URL = "https://github.com/datavizru/datavizru.github.io";
   const APP_ISSUES_URL = APP_GITHUB_URL + "/issues";
   i18nSetLang(i18nStoredLang() || I18N_DEFAULT_LANG);
@@ -140,6 +140,21 @@
     return out;
   }
   const SAMPLES_BY_LANG = { ru: SAMPLES_RU, en: buildEnSamples(SAMPLES_RU) };
+  const STARTER_DATASET = "starWars";
+  const STARTER_PROJECT = globalThis.VizdataStarWarsProject;
+  const STARTER_TEXTS_RU = {
+    title: "Рейтинги фильмов «Звёздных войн»",
+    subtitle: "Средние оценки пользователей IMDb для эпизодов I–IX",
+    comment: "Фильмы выходили в другом порядке.",
+    footerSources: "Источник: IMDb",
+    axisTitleX: "Номер эпизода",
+    axisTitleY: "Рейтинг IMDb"
+  };
+  if (STARTER_PROJECT) {
+    const values = STARTER_PROJECT.state.csvValues;
+    SAMPLES_BY_LANG.ru[STARTER_DATASET] = { name: "«Звёздные войны»: рейтинги IMDb", values };
+    SAMPLES_BY_LANG.en[STARTER_DATASET] = { name: "Star Wars: IMDb ratings", values };
+  }
   let SAMPLES = SAMPLES_BY_LANG[i18nLang()];
   // Поля предустановленного набора для языка (для defaultState и переключения языка).
   function sampleFieldName(ru){ return i18nDataTerm(ru, i18nLang()); }
@@ -149,7 +164,9 @@
   const DEFAULT_GRID_CELL_SIZE = 10;
   const CHROME_SUBTITLE_SIZE = 18;
   const LEGEND_LABEL_SIZE = 15;
+  const DEFAULT_COLOR_SCHEME = "observable10";
   const DATA_LOCALES = { en: "en-US", ru: "ru-RU" };
+  const numberDisplayDefault = () => ({ preset: "auto", custom: "", prefix: "", suffix: "" });
   const defaultState = () => ({
     chartType: "bar",
     dataset: "monthly",
@@ -173,7 +190,7 @@
     docGrid: { show: false, color: "#c8c8c3", opacity: 0.45, cellSize: DEFAULT_GRID_CELL_SIZE },
     style: {
       axisNumberFormat: { decimal: ",", separator: "auto" },
-      markColor: "#ef4e23", backgroundColor: "#ffffff", scheme: "viridis",
+      markColor: "#ef4e23", backgroundColor: "#ffffff", scheme: DEFAULT_COLOR_SCHEME,
       markStroke: { show: false, width: 1, color: "#000000" },
       strokeWidth: 2, pointSize: 70, lollipopStemWidth: 2, lollipopHeadDiameter: 10,
       areaOpacity: 0.45, innerRadius: 0,
@@ -223,7 +240,7 @@
         marker: false, markerSize: 6,
         markerStroke: false, markerStrokeColor: "#ffffff", markerStrokeWidth: 1, markerStrokeOpacity: 1,
         point: { showName: true, showSeries: true, showX: true, showY: true, valuesOnly: false },
-        numberFormat: { decimal: ",", separator: "auto", grouping: true, prefix: "", suffix: "" }
+        numberFormat: { decimal: ",", separator: "auto", grouping: true, ...numberDisplayDefault() }
       },
       pointProjections: {
         x: pointProjectionDefault("#ef4e23"),
@@ -235,7 +252,7 @@
       endMarkers: {
         showName: true, showValue: true,
         name:  { dx: 6, dy: -7 },
-        value: { dx: 6, dy: 7 },
+        value: { dx: 6, dy: 7, numberFormat: numberDisplayDefault() },
         left:  endSideDefault(),
         right: endSideDefault()
       },
@@ -317,7 +334,7 @@
       title:  { show: true, gap: 9, ...(which === "x" ? { align: "center" } : {}) },
       line:   { show: true,  color: "#000000", width: 1, opacity: 1 },
       ticks:  { show: true,  width: 1, length: 5, step: null },
-      labels: { show: true, padding: 5, skip: 0, divisions: 5, anchor: "last", numericStep: null, numericTicks: "", timeTicks: "", angle: 0, timeFormat: "auto", customTimeFormat: "" },
+      labels: { show: true, padding: 5, skip: 0, divisions: 5, anchor: "last", numericStep: null, numericTicks: "", timeTicks: "", angle: 0, timeFormat: "auto", customTimeFormat: "", numberFormat: numberDisplayDefault() },
       referenceLines: { min: false, max: false, mean: false, median: false, zero: false, opacity: REFERENCE_LINE_OPACITY, showLabels: true, labelPosition: "rightTop" },
       grid:   { show: true,  color: "#000000", width: 1, opacity: 0.1 },
       range:  { min: null, max: null, start: "", end: "" }
@@ -537,7 +554,13 @@
       showName:  lem.showName  ?? base.endMarkers.showName,
       showValue: lem.showValue ?? base.endMarkers.showValue,
       name:  { ...base.endMarkers.name,  ...(lem.name  || {}) },
-      value: { ...base.endMarkers.value, ...(lem.value || {}) },
+      value: {
+        ...base.endMarkers.value, ...(lem.value || {}),
+        numberFormat: {
+          ...base.endMarkers.value.numberFormat,
+          ...(lem.value?.numberFormat || { prefix: vl.numberFormat.prefix, suffix: vl.numberFormat.suffix })
+        }
+      },
       left:  mergeEndSide(base.endMarkers.left, lem.left),
       right: mergeEndSide(base.endMarkers.right, lem.right)
     };
@@ -579,7 +602,10 @@
         title:  { ...b.title,  ...(l.title  || {}) },
         line:   { ...b.line,   ...(l.line   || {}) },
         ticks:  { ...b.ticks,  ...(l.ticks  || {}) },
-        labels: { ...b.labels, ...(l.labels || {}) },
+        labels: {
+          ...b.labels, ...(l.labels || {}),
+          numberFormat: { ...b.labels.numberFormat, ...(l.labels?.numberFormat || {}) }
+        },
         referenceLines: { ...b.referenceLines, ...lines, labelPosition },
         grid:   { ...b.grid,   ...(l.grid   || {}) },
         range:  { ...b.range,  ...(l.range  || {}) }
@@ -614,7 +640,7 @@
     if ((loaded.text && loaded.axes) || loaded.hideAxisTitles) return mergeStyle(base, loaded);
 
     const out = mergeStyle(base, {
-      markColor: loaded.markColor, backgroundColor: loaded.backgroundColor, scheme: loaded.scheme,
+      markColor: loaded.markColor, backgroundColor: loaded.backgroundColor, scheme: loaded.scheme || base.scheme,
       markStroke: loaded.markStroke,
       strokeWidth: loaded.strokeWidth, pointSize: loaded.pointSize,
       lollipopStemWidth: loaded.lollipopStemWidth,
@@ -926,9 +952,7 @@
     const hm = state.style.heatmap || {};
     const showTitle = hm.legendTitleShow !== false;
     const { min, max } = heatmapScaleExtent(valField);
-    const { prefix, suffix } = valueLabelNumberFormat();
-    const p = escVegaStr(prefix), s = escVegaStr(suffix);
-    const fmt = `'${p}' + ${vegaFormatWithLocale("datum.value", chartFormatSpec(false))} + '${s}'`;
+    const fmt = vegaFormatNumberExpr("datum.value");
     const labelExpr = min === max
       ? fmt
       : `(abs(datum.value - ${min}) < 1e-6 || abs(datum.value - ${max}) < 1e-6) ? (${fmt}) : ''`;
@@ -1164,9 +1188,19 @@
   function escVegaStr(s){
     return String(s).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
   }
-  const CHART_FORMAT_LOCALE = "chart";
-  const AXIS_FORMAT_LOCALE = "chartAxis";
   const DATA_FORMATS = new Map();
+  const NUMBER_FORMAT_PRESETS = [
+    ["auto", "Автоматически"],
+    ["integer", "Целое число", ",.0f"],
+    ["fixed1", "Один знак после запятой", ",.1f"],
+    ["fixed2", "Два знака после запятой", ",.2f"],
+    ["percent", "Проценты", ".0%"],
+    ["percent1", "Проценты с одним десятичным знаком", ".1%"],
+    ["compact", "Сокращённая запись (SI)", ".3~s"],
+    ["scientific", "Научная запись", ".2e"],
+    ["custom", "Свой формат"]
+  ];
+  const NUMBER_LOCALES = new Map();
   function dataFormats(locale = state.dataLocale){
     if (!DATA_FORMATS.has(locale)) {
       const number = new Intl.NumberFormat(locale);
@@ -1215,13 +1249,16 @@
     const regional = dataFormats();
     const decimal = auto ? regional.decimal : (f.decimal === "," ? "," : ".");
     const thousands = auto ? regional.thousands : (separators[separator] ?? (decimal === "," ? " " : ","));
-    return { decimal, thousands, grouping: thousands !== "", prefix: String(f.prefix || ""), suffix: String(f.suffix || "") };
+    return { ...f, decimal, thousands, grouping: thousands !== "", prefix: String(f.prefix ?? ""), suffix: String(f.suffix ?? "") };
   }
   function valueLabelNumberFormat(){
     return normalizeNumberFormat(state.style.valueLabels?.numberFormat);
   }
-  function axisNumberFormat(){
-    return normalizeNumberFormat(state.style.axisNumberFormat);
+  function axisNumberFormat(which){
+    return normalizeNumberFormat({ ...state.style.axisNumberFormat, ...state.style.axes[which]?.labels.numberFormat });
+  }
+  function endLabelNumberFormat(){
+    return normalizeNumberFormat({ ...state.style.valueLabels.numberFormat, ...state.style.endMarkers.value.numberFormat });
   }
   function chartNumberFormatLocaleDef(format = valueLabelNumberFormat()){
     return {
@@ -1232,36 +1269,49 @@
       numerals: ["0","1","2","3","4","5","6","7","8","9"]
     };
   }
-  function chartFormatSpec(percent, format = valueLabelNumberFormat()){
+  function validCustomNumberFormat(spec){
+    if (typeof spec !== "string") return false;
+    const match = /^(?:(?:.)?[<>=^])?[+ (\-]?[$#]?0?(\d+)?[,]?(?:\.\d+)?~?[bcdefgnoprsxX%]?$/.exec(spec);
+    return Boolean(match && spec.length <= 32 && Number(match[1] || 0) <= 100);
+  }
+  function chartFormatSpec(percent, format){
+    if (format.preset === "custom" && format.custom && validCustomNumberFormat(format.custom)) return format.custom;
+    const preset = NUMBER_FORMAT_PRESETS.find(([key]) => key === format.preset)?.[2];
+    if (preset) return preset;
     if (percent) return ".0%";
     return format.grouping ? ",.2~f" : ".2~f";
   }
-  function vegaFormatWithLocale(valueExpr, spec, locale = CHART_FORMAT_LOCALE){
-    const specLit = JSON.stringify(spec);
-    const locLit = JSON.stringify(locale);
-    return `format((+(${valueExpr})), ${specLit}, ${locLit})`;
+  function formatChartNumber(value, spec, decimal, thousands, prefix, suffix){
+    const key = JSON.stringify([decimal, thousands]);
+    let locale = NUMBER_LOCALES.get(key);
+    if (!locale) {
+      locale = vega.formatLocale(chartNumberFormatLocaleDef({ decimal, thousands, grouping: Boolean(thousands) }));
+      NUMBER_LOCALES.set(key, locale);
+    }
+    return prefix + locale.format(spec)(+value) + suffix;
   }
-  function quantAxisFormatProps(percent){
-    const spec = chartFormatSpec(percent, axisNumberFormat());
-    return { labelExpr: vegaFormatWithLocale("datum.value", spec, AXIS_FORMAT_LOCALE) };
+  if (typeof vega !== "undefined") vega.expressionFunction("vizdataNumber", formatChartNumber);
+
+  function numberFormatArgs(format, percent){
+    return [chartFormatSpec(percent, format), format.decimal, format.thousands, format.prefix, format.suffix];
+  }
+  function vegaFormatNumberExpr(valueExpr, format = valueLabelNumberFormat(), percent = false){
+    const args = numberFormatArgs(format, percent).map(value => JSON.stringify(value)).join(", ");
+    return `vizdataNumber(${valueExpr}, ${args})`;
+  }
+  function quantAxisFormatProps(which, percent){
+    return { labelExpr: vegaFormatNumberExpr("datum.value", axisNumberFormat(which), percent) };
   }
   function mergeQuantAxisFormat(enc, channel, percent){
     const def = enc[channel];
     if (!def || (def.type !== "quantitative" && !(usesCategoryGap(state.chartType) && isQuantitative(def.field)))) return;
     enc[channel] = {
       ...def,
-      axis: { ...(def.axis || {}), ...quantAxisFormatProps(percent) }
+      axis: { ...(def.axis || {}), ...quantAxisFormatProps(def.type === "quantitative" ? channel : undefined, percent) }
     };
   }
-  function vegaFormatNumberExpr(valueExpr, opts){
-    const { prefix, suffix } = opts || valueLabelNumberFormat();
-    const p = escVegaStr(prefix), s = escVegaStr(suffix);
-    return `'${p}' + ${vegaFormatWithLocale(valueExpr, chartFormatSpec(false))} + '${s}'`;
-  }
   function vegaFormatPercentExpr(fracExpr){
-    const { prefix, suffix } = valueLabelNumberFormat();
-    const p = escVegaStr(prefix), s = escVegaStr(suffix);
-    return `'${p}' + ${vegaFormatWithLocale(fracExpr, chartFormatSpec(true))} + '${s}'`;
+    return vegaFormatNumberExpr(fracExpr, valueLabelNumberFormat(), true);
   }
   function vegaFormatFieldForLabel(fieldName){
     if (isQuantitative(fieldName)) return vegaFormatNumberExpr(vegaDatumRef(fieldName));
@@ -1480,7 +1530,7 @@
     const i = Math.max(0, vals.indexOf(value));
     if (s.colorMode === "custom")
       return withAlpha(s.seriesColors[value] || s.markColor, op);
-    const pal = schemeColors(s.scheme || "category10", vals.length || 10);
+    const pal = schemeColors(s.scheme || DEFAULT_COLOR_SCHEME, vals.length || 10);
     return withAlpha(pal[i % pal.length], op);
   }
 
@@ -1943,12 +1993,11 @@
         const mk = textMark(state.style.text.endName, isLeft, r + (em.name.dx || 0), em.name.dy || 0);
         layers.push({ transform: labelTransform, mark: mk, encoding: { ...enc, text: { field: series, type: "nominal" } } });
       }
-      // Подпись значения — тот же numberFormat, что у подписей значений (разряды, запятая, префикс/суффикс).
       if (em.showValue) {
         const mk = textMark(state.style.text.endValue, isLeft, r + (em.value.dx || 0), em.value.dy || 0);
         const valExpr = stackedArea ? vegaDatumRef("__stk1") : vegaDatumRef(y);
         layers.push({
-          transform: [...labelTransform, valueLabelFmtTransform(vegaFormatNumberExpr(valExpr))],
+          transform: [...labelTransform, valueLabelFmtTransform(vegaFormatNumberExpr(valExpr, endLabelNumberFormat()))],
           mark: mk,
           encoding: { ...enc, text: valueLabelTextEnc() }
         });
@@ -2349,10 +2398,9 @@
     let offset = axis.ticks.show ? axis.ticks.length : 0;
     if (axisLabelsShow(which) && channel.axis.values?.length) {
       const style = state.style.text[`axisLabel${suffix}`];
-      const locale = typeof vega === "undefined" ? null : vega.locale(chartNumberFormatLocaleDef(axisNumberFormat()), dataFormats().time);
-      const format = !locale || channel.type === "nominal" ? String
-        : channel.type === "temporal" ? locale.utcFormat(channel.axis.format)
-          : locale.format(chartFormatSpec(percent, axisNumberFormat()));
+      const format = typeof vega === "undefined" || channel.type === "nominal" ? String
+        : channel.type === "temporal" ? vega.timeFormatLocale(dataFormats().time).utcFormat(channel.axis.format)
+          : value => formatChartNumber(value, ...numberFormatArgs(axisNumberFormat(which), percent));
       const angle = axis.labels.angle * Math.PI / 180;
       const measure = _measureCtx?.measureText
         ? label => measureSvgTextWidth(label, style)
@@ -2442,13 +2490,15 @@
       if (!settings.showLabels) continue;
 
       const style = state.style.text[`referenceLabel${which.toUpperCase()}`];
+      const number = axisNumberFormat(which);
       const format = axis.type === "temporal"
         ? `utcFormat(datum.value, ${JSON.stringify(channel.axis.format)})`
-        : vegaFormatWithLocale("datum.value", chartFormatSpec(percent, axisNumberFormat()), AXIS_FORMAT_LOCALE);
+        : vegaFormatNumberExpr("datum.value", number, percent);
+      const zero = number.preset === "auto" && !number.prefix && !number.suffix ? "'0'" : format;
       const { mark, x, y } = referenceLabelPlacement(which, values, style, chartEncoding, percent, settings.labelPosition, position);
       labels.push({
         data,
-        transform: [{ calculate: `datum.name ? datum.name + ' ' + ${format} : '0'`, as: "caption" }],
+        transform: [{ calculate: `datum.name ? datum.name + ' ' + ${format} : ${zero}`, as: "caption" }],
         mark,
         encoding: { x, y, text: { field: "caption", type: "nominal" } }
       });
@@ -2486,10 +2536,6 @@
       font: SYSTEM_FONT,
       background: "transparent",
       locale: { number: numLocale, time: dataFormats().time },
-      numberFormatLocale: {
-        [CHART_FORMAT_LOCALE]: numLocale,
-        [AXIS_FORMAT_LOCALE]: chartNumberFormatLocaleDef(axisNumberFormat())
-      },
       view: { stroke:null },
       axisX: { ...axisConfig("x"), ...axisTitlePlacementX() },
       axisY: axisConfig("y"),
@@ -4196,13 +4242,12 @@
   /* ── Палитры Vega (d3-scale-chromatic) ── */
   const COLOR_SCHEMES = [
     { group: "Категориальные", items: [
-      ["tableau10", "Tableau 10"], ["tableau20", "Tableau 20"],
+      [DEFAULT_COLOR_SCHEME, "Observable 10"], ["tableau10", "Tableau 10"], ["tableau20", "Tableau 20"],
       ["category10", "Category 10"], ["category20", "Category 20"],
       ["category20b", "Category 20b"], ["category20c", "Category 20c"],
       ["accent", "Accent"], ["dark2", "Dark 2"], ["paired", "Paired"],
       ["pastel1", "Pastel 1"], ["pastel2", "Pastel 2"],
-      ["set1", "Set 1"], ["set2", "Set 2"], ["set3", "Set 3"],
-      ["observable10", "Observable 10"]
+      ["set1", "Set 1"], ["set2", "Set 2"], ["set3", "Set 3"]
     ]},
     { group: "Последовательные", items: [
       ["viridis", "Viridis"], ["inferno", "Inferno"], ["magma", "Magma"],
@@ -5137,7 +5182,8 @@
     if (type === "quantitative") return `
       <div class="row"><label>${isBarStackNorm(state.chartType) && which === valueAxisChannel() ? "Шаг, п. п." : "Шаг значений"}</label><input type="number" data-path="${path}.numericStep" data-type="numOrNull" min="0" step="any" /></div>
       <p class="panel-note">Пустой шаг — автоматически на 5 отрезков.</p>
-      ${tickList}`;
+      ${tickList}
+      ${numberFormatControls(`axisNumberFormat-${which}`, `${path}.numberFormat`)}`;
     return `<div class="row"><label>Пропускать подписей</label><input type="number" data-path="${path}.skip" data-type="num" min="0" step="1" /></div>${format}`;
   }
   function showAxisInputError(id, message){
@@ -5166,6 +5212,7 @@
         host.innerHTML = axisTickControls(which);
         host.dataset.axisType = type;
         bindGeneric();
+        syncNumberFormatControls();
       }
       host.querySelectorAll("[data-path]").forEach(el => {
         if (document.activeElement !== el) el.value = getPath(state, el.dataset.path) ?? "";
@@ -5236,6 +5283,7 @@
       + `<div class="row"><label>Подпись значения</label>${emSwitch("style.endMarkers.showValue")}</div>`
       + endMarkerLabelCfg("name", "Подпись ряда")
       + endMarkerLabelCfg("value", "Подпись значения")
+      + numberFormatControls("endNumberFormat", "style.endMarkers.value.numberFormat")
       + `<p class="panel-note" style="margin-top:10px;">Шрифт, размер, цвет и начертание — в разделе «Надписи» (Концевая подпись — ряд / значение).</p>`;
     refreshPanelSubGroups(document.getElementById("endMarkers"));
     refreshPanelSubGroups(document.getElementById("endLabels"));
@@ -5422,6 +5470,33 @@
   }
 
   /* ── Универсальное связывание контролов по data-path / data-toggle ── */
+  function numberFormatControls(id, path){
+    return `
+      <div data-number-format-path="${path}">
+        <div class="field"><label for="${id}">Числовой формат</label>
+          <select id="${id}" data-path="${path}.preset" data-type="text">
+            ${NUMBER_FORMAT_PRESETS.map(([key, label]) => `<option value="${key}">${label}</option>`).join("")}
+          </select>
+        </div>
+        <div class="field" data-number-format-custom hidden>
+          <label for="${id}-custom">Свой формат</label>
+          <input id="${id}-custom" type="text" data-path="${path}.custom" data-type="text"
+            placeholder=",.2f" spellcheck="false" aria-describedby="${id}-hint ${id}-error" />
+          <div class="panel-note" id="${id}-hint">
+            <p>Введите формат D3. Например, .2f показывает два десятичных знака, ,.2f ещё и группирует разряды, а .1% превращает долю 0,125 в 12,5%.</p>
+            <p>Единицу измерения или знак валюты можно добавить в поля префикса и суффикса.</p>
+            <a href="https://d3js.org/d3-format#locale_format" target="_blank" rel="noopener noreferrer">Синтаксис числовых форматов D3</a>
+          </div>
+          <p class="panel-note axis-input-error" id="${id}-error" role="status" hidden></p>
+        </div>
+        <div class="field"><label for="${id}-prefix">Префикс</label>
+          <input id="${id}-prefix" type="text" data-path="${path}.prefix" data-type="text" />
+        </div>
+        <div class="field"><label for="${id}-suffix">Суффикс</label>
+          <input id="${id}-suffix" type="text" data-path="${path}.suffix" data-type="text" />
+        </div>
+      </div>`;
+  }
   function syncNumberFormatControls(){
     for (const [id, format] of [
       ["axisDecimal", state.style.axisNumberFormat],
@@ -5433,6 +5508,15 @@
       el.disabled = auto;
       el.value = auto ? normalizeNumberFormat(format).decimal : format.decimal;
     }
+    document.querySelectorAll("[data-number-format-path]").forEach(host => {
+      const { preset, custom } = getPath(state, host.dataset.numberFormatPath);
+      const row = host.querySelector("[data-number-format-custom]");
+      row.hidden = preset !== "custom";
+      const input = row.querySelector("input");
+      const invalid = !row.hidden && Boolean(custom) && !validCustomNumberFormat(custom);
+      input.setAttribute("aria-invalid", String(invalid));
+      showAxisInputError(input.id.replace(/-custom$/, "-error"), invalid ? L("Проверьте числовой формат. Пока используется автоматический.") : "");
+    });
   }
   function applyGeneric(){
     syncAxisTickControls();
@@ -5487,10 +5571,20 @@
         else if (type === "num") { v = parseFloat(el.value); if (isNaN(v)) return; }
         else if (type === "numOrNull") { v = el.value.trim() === "" ? null : parseFloat(el.value); if (v != null && isNaN(v)) return; }
         else v = el.value;
+        const formatHost = el.closest("[data-number-format-path]");
+        const formatPath = formatHost?.dataset.numberFormatPath;
+        if (formatPath && path.endsWith(".preset") && v === "custom") {
+          const format = getPath(state, formatPath);
+          const previous = NUMBER_FORMAT_PRESETS.find(([key]) => key === format.preset)?.[2];
+          if (!format.custom && previous) {
+            format.custom = previous;
+            formatHost.querySelector("[data-number-format-custom] input").value = previous;
+          }
+        }
         setPath(state, path, v);
         if (/^style\.axes\.[xy]\.labels\.timeFormat$/.test(path)) syncAxisTickControls();
         if (path === "style.markStroke.show") syncMarkStrokeUI();
-        if (path.startsWith("style.axisNumberFormat.") || path.startsWith("style.valueLabels.numberFormat.")) syncNumberFormatControls();
+        if (formatPath || path.startsWith("style.axisNumberFormat.") || path.startsWith("style.valueLabels.numberFormat.")) syncNumberFormatControls();
         const fm = path.match(/^style\.text\.([^.]+)\.font$/);
         if (fm) {
           syncFaceDropdown(fm[1]);
@@ -6146,7 +6240,7 @@
   function bindDataControls(){
     $("#dataset").addEventListener("change", e => {
       state.dataset = e.target.value;
-      state.fields = autoMapFields(columns());
+      state.fields = state.dataset === STARTER_DATASET ? { ...STARTER_PROJECT.state.fields } : autoMapFields(columns());
       refreshFieldSelects();
       syncAxisTitlesFromFields(false);
       if (state.chartType === "heatmap") {
@@ -6359,14 +6453,19 @@
   function setLanguage(lang){
     const next = lang === "ru" ? "ru" : "en";
     if (next === i18nLang()) return;
+    const previousLang = i18nLang();
     const prev = defaultState();
     i18nSetLang(next);
     i18nStoreLang(next);
     SAMPLES = SAMPLES_BY_LANG[next];
     const now = defaultState();
     // Оставшиеся по умолчанию тексты диаграммы переводим вместе с интерфейсом.
-    for (const key of ["title", "subtitle", "footerCopyright", "footerSources"]) {
-      if ((state.texts[key] || "") === (prev.texts[key] || "")) state.texts[key] = now.texts[key];
+    if (state.dataset === STARTER_DATASET && STARTER_PROJECT) {
+      translateUneditedChartTexts(state.texts, starterProjectTexts(previousLang), starterProjectTexts(next));
+      if (state.dataLocale === prev.dataLocale) state.dataLocale = now.dataLocale;
+    } else {
+      const keys = ["title", "subtitle", "footerCopyright", "footerSources"];
+      translateUneditedChartTexts(state.texts, prev.texts, now.texts, keys);
     }
     if (state.dataset !== "__csv__") remapSampleTermsInState(next);
     i18nApplyDocumentMeta();
@@ -6409,11 +6508,39 @@
   }
 
   /* ════════════════════════ ИНИЦИАЛИЗАЦИЯ ════════════════════════ */
+  function translateUneditedChartTexts(texts, from, to, keys = Object.keys(from)){
+    for (const key of keys) {
+      if ((texts[key] || "") === (from[key] || "")) texts[key] = to[key];
+    }
+  }
+  function starterProjectTexts(lang){
+    return { ...STARTER_PROJECT.state.texts, ...(lang === "ru" ? STARTER_TEXTS_RU : {}) };
+  }
+  function starterProjectState(){
+    const base = defaultState();
+    if (!STARTER_PROJECT) return base;
+    const project = STARTER_PROJECT.state;
+    return {
+      ...base,
+      chartType: project.chartType,
+      dataset: STARTER_DATASET,
+      fields: { ...project.fields },
+      texts: starterProjectTexts(i18nLang()),
+      size: { ...project.size },
+      workspaceBg: { ...project.workspaceBg },
+      docGrid: { ...project.docGrid },
+      csv: { ...project.csv },
+      style: migrateStyle(project.style)
+    };
+  }
   async function init(){
+    state = starterProjectState();
     buildSchemeSelect();
     buildHeatmapSchemeSelect();
     bindHeatmapUI();
     buildTextCharUI();
+    document.getElementById("valueNumberFormatControls").innerHTML =
+      numberFormatControls("valueNumberFormat", "style.valueLabels.numberFormat");
     buildAxes();
     buildEndMarkers();
     refreshDatasetSelect();

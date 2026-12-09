@@ -62,7 +62,7 @@ You need a modern browser (Chrome, Firefox, Safari, Edge) and an internet connec
 - CSV import with a choice of field delimiter (`,`, `;`, tab, `|`) and decimal separator (`.` / `,`).
 - **Download CSV** in the CSV file section exports all rows and columns of the current data set, including data restored from a project. It uses the selected separators and UTF-8.
 - Column mapping to X, Y and series; a separate point-label field and axis swap for scatter plots.
-- Nine built-in sample datasets, including a multi-series time series (10 series × 200 days) and a heatmap matrix. Sample content follows the interface language.
+- Ten built-in sample datasets, including IMDb ratings for the nine main Star Wars films, a multi-series time series (10 series × 200 days) and a heatmap matrix. The editor opens with a localized Star Wars chart. The [English project JSON](Tasks/projects/star-wars.json) can also be loaded separately.
 
 **Chart types**
 
@@ -95,12 +95,13 @@ You need a modern browser (Chrome, Firefox, Safari, Edge) and an internet connec
 
 **Value labels**
 - Position for bars (outside/inside the tip, center, base), pixel offsets, marker with optional stroke.
-- **Data → Data locale** controls how CSV decimals and local dates are read and how numbers and dates appear by default. English (US) uses `12,345.67` and `12/08/2026`. Russian uses `12 345,67` and `08.12.2026`. The interface language sets the initial locale on page load. Projects save the selected locale. ISO dates work with either locale.
-- **Text → Number format** lets you override the decimal and thousands separators for axes and value labels independently. Choose no grouping, regular or non-breaking spaces, commas or periods.
+- **Data → Data locale** controls how CSV decimals and local dates are read and how numbers and dates appear by default. English (US) uses `12,345.67` and `12/08/2026`. Russian uses `12 345,67` and `08.12.2026`. Projects save the selected locale. ISO dates work with either locale.
+- **Number format** is available under **Ticks and labels** on each numeric axis, under **Value labels**, and under **Line end labels**. Each has presets, a custom [D3 number format](https://d3js.org/d3-format) and optional prefix and suffix fields. For example, `,.2f` adds grouping and two decimal places, and `.1%` formats a fraction as a percentage.
+- **Text → Number format** controls the decimal and grouping separators for axes and value labels independently. End labels share the value-label separators. Choose no grouping, regular or non-breaking spaces, commas or periods.
 - For scatter plots: name, series, X and Y on separate lines, with per-line styling.
 
 **Color**
-- Vega color schemes or per-series manual colors; element fill and background with opacity.
+- Vega color schemes or per-series manual colors; element fill and background with opacity. Observable 10 is the default series palette.
 - Heatmap: a scheme-based gradient or a custom multi-stop gradient bound to the data min/max, with a gradient legend whose length and title are configurable.
 - Legend marker is drawn as a vector shape (square or circle) sized in font points, so preview, PNG and SVG match exactly.
 
@@ -255,7 +256,7 @@ npx --yes serve -p 8080
 - Импорт CSV с выбором разделителя полей (`,`, `;`, табуляция, `|`) и десятичного разделителя (`.` / `,`).
 - Кнопка **Скачать CSV** в подразделе **Файл CSV** выгружает все строки и столбцы текущего набора, в том числе данные из открытого проекта. Файл сохраняется в UTF-8 с выбранными разделителями.
 - Сопоставление столбцов с осями X, Y и рядом; отдельное поле подписи точки и обмен осей для точечной диаграммы.
-- Девять встроенных наборов данных, включая многорядный временной ряд (10 рядов × 200 дней) и матрицу для теплокарты. Содержимое наборов следует за языком интерфейса.
+- Десять встроенных наборов данных, включая рейтинги IMDb для девяти основных фильмов «Звёздных войн», временной ряд (10 рядов × 200 дней) и матрицу для теплокарты. Стартовая диаграмма «Звёздных войн» открывается на языке интерфейса. [Англоязычный JSON проекта](Tasks/projects/star-wars.json) можно загрузить отдельно.
 
 **Типы диаграмм**
 
@@ -288,11 +289,11 @@ npx --yes serve -p 8080
 
 **Подписи значений**
 - Положение для столбиков (у вершины снаружи/внутри, по центру, у основания), сдвиги в пикселях, маркер с необязательной обводкой.
-- Числовой формат: дробный разделитель, разделитель разрядов, префикс и суффикс.
+- Числовой формат настраивается отдельно в разделах **Засечки и подписи** каждой числовой оси, **Подписи значений** и **Концевые подписи линий**. В каждом есть готовые варианты, ручной [формат D3](https://d3js.org/d3-format), поля для префикса и суффикса. Например, `,.2f` группирует разряды и показывает два десятичных знака, а `.1%` показывает долю в процентах.
 - Для точечной: имя, ряд, X и Y отдельными строками, каждая со своим оформлением.
 
 **Цвет**
-- Цветовые схемы Vega или свои цвета для каждого ряда; заливка элементов и фон с прозрачностью.
+- Цветовые схемы Vega или свои цвета для каждого ряда; заливка элементов и фон с прозрачностью. Палитра рядов по умолчанию — Observable 10.
 - Тепловая карта: градиент по цветовой схеме или свой многоточечный градиент, привязанный к min/max данных, с легендой-градиентом (настраиваются длина и заголовок).
 - Маркер легенды рисуется вектором (квадрат или круг) и задаётся в кеглях шрифта, поэтому превью, PNG и SVG совпадают.
 
@@ -355,12 +356,11 @@ node gen-tasks-examples.mjs    # → Examples/Tasks/ (готовый набор 
 
 В левой панели **Текст → Числовой формат** можно независимо настроить разделители
 дробной части и разрядов для осей и подписей значений. Доступны отсутствие разделителя,
-обычный, неразрывный и узкий неразрывный пробелы, запятая и точка.
+обычный, неразрывный и узкий неразрывный пробелы, запятая и точка. Концевые подписи используют разделители подписей значений.
 Режим «Авто» следует настройке **Данные → Локаль данных**. Для английской локали (США)
 примеры оформления — `12,345.67` и `12/08/2026`, для русской — `12 345,67` и `08.12.2026`.
 Локаль определяет чтение десятичных чисел и дат в CSV. Даты ISO поддерживаются в обеих локалях.
-При открытии редактора начальная локаль берётся из языка интерфейса. Дальше её можно менять
-отдельно, и выбранная локаль сохраняется в JSON проекта.
+Начальная локаль стартовой диаграммы соответствует языку интерфейса. Её можно менять отдельно, и выбранная локаль сохраняется в JSON проекта.
 Числовые категории столбчатых и леденцовых диаграмм размещаются равномерно в порядке данных;
 настройки зазоров работают и для годов. У линейных, площадных и точечных диаграмм
 числовые координаты сохраняют непрерывную шкалу.
@@ -372,8 +372,8 @@ node gen-tasks-examples.mjs    # → Examples/Tasks/ (готовый набор 
 `js/csv.js` предоставляет `CsvParser.create({ read, translate })`: редактор передаёт
 функцию чтения Vega и переводчик, затем текущие настройки CSV в `parse(text, options)`.
 При ошибке чтения Vega парсер использует встроенный обработчик.
-Обычные скрипты подключаются по порядку: `csv.js` перед `editor.js`.
-Этот порядок сохраняет открытие через `file://` без сборки.
+Обычные скрипты `csv.js` и `Examples/star-wars-project.js` подключаются перед `editor.js`.
+После редактирования `Tasks/projects/star-wars.json` выполните `node gen-starter-project.mjs`, чтобы обновить встроенный проект для открытия через `file://`.
 Пути к шрифтам и шаблонам по-прежнему отсчитываются от `index.html`.
 
 ## Публикация своей копии на GitHub Pages

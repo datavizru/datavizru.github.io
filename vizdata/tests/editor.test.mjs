@@ -2,17 +2,26 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import vega from '../../skills/vizdata/assets/renderer/vega.min.js';
 
-function editor() {
+const vegaLiteRuntime = { vega, console, structuredClone };
+vm.runInNewContext(
+  readFileSync(new URL('../../skills/vizdata/assets/renderer/vega-lite.min.js', import.meta.url), 'utf8'),
+  vegaLiteRuntime
+);
+const { vegaLite } = vegaLiteRuntime;
+
+function editor({ browserRenderer = false } = {}) {
   const context = vm.createContext({
     console,
+    ...(browserRenderer ? { vega } : {}),
     document: {
       getElementById: () => null,
       createElement: () => ({ getContext: () => ({}) }),
       addEventListener() {}
     }
   });
-  for (const file of ['i18n.js', 'js/csv.js', 'js/editor.js']) {
+  for (const file of ['i18n.js', 'js/csv.js', 'Examples/star-wars-project.js', 'js/editor.js']) {
     vm.runInContext(readFileSync(new URL('../' + file, import.meta.url), 'utf8'), context, { filename: file });
   }
   const run = expression => JSON.parse(vm.runInContext(`JSON.stringify(${expression})`, context));
@@ -21,8 +30,8 @@ function editor() {
 }
 
 const sample = 'Год,Значение\n2016,12.4\n2017,15.8\n2025,30.2';
-function withData() {
-  const run = editor();
+function withData(options) {
+  const run = editor(options);
   run(`(() => {
     state.csvValues = parseCsvText(${JSON.stringify(sample)}).rows;
     state.dataset = '__csv__';
@@ -88,32 +97,95 @@ test('axis and value formats are independent and support all separators', () => 
   const run = withData();
   for (const [separator, char] of Object.entries({none:'',space:' ',nbsp:'\u00a0',narrow:'\u202f',comma:',',dot:'.'})) {
     run(`(state.style.axisNumberFormat.separator = '${separator}')`);
-    const locales = run('configDef().numberFormatLocale');
-    assert.equal(locales.chartAxis.thousands, char);
-    assert.equal(locales.chart.thousands, ',');
-    assert.deepEqual(locales.chartAxis.grouping, char ? [3] : []);
+    const axis = run('chartNumberFormatLocaleDef(axisNumberFormat("x"))');
+    assert.equal(axis.thousands, char);
+    assert.equal(run('configDef().locale.number.thousands'), ',');
+    assert.deepEqual(axis.grouping, char ? [3] : []);
   }
   run('(state.style.valueLabels.numberFormat.separator = "comma")');
   run('(state.style.valueLabels.numberFormat.decimal = ".")');
-  assert.equal(run('configDef().numberFormatLocale.chart.thousands'), ',');
-  assert.equal(run('configDef().numberFormatLocale.chartAxis.thousands'), '.');
-  assert.match(run('encodingDef().x.axis.labelExpr'), /chartAxis/);
-  assert.match(run('vegaFormatNumberExpr("datum.value")'), /"chart"/);
+  assert.equal(run('configDef().locale.number.thousands'), ',');
+  assert.equal(run('axisNumberFormat("x").thousands'), '.');
+});
+
+test('starter follows the interface language and shares its rows with the preview dataset', () => {
+  const run = editor();
+  const project = JSON.parse(readFileSync(new URL('../Tasks/projects/star-wars.json', import.meta.url), 'utf8'));
+  assert.deepEqual(run('STARTER_PROJECT'), project);
+  assert.equal(project.lang, 'en');
+  assert.equal(run('starterProjectState().dataset'), 'starWars');
+  assert.equal(run('starterProjectState().style.scheme'), 'observable10');
+  assert.equal(run('defaultState().style.scheme'), 'observable10');
+  assert.equal(run('defaultState().style.heatmap.scheme'), 'viridis');
+  assert.deepEqual(run('starterProjectState().fields'), project.state.fields);
+  assert.deepEqual(run('starterProjectState().texts'), project.state.texts);
+  assert.deepEqual(run('SAMPLES_BY_LANG.en.starWars.values'), project.state.csvValues);
+  assert.deepEqual(run('SAMPLES_BY_LANG.ru.starWars.values'), project.state.csvValues);
+  assert.deepEqual(run('SAMPLES_BY_LANG.en.starWars.values.map(row => row.Rating)'), [6.5, 6.6, 7.7, 8.6, 8.7, 8.3, 7.7, 8.4, 6.3]);
+  run('(i18nSetLang("ru"), true)');
+  assert.equal(run('starterProjectState().dataLocale'), 'ru-RU');
+  assert.equal(run('starterProjectState().texts.axisTitleX'), 'Номер эпизода');
+  assert.equal(run('starterProjectState().texts.footerSources'), 'Источник: IMDb');
+  assert.match(run('SAMPLES_BY_LANG.ru.starWars.name'), /Звёздные войны/);
+  const edited = run(`(() => {
+    const texts = { ...starterProjectTexts("ru"), title: "Мой заголовок" };
+    translateUneditedChartTexts(texts, starterProjectTexts("ru"), starterProjectTexts("en"));
+    return texts;
+  })()`);
+  assert.deepEqual(edited, { ...project.state.texts, title: 'Мой заголовок' });
+});
+
+test('Vega renders different number formats on the axes, values and line ends', async () => {
+  const run = withData({ browserRenderer: true });
+  const spec = run(`(() => {
+    state.chartType = "line";
+    state.style.axisNumberFormat = { decimal: ",", separator: "space" };
+    Object.assign(state.style.axes.x.labels.numberFormat, { preset: "integer", prefix: "X " });
+    Object.assign(state.style.axes.y.labels.numberFormat, { preset: "fixed1", suffix: " t" });
+    state.style.valueLabels.show = true;
+    Object.assign(state.style.valueLabels.numberFormat, { preset: "custom", custom: "+.2f", prefix: "O'Brien " });
+    state.style.endMarkers.right.label = true;
+    Object.assign(state.style.endMarkers.value.numberFormat, { preset: "fixed1", suffix: " kg" });
+    return buildSpec();
+  })()`);
+  const view = new vega.View(vega.parse(vegaLite.compile(spec).spec), { renderer: 'none' });
+  try {
+    const svg = await view.toSVG();
+    assert.match(svg, />X 2 0[0-9]{2}</);
+    assert.match(svg, />[0-9]+,0 t</);
+    assert.match(svg, />O'Brien \+12\.40</);
+    assert.match(svg, />30\.2 kg</);
+  } finally {
+    view.finalize();
+  }
+});
+
+test('custom percent formats preserve fractions and invalid specifiers fall back to auto', () => {
+  const run = editor({ browserRenderer: true });
+  assert.equal(run(`formatChartNumber(.125, ...numberFormatArgs(
+    normalizeNumberFormat({preset:"custom", custom:".1%", prefix:"≈ "}), true))`), '≈ 12.5%');
+  assert.equal(run(`chartFormatSpec(true, normalizeNumberFormat({preset:"custom", custom:"bad"}))`), '.0%');
+  assert.equal(run(`chartFormatSpec(false, normalizeNumberFormat({preset:"custom", custom:"1000000f"}))`), ',.2~f');
 });
 
 test('old project formats migrate and new formats survive saving/loading', () => {
   const run = editor();
   for (const grouping of [true, false]) {
-    const style = run(`mergeStyle(defaultState().style, {valueLabels:{numberFormat:{decimal:'.',grouping:${grouping}}}})`);
+    const style = run(`mergeStyle(defaultState().style, {valueLabels:{numberFormat:{decimal:'.',grouping:${grouping},suffix:' old'}}})`);
     assert.equal(style.axisNumberFormat.decimal, '.');
     assert.equal(style.axisNumberFormat.separator, grouping ? 'auto' : 'none');
     assert.equal(style.valueLabels.numberFormat.separator, grouping ? 'auto' : 'none');
+    assert.equal(style.endMarkers.value.numberFormat.suffix, ' old');
   }
   run('(state.style.axisNumberFormat = {decimal:".",separator:"narrow"})');
   run('(state.style.valueLabels.numberFormat.separator = "none")');
+  run('(state.style.endMarkers.value.numberFormat.preset = "percent1")');
+  run('(state.style.axes.y.labels.numberFormat.custom = ",.3f")');
   const restored = run('mergeStyle(defaultState().style, JSON.parse(JSON.stringify(state.style)))');
   assert.equal(restored.axisNumberFormat.separator, 'narrow');
   assert.equal(restored.valueLabels.numberFormat.separator, 'none');
+  assert.equal(restored.endMarkers.value.numberFormat.preset, 'percent1');
+  assert.equal(restored.axes.y.labels.numberFormat.custom, ',.3f');
 });
 
 test('centered bar value labels display the original value', () => {
@@ -190,8 +262,7 @@ test('data locale starts from the interface language and changes independently',
   assert.equal(run('state.dataLocale'), 'en-US');
   for (const locale of ['en-US', 'ru-RU', 'en-US']) {
     run(`(state.dataLocale = '${locale}')`);
-    const locales = run('configDef().numberFormatLocale');
-    for (const number of [locales.chart, locales.chartAxis]) {
+    for (const number of [run('configDef().locale.number'), run('axisNumberFormat("x")')]) {
       assert.equal(number.decimal, locale === 'ru-RU' ? ',' : '.');
       assert.equal(number.thousands, locale === 'ru-RU' ? ' ' : ',');
     }
@@ -200,11 +271,12 @@ test('data locale starts from the interface language and changes independently',
   run('(state.style.valueLabels.numberFormat = {separator:"none", decimal:"."})');
   for (const locale of ['ru-RU', 'en-US']) {
     run(`(state.dataLocale = '${locale}')`);
-    const locales = run('configDef().numberFormatLocale');
-    assert.equal(locales.chartAxis.decimal, ',');
-    assert.equal(locales.chartAxis.thousands, ' ');
-    assert.equal(locales.chart.decimal, '.');
-    assert.equal(locales.chart.thousands, '');
+    const axis = run('axisNumberFormat("x")');
+    const values = run('configDef().locale.number');
+    assert.equal(axis.decimal, ',');
+    assert.equal(axis.thousands, ' ');
+    assert.equal(values.decimal, '.');
+    assert.equal(values.thousands, '');
   }
 });
 

@@ -18,7 +18,7 @@
     },
     "markColor": "#ef4e23",
     "backgroundColor": "#ffffff",
-    "scheme": "viridis",
+    "scheme": "observable10",
     "markStroke": {
       "show": false,
       "width": 1,
