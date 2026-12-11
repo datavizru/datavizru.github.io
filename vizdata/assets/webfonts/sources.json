@@ -1,0 +1,206 @@
+[
+  {
+    "name": "PT Sans",
+    "normal": "https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700&display=swap",
+    "italic": "https://fonts.googleapis.com/css2?family=PT+Sans:ital,wght@1,400;1,700&display=swap",
+    "license": "https://raw.githubusercontent.com/google/fonts/main/ofl/ptsans/OFL.txt"
+  },
+  {
+    "name": "PT Sans Narrow",
+    "normal": "https://fonts.googleapis.com/css2?family=PT+Sans+Narrow:wght@400;700&display=swap",
+    "license": "https://raw.githubusercontent.com/google/fonts/main/ofl/ptsansnarrow/OFL.txt"
+  },
+  {
+    "name": "PT Sans Caption",
+    "normal": "https://fonts.googleapis.com/css2?family=PT+Sans+Caption:wght@400;700&display=swap",
+    "license": "https://raw.githubusercontent.com/google/fonts/main/ofl/ptsanscaption/OFL.txt"
+  },
+  {
+    "name": "PT Serif",
+    "normal": "https://fonts.googleapis.com/css2?family=PT+Serif:wght@400;700&display=swap",
+    "italic": "https://fonts.googleapis.com/css2?family=PT+Serif:ital,wght@1,400;1,700&display=swap",
+    "license": "https://raw.githubusercontent.com/google/fonts/main/ofl/ptserif/OFL.txt"
+  },
+  {
+    "name": "PT Serif Caption",
+    "normal": "https://fonts.googleapis.com/css2?family=PT+Serif+Caption:wght@400&display=swap",
+    "italic": "https://fonts.googleapis.com/css2?family=PT+Serif+Caption:ital,wght@1,400&display=swap",
+    "license": "https://raw.githubusercontent.com/google/fonts/main/ofl/ptserifcaption/OFL.txt"
+  },
+  {
+    "name": "PT Mono",
+    "normal": "https://fonts.googleapis.com/css2?family=PT+Mono:wght@400&display=swap",
+    "license": "https://raw.githubusercontent.com/google/fonts/main/ofl/ptmono/OFL.txt"
+  },
+  {
+    "name": "Open Sans",
+    "normal": "https://fonts.googleapis.com/css2?family=Open+Sans:wght@300..800&display=swap",
+    "italic": "https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@1,300..800&display=swap",
+    "license": "https://raw.githubusercontent.com/google/fonts/main/ofl/opensans/OFL.txt"
+  },
+  {
+    "name": "Noto Sans",
+    "normal": "https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400..700&display=swap",
+    "italic": "https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@1,400..700&display=swap",
+    "license": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosans/OFL.txt"
+  },
+  {
+    "name": "Noto Serif",
+    "normal": "https://fonts.googleapis.com/css2?family=Noto+Serif:wght@400..700&display=swap",
+    "italic": "https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@1,400..700&display=swap",
+    "license": "https://raw.githubusercontent.com/google/fonts/main/ofl/notoserif/OFL.txt"
+  },
+  {
+    "name": "IBM Plex Sans",
+    "normal": "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300..700&display=swap",
+    "italic": "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@1,300..700&display=swap",
+    "license": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexsans/OFL.txt"
+  },
+  {
+    "name": "IBM Plex Serif",
+    "normal": "https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:wght@300;400;500;600;700&display=swap",
+    "italic": "https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:ital,wght@1,300;1,400;1,500;1,600;1,700&display=swap",
+    "license": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexserif/OFL.txt"
+  },
+  {
+    "name": "IBM Plex Mono",
+    "normal": "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600;700&display=swap",
+    "italic": "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@1,300;1,400;1,500;1,600;1,700&display=swap",
+    "license": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/OFL.txt"
+  },
+  {
+    "name": "Fira Sans",
+    "normal": "https://fonts.googleapis.com/css2?family=Fira+Sans:wght@300;400;500;600;700;800&display=swap",
+    "italic": "https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@1,300;1,400;1,500;1,600;1,700;1,800&display=swap",
+    "license": "https://raw.githubusercontent.com/google/fonts/main/ofl/firasans/OFL.txt"
+  },
+  {
+    "name": "EB Garamond",
+    "normal": "https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400..800&display=swap",
+    "italic": "https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@1,400..800&display=swap",
+    "license": "https://raw.githubusercontent.com/google/fonts/main/ofl/ebgaramond/OFL.txt"
+  },
+  {
+    "name": "Vollkorn",
+    "normal": "https://fonts.googleapis.com/css2?family=Vollkorn:wght@400..900&display=swap",
+    "italic": "https://fonts.googleapis.com/css2?family=Vollkorn:ital,wght@1,400..900&display=swap",
+    "license": "https://raw.githubusercontent.com/google/fonts/main/ofl/vollkorn/OFL.txt"
+  },
+  {
+    "name": "Vollkorn SC",
+    "normal": "https://fonts.googleapis.com/css2?family=Vollkorn+SC:wght@400;600;700;900&display=swap",
+    "license": "https://raw.githubusercontent.com/google/fonts/main/ofl/vollkornsc/OFL.txt"
+  },
+  {
+    "name": "Playfair",
+    "normal": "https://fonts.googleapis.com/css2?family=Playfair:wght@400..700&display=swap",
+    "italic": "https://fonts.googleapis.com/css2?family=Playfair:ital,wght@1,400..700&display=swap",
+    "license": "https://raw.githubusercontent.com/google/fonts/main/ofl/playfair/OFL.txt"
+  },
+  {
+    "name": "Playfair Display",
+    "normal": "https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400..900&display=swap",
+    "italic": "https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,400..900&display=swap",
+    "license": "https://raw.githubusercontent.com/google/fonts/main/ofl/playfairdisplay/OFL.txt"
+  },
+  {
+    "name": "Playfair Display SC",
+    "normal": "https://fonts.googleapis.com/css2?family=Playfair+Display+SC:wght@400;700&display=swap",
+    "italic": "https://fonts.googleapis.com/css2?family=Playfair+Display+SC:ital,wght@1,400;1,700&display=swap",
+    "license": "https://raw.githubusercontent.com/google/fonts/main/ofl/playfairdisplaysc/OFL.txt"
+  },
+  {
+    "name": "Inter",
+    "normal": "https://fonts.googleapis.com/css2?family=Inter:wght@300..800&display=swap",
+    "italic": "https://fonts.googleapis.com/css2?family=Inter:ital,wght@1,300..800&display=swap",
+    "license": "https://raw.githubusercontent.com/google/fonts/main/ofl/inter/OFL.txt"
+  },
+  {
+    "name": "JetBrains Mono",
+    "normal": "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300..700&display=swap",
+    "italic": "https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@1,300..700&display=swap",
+    "license": "https://raw.githubusercontent.com/google/fonts/main/ofl/jetbrainsmono/OFL.txt"
+  },
+  {
+    "name": "Source Sans 3",
+    "normal": "https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@300..800&display=swap",
+    "italic": "https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@1,300..800&display=swap",
+    "license": "https://raw.githubusercontent.com/google/fonts/main/ofl/sourcesans3/OFL.txt"
+  },
+  {
+    "name": "Source Serif 4",
+    "normal": "https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@300..800&display=swap",
+    "italic": "https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,wght@1,300..800&display=swap",
+    "license": "https://raw.githubusercontent.com/google/fonts/main/ofl/sourceserif4/OFL.txt"
+  },
+  {
+    "name": "Source Code Pro",
+    "normal": "https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@300..700&display=swap",
+    "italic": "https://fonts.googleapis.com/css2?family=Source+Code+Pro:ital,wght@1,300..700&display=swap",
+    "license": "https://raw.githubusercontent.com/google/fonts/main/ofl/sourcecodepro/OFL.txt"
+  },
+  {
+    "name": "Source Sans Pro",
+    "normal": "https://fonts.googleapis.com/css2?family=Source+Sans+Pro:wght@300;400;600;700&display=swap",
+    "italic": "https://fonts.googleapis.com/css2?family=Source+Sans+Pro:ital,wght@1,300;1,400;1,600;1,700&display=swap",
+    "license": "https://raw.githubusercontent.com/google/fonts/main/ofl/sourcesans3/OFL.txt"
+  },
+  {
+    "name": "Source Serif Pro",
+    "normal": "https://fonts.googleapis.com/css2?family=Source+Serif+Pro:wght@400;600;700&display=swap",
+    "italic": "https://fonts.googleapis.com/css2?family=Source+Serif+Pro:ital,wght@1,400;1,600;1,700&display=swap",
+    "license": "https://raw.githubusercontent.com/google/fonts/main/ofl/sourceserif4/OFL.txt"
+  },
+  {
+    "name": "Cormorant",
+    "normal": "https://fonts.googleapis.com/css2?family=Cormorant:wght@300..700&display=swap",
+    "italic": "https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@1,300..700&display=swap",
+    "license": "https://raw.githubusercontent.com/google/fonts/main/ofl/cormorant/OFL.txt"
+  },
+  {
+    "name": "Montserrat",
+    "normal": "https://fonts.googleapis.com/css2?family=Montserrat:wght@300..900&display=swap",
+    "italic": "https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@1,300..900&display=swap",
+    "license": "https://raw.githubusercontent.com/google/fonts/main/ofl/montserrat/OFL.txt"
+  },
+  {
+    "name": "Golos Text",
+    "normal": "https://fonts.googleapis.com/css2?family=Golos+Text:wght@400..700&display=swap",
+    "license": "https://raw.githubusercontent.com/google/fonts/main/ofl/golostext/OFL.txt"
+  },
+  {
+    "name": "Literata",
+    "normal": "https://fonts.googleapis.com/css2?family=Literata:wght@400..800&display=swap",
+    "italic": "https://fonts.googleapis.com/css2?family=Literata:ital,wght@1,400..800&display=swap",
+    "license": "https://raw.githubusercontent.com/google/fonts/main/ofl/literata/OFL.txt"
+  },
+  {
+    "name": "Roboto",
+    "normal": "https://fonts.googleapis.com/css2?family=Roboto:wght@100..900&display=swap",
+    "italic": "https://fonts.googleapis.com/css2?family=Roboto:ital,wght@1,100..900&display=swap",
+    "license": "https://raw.githubusercontent.com/google/fonts/main/ofl/roboto/OFL.txt"
+  },
+  {
+    "name": "Roboto Serif",
+    "normal": "https://fonts.googleapis.com/css2?family=Roboto+Serif:wght@100..900&display=swap",
+    "italic": "https://fonts.googleapis.com/css2?family=Roboto+Serif:ital,wght@1,100..900&display=swap",
+    "license": "https://raw.githubusercontent.com/google/fonts/main/ofl/robotoserif/OFL.txt"
+  },
+  {
+    "name": "Roboto Mono",
+    "normal": "https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@100..700&display=swap",
+    "italic": "https://fonts.googleapis.com/css2?family=Roboto+Mono:ital,wght@1,100..700&display=swap",
+    "license": "https://raw.githubusercontent.com/google/fonts/main/ofl/robotomono/OFL.txt"
+  },
+  {
+    "name": "Roboto Slab",
+    "normal": "https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@100..900&display=swap",
+    "license": "https://raw.githubusercontent.com/google/fonts/main/apache/robotoslab/LICENSE.txt"
+  },
+  {
+    "name": "Roboto Condensed",
+    "normal": "https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@300..700&display=swap",
+    "italic": "https://fonts.googleapis.com/css2?family=Roboto+Condensed:ital,wght@1,300..700&display=swap",
+    "license": "https://raw.githubusercontent.com/google/fonts/main/ofl/robotocondensed/OFL.txt"
+  }
+]

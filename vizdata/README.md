@@ -22,7 +22,7 @@ Rendering engine: [Vega-Lite 5](https://vega.github.io/vega-lite/) via [Vega-Emb
 
 The fastest way — just open the hosted version: **[datavizru.github.io/vizdata/](https://datavizru.github.io/vizdata/)**
 
-To work with your own copy, download or clone the repository and open `vizdata/index.html` in the browser (double-click works). A local web server is recommended, because it enables loading fonts from `Fonts/` and templates from `templates/`:
+To work offline, download or clone the repository and open `vizdata/index.html` in a modern browser. The editor loads Vega, fonts, and templates from the local files. You can also run it on a local server.
 
 ```bash
 git clone https://github.com/datavizru/datavizru.github.io.git
@@ -36,8 +36,6 @@ npx --yes serve -p 8080
 ```
 
 Then open `http://localhost:8080/vizdata/`.
-
-You need a modern browser (Chrome, Firefox, Safari, Edge) and an internet connection on first load: Vega-Lite and Google Fonts come from a CDN.
 
 ### 2. Build your first chart in six steps
 
@@ -87,9 +85,9 @@ You need a modern browser (Chrome, Firefox, Safari, Edge) and an internet connec
 - Title, subtitle, legend title, axis titles, comment and footer (copyright + sources), each with alignment.
 
 **Typography**
-- Google Fonts collection plus local font files from `Fonts/` (`.woff`, `.woff2`, `.ttf`, `.otf`), or any folder you pick.
+- Bundled fonts plus local font files from `Fonts/` (`.woff`, `.woff2`, `.ttf`, `.otf`) or any folder you pick.
 - One font and one color for all labels at once, or individual font, size, weight, italic, color and line height per text block.
-- Fonts are embedded in the SVG export, so the file looks the same elsewhere.
+- SVG exports embed the fonts bundled with the editor. Files from a user-selected font folder can also be embedded.
 
 **Axes and marks**
 - Axis position, axis line, ticks, tick labels (padding, category skipping, time intervals and anchor date, numeric step, orientation), grid, manual min/max range, axis title gap.
@@ -193,15 +191,15 @@ Asset paths for fonts and templates remain relative to `index.html`.
 
 ## Tech stack
 
-- [Vega 5](https://vega.github.io/vega/), [Vega-Lite 5](https://vega.github.io/vega-lite/), [Vega-Embed 6](https://github.com/vega/vega-embed) — loaded from jsDelivr.
-- Google Fonts plus optional local font files.
+- [Vega 5](https://vega.github.io/vega/), [Vega-Lite 5](https://vega.github.io/vega-lite/), and [Vega-Embed 6](https://github.com/vega/vega-embed) are bundled in `vendor/`.
+- The editor loads the bundled webfonts in `assets/webfonts/` as needed.
 - No framework, no bundler, no dependencies to install: one HTML file and static assets next to it.
 
 ## License and feedback
 
 [MIT License](LICENSE). Author: **Alexey Novichkov**. Current version: **0.1.7** (beta).
 
-Third-party fonts in `Fonts/` and fonts loaded from Google Fonts are governed by their own licenses.
+Font sources and licenses are listed in [assets/webfonts/](assets/webfonts/). Files in `Fonts/` are governed by their own licenses.
 
 Issues and pull requests are welcome — CSV import bugs, ideas for new chart types, layout improvements.
 
@@ -219,7 +217,7 @@ Issues and pull requests are welcome — CSV import bugs, ideas for new chart ty
 
 Самый быстрый способ — опубликованная версия: **[datavizru.github.io/vizdata/](https://datavizru.github.io/vizdata/)**
 
-Чтобы работать со своей копией, скачайте или клонируйте репозиторий и откройте `vizdata/index.html` в браузере (достаточно двойного щелчка). Локальный сервер предпочтительнее: с ним подхватываются шрифты из `Fonts/` и шаблоны из `templates/`.
+Чтобы работать без интернета, скачайте или клонируйте репозиторий и откройте `vizdata/index.html` в современном браузере. Редактор загрузит Vega, шрифты и шаблоны из файлов проекта. Можно также запустить локальный сервер.
 
 ```bash
 git clone https://github.com/datavizru/datavizru.github.io.git
@@ -233,8 +231,6 @@ npx --yes serve -p 8080
 ```
 
 Затем откройте `http://localhost:8080/vizdata/`.
-
-Нужен современный браузер (Chrome, Firefox, Safari, Edge) и интернет при первой загрузке: Vega-Lite и Google Fonts подключаются с CDN.
 
 ### 2. Первый график за шесть шагов
 
@@ -285,9 +281,9 @@ npx --yes serve -p 8080
 - Заголовок, подзаголовок, заголовок легенды, заголовки осей, комментарий и футер (копирайт + источники) — у каждого выравнивание.
 
 **Типографика**
-- Коллекция Google Fonts плюс локальные файлы шрифтов из `Fonts/` (`.woff`, `.woff2`, `.ttf`, `.otf`) или из любой выбранной папки.
+- Комплект шрифтов редактора и локальные файлы из `Fonts/` (`.woff`, `.woff2`, `.ttf`, `.otf`) или из любой выбранной папки.
 - Один шрифт и один цвет сразу для всех надписей — либо индивидуальные шрифт, кегль, насыщенность, курсив, цвет и интерлиньяж для каждого блока.
-- Шрифты встраиваются в SVG-экспорт, поэтому файл выглядит одинаково на другом компьютере.
+- SVG-экспорт встраивает шрифты из комплекта редактора и поддерживает встраивание файлов из выбранной папки.
 
 **Оси и формы**
 - Расположение оси, линия оси, засечки, подписи засечек (отступ, пропуск категорий, временные отрезки и опорная дата, числовой шаг, ориентация), сетка, ручной диапазон мин/макс, отступ заголовка оси.
@@ -394,15 +390,15 @@ node gen-tasks-examples.mjs    # → Examples/Tasks/ (готовый набор 
 
 ## Технологии
 
-- [Vega 5](https://vega.github.io/vega/), [Vega-Lite 5](https://vega.github.io/vega-lite/), [Vega-Embed 6](https://github.com/vega/vega-embed) — подключаются с jsDelivr.
-- Google Fonts и, при желании, локальные файлы шрифтов.
+- [Vega 5](https://vega.github.io/vega/), [Vega-Lite 5](https://vega.github.io/vega-lite/) и [Vega-Embed 6](https://github.com/vega/vega-embed) подключаются из `vendor/`.
+- Редактор загружает подключаемые шрифты из `assets/webfonts/` по мере использования.
 - Ни фреймворка, ни сборщика, ни зависимостей: один HTML-файл и статические ресурсы рядом.
 
 ## Лицензия и обратная связь
 
 [MIT License](LICENSE). Автор: **Алексей Новичков**. Текущая версия: **0.1.7** (beta).
 
-Права на сторонние шрифты в `Fonts/` и шрифты из Google Fonts регулируются их собственными лицензиями.
+Источники и лицензии шрифтов перечислены в [assets/webfonts/](assets/webfonts/). Для файлов в `Fonts/` действуют их собственные лицензии.
 
 Issues и pull requests приветствуются: баги импорта CSV, идеи новых типов графиков, улучшения вёрстки документа.
 

@@ -592,7 +592,6 @@ const I18N_UI = {
   " · без встраивания шрифтов": " · without embedding fonts",
   " · шрифты встроены": " · fonts embedded",
   " · шрифты не встроены": " · fonts not embedded",
-  " · шрифты не встроены (системные или сеть)": " · fonts not embedded (system or network)",
   "Проект сохранён ({n} строк CSV в файле)": "Project saved ({n} CSV rows in the file)",
   "Проект сохранён в JSON": "Project saved to JSON",
   "Проект загружен · {n} строк CSV{name}": "Project loaded · {n} CSV rows{name}",
@@ -622,8 +621,8 @@ const I18N_UI = {
   "Язык интерфейса": "Interface language",
 
   /* ── Ошибки ── */
-  "vegaEmbed не загружен — проверьте интернет и обновите страницу (Cmd+Shift+R)":
-    "vegaEmbed is not loaded — check your internet connection and reload the page (Cmd+Shift+R)",
+  "Не удалось загрузить Vega. Проверьте папку vendor рядом с index.html.":
+    "Vega could not load. Check the vendor folder next to index.html.",
   "нет области графика": "no plot area",
   "экспорт графика недоступен": "chart export is unavailable",
   "нужно не меньше двух столбцов": "at least two columns are required",

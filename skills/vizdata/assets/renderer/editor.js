@@ -3137,7 +3137,7 @@
     const host = document.getElementById("viz");
     if (host) host.innerHTML = "";
     if (typeof vegaEmbed !== "function") {
-      throw new Error(L("vegaEmbed не загружен — проверьте интернет и обновите страницу (Cmd+Shift+R)"));
+      throw new Error(L("Не удалось загрузить Vega. Проверьте папку vendor рядом с index.html."));
     }
     await waitPlotSlotStable();
     const m = measurePlotAreaSize();
@@ -3192,36 +3192,33 @@
       requestAnimationFrame(step);
     });
   }
-  // Подгрузка CSS семейства, если его ещё нет в <head> (на случай file:// или нового шрифта).
-  function ensureWebFontCss(famCss){
-    if (isLocalFontFamily(famCss)) return Promise.resolve();
+  // Classic scripts can load the bundled faces on both HTTP and file://.
+  const bundledFontRequests = new Map();
+  function ensureBundledFontCss(famCss){
+    if (isLocalFontFamily(famCss)) return Promise.resolve("");
     const name = primaryFamily(famCss);
-    const isWeb = name && typeof FONT_OPTIONS !== "undefined"
-      && FONT_OPTIONS.slice(6).some(([, label]) => label === name);
-    if (!isWeb) return Promise.resolve();
-    const id = "gf-" + name.replace(/\W+/g, "-");
-    const href = buildGoogleFontsCssUrl(name, famCss);
-    const existing = document.getElementById(id);
-    if (existing) {
-      if (existing.getAttribute("href") !== href) existing.setAttribute("href", href);
-      return document.fonts?.ready || Promise.resolve();
-    }
-    return new Promise(resolve => {
-      const link = document.createElement("link");
-      link.id = id;
-      link.rel = "stylesheet";
-      link.href = href;
-      link.onload = () => resolve();
-      link.onerror = () => resolve();
-      document.head.appendChild(link);
+    const manifest = globalThis.VizdataFontManifest;
+    if (!manifest || !Object.hasOwn(manifest, name)) return Promise.resolve("");
+    if (bundledFontRequests.has(name)) return bundledFontRequests.get(name);
+    const pending = new Promise(resolve => {
+      const script = document.createElement("script");
+      script.src = "./assets/webfonts/" + manifest[name];
+      const complete = () => {
+        const css = globalThis.VizdataFontBundles?.[name] || "";
+        if (css) {
+          const style = document.createElement("style");
+          style.textContent = css;
+          document.head.appendChild(style);
+        }
+        script.remove();
+        resolve(css);
+      };
+      script.onload = complete;
+      script.onerror = complete;
+      document.head.appendChild(script);
     });
-  }
-  function buildGoogleFontsCssUrl(family, fontCss){
-    const faces = fontFacesFor(fontCss);
-    const pairs = faces.map(f => `${f.italic ? 1 : 0},${f.weight}`);
-    if (!pairs.length) pairs.push("0,400");
-    return "https://fonts.googleapis.com/css2?family=" + encodeURIComponent(family).replace(/%20/g, "+")
-      + ":ital,wght@" + pairs.join(";") + "&display=swap";
+    bundledFontRequests.set(name, pending);
+    return pending;
   }
   function collectFontSpecs(){
     const out = [], seen = new Set();
@@ -3234,7 +3231,6 @@
     for (const k in state.style.text){
       const t = state.style.text[k]; if (!t) continue;
       const fam = t.font || SYSTEM_FONT, size = t.size || 12;
-      for (const f of fontFacesFor(fam)) add(fam, size, f.weight, f.italic);
       add(fam, size, tw(t), !!t.italic);
     }
     return out;
@@ -3256,7 +3252,7 @@
   }
   async function primeFontsAndWait(specs){
     const families = [...new Set(specs.map(s => s.fam))];
-    await Promise.all(families.map(f => ensureWebFontCss(f)));
+    await Promise.all(families.map(f => ensureBundledFontCss(f)));
     await loadFontSpecs(specs);
     primeFontsInDOM(specs);
     await waitFontSpecsReady(specs);
@@ -3920,16 +3916,6 @@
     return [...set];
   }
   const SVG_SKIP_FONT_LABELS = new Set(["Системный", "Arial", "Verdana", "Times New Roman", "Georgia"]);
-  function isGoogleChartFont(famCss){
-    if (isLocalFontFamily(famCss)) return false;
-    const name = primaryFamily(famCss);
-    if (!name || typeof FONT_OPTIONS === "undefined") return false;
-    const opt = FONT_OPTIONS.find(([, label]) => label === name);
-    return !!(opt && !SVG_SKIP_FONT_LABELS.has(name));
-  }
-  function isEmbeddableChartFont(famCss){
-    return isLocalFontFamily(famCss) || isGoogleChartFont(famCss);
-  }
   async function fetchAsDataUri(url){
     const abs = new URL(url, document.baseURI).href;
     const res = await fetch(abs);
@@ -3964,36 +3950,6 @@
   function svgEscapeStyleCss(css){
     return String(css).replace(/&/g, "&amp;").replace(/</g, "&lt;");
   }
-  function fontSpecsForExportFamily(famCss){
-    const name = primaryFamily(famCss);
-    const pairs = new Set(["0,400"]);
-    for (const s of collectFontSpecs()) {
-      if (primaryFamily(s.fam) !== name) continue;
-      pairs.add(`${s.italic ? 1 : 0},${s.weight}`);
-    }
-    return [...pairs].sort().join(";");
-  }
-  async function googleFontFaceCssForExport(famCss){
-    const name = primaryFamily(famCss);
-    if (!name) return "";
-    const axis = fontSpecsForExportFamily(famCss);
-    const cssUrl = "https://fonts.googleapis.com/css2?family="
-      + encodeURIComponent(name).replace(/%20/g, "+")
-      + `:ital,wght@${axis}&display=swap`;
-    const css = await fetch(cssUrl, { headers: { "User-Agent": "Mozilla/5.0 (compatible; ChartSVG/1.0)" } }).then(r => {
-      if (!r.ok) throw new Error(r.status + " Google Fonts CSS");
-      return r.text();
-    });
-    const urls = [...new Set([...css.matchAll(/url\((https:\/\/fonts\.gstatic\.com\/[^)]+)\)/g)].map(m => m[1]))];
-    let embedded = css;
-    for (const u of urls) {
-      try {
-        const data = await fetchAsDataUri(u);
-        embedded = embedded.split(u).join(data);
-      } catch (e) { console.warn("SVG font:", u, e); }
-    }
-    return extractSvgFontFaceRules(embedded.replace(/@font-face\s*\{/g, "@font-face{font-display:swap;"));
-  }
   function extractSvgFontFaceRules(css){
     const blocks = [];
     const re = /@font-face\s*\{[^}]*\}/g;
@@ -4005,10 +3961,9 @@
     const parts = [];
     const list = families || collectExportFontFamilies();
     for (const fam of list) {
-      if (!isEmbeddableChartFont(fam)) continue;
       try {
         if (isLocalFontFamily(fam)) parts.push(await localFontFaceCssForExport(fam));
-        else if (isGoogleChartFont(fam)) parts.push(await googleFontFaceCssForExport(fam));
+        else parts.push(await ensureBundledFontCss(fam));
       } catch (e) { console.warn("SVG embed font:", fam, e); }
     }
     return parts.filter(Boolean).join("\n");
@@ -4043,7 +3998,7 @@
       return {
         svg: out,
         embedded: !!fontCss.trim(),
-        note: fontCss.trim() ? L(" · шрифты встроены") : L(" · шрифты не встроены (системные или сеть)")
+        note: fontCss.trim() ? L(" · шрифты встроены") : L(" · шрифты не встроены")
       };
     } catch (e) {
       console.warn("export font embed:", e);
@@ -4906,8 +4861,6 @@
     syncAllFaceDropdowns();
   }
   async function ensureChartFontsLoaded(){
-    const fams = chartFontCssFamilies();
-    await Promise.all(fams.map(f => ensureWebFontCss(f)));
     await ensureSpecFonts();
   }
   function bindAxisTitlesUI(){
@@ -6925,6 +6878,8 @@
   }
   async function init(){
     state = starterProjectState();
+    void ensureBundledFontCss("Inter");
+    void ensureBundledFontCss("JetBrains Mono");
     buildSchemeSelect();
     buildHeatmapSchemeSelect();
     bindHeatmapUI();
