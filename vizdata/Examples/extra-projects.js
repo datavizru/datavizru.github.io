@@ -1,6 +1,6 @@
 // Built-in chart projects, with shared observations and localized captions.
 (() => {
-  function example({ names, state, rows, englishTexts, terms }) {
+  function example({ names, state, rows, englishTexts, terms = {}, englishPointLabel }) {
     const translate = value => typeof value === "string" && Object.hasOwn(terms, value) ? terms[value] : value;
     const style = JSON.parse(JSON.stringify(state.style));
     for (const axis of Object.values(style.axes)) {
@@ -12,6 +12,7 @@
       .map(([field, value]) => [translate(field), translate(value)])));
     const englishFields = Object.fromEntries(Object.entries(state.fields)
       .map(([key, value]) => [key, translate(value)]));
+    if (englishPointLabel) englishFields.pointLabel = englishPointLabel;
     return {
       terms,
       ru: { name: names.ru, state: { ...state, csvValues: rows } },
@@ -28,6 +29,704 @@
     "Сиквелы": "Sequel"
   };
   const starWarsTrilogiesRu = Object.fromEntries(Object.entries(starWarsTrilogyTerms).map(([ru, en]) => [en, ru]));
+  const gameOfThronesRows = [
+    {"season":1,"episode":1,"global":1,"title_ru":"Зима близко","title_en":"Winter Is Coming","air_date":"2011-04-17","rating":8.9,"votes":83940,"imdb_id":"tt1480055"},
+    {"season":1,"episode":2,"global":2,"title_ru":"Королевский тракт","title_en":"The Kingsroad","air_date":"2011-04-24","rating":8.6,"votes":63677,"imdb_id":"tt1668746"},
+    {"season":1,"episode":3,"global":3,"title_ru":"Лорд Сноу","title_en":"Lord Snow","air_date":"2011-05-01","rating":8.5,"votes":60365,"imdb_id":"tt1829962"},
+    {"season":1,"episode":4,"global":4,"title_ru":"Калеки, бастарды и сломанные вещи","title_en":"Cripples, Bastards, and Broken Things","air_date":"2011-05-08","rating":8.6,"votes":57609,"imdb_id":"tt1829963"},
+    {"season":1,"episode":5,"global":5,"title_ru":"Волк и Лев","title_en":"The Wolf and the Lion","air_date":"2011-05-15","rating":9,"votes":60594,"imdb_id":"tt1829964"},
+    {"season":1,"episode":6,"global":6,"title_ru":"Золотая корона","title_en":"A Golden Crown","air_date":"2011-05-22","rating":9.1,"votes":59519,"imdb_id":"tt1837862"},
+    {"season":1,"episode":7,"global":7,"title_ru":"Ты побеждаешь или умираешь","title_en":"You Win or You Die","air_date":"2011-05-29","rating":9.2,"votes":60318,"imdb_id":"tt1837863"},
+    {"season":1,"episode":8,"global":8,"title_ru":"Острый конец","title_en":"The Pointy End","air_date":"2011-06-05","rating":8.9,"votes":56372,"imdb_id":"tt1837864"},
+    {"season":1,"episode":9,"global":9,"title_ru":"Бейелор","title_en":"Baelor","air_date":"2011-06-12","rating":9.6,"votes":82413,"imdb_id":"tt1851398"},
+    {"season":1,"episode":10,"global":10,"title_ru":"Пламя и кровь","title_en":"Fire and Blood","air_date":"2011-06-19","rating":9.4,"votes":69332,"imdb_id":"tt1851397"},
+    {"season":2,"episode":1,"global":11,"title_ru":"Север помнит","title_en":"The North Remembers","air_date":"2012-04-01","rating":8.6,"votes":51965,"imdb_id":"tt1971833"},
+    {"season":2,"episode":2,"global":12,"title_ru":"Ночные Земли","title_en":"The Night Lands","air_date":"2012-04-08","rating":8.3,"votes":49433,"imdb_id":"tt2069318"},
+    {"season":2,"episode":3,"global":13,"title_ru":"То, что мертво, умереть не может","title_en":"What Is Dead May Never Die","air_date":"2012-04-15","rating":8.6,"votes":48828,"imdb_id":"tt2070135"},
+    {"season":2,"episode":4,"global":14,"title_ru":"Костяной Сад","title_en":"Garden of Bones","air_date":"2012-04-22","rating":8.6,"votes":47764,"imdb_id":"tt2069319"},
+    {"season":2,"episode":5,"global":15,"title_ru":"Призрак Харренхола","title_en":"The Ghost of Harrenhal","air_date":"2012-04-29","rating":8.6,"votes":47950,"imdb_id":"tt2074658"},
+    {"season":2,"episode":6,"global":16,"title_ru":"Старые Боги и Новые","title_en":"The Old Gods and the New","air_date":"2012-05-06","rating":8.9,"votes":49901,"imdb_id":"tt2085238"},
+    {"season":2,"episode":7,"global":17,"title_ru":"Человек без чести","title_en":"A Man Without Honor","air_date":"2012-05-13","rating":8.8,"votes":48329,"imdb_id":"tt2085239"},
+    {"season":2,"episode":8,"global":18,"title_ru":"Принц Винтерфелла","title_en":"The Prince of Winterfell","air_date":"2012-05-20","rating":8.6,"votes":47531,"imdb_id":"tt2085240"},
+    {"season":2,"episode":9,"global":19,"title_ru":"Черноводная","title_en":"Blackwater","air_date":"2012-05-27","rating":9.7,"votes":89635,"imdb_id":"tt2084342"},
+    {"season":2,"episode":10,"global":20,"title_ru":"Валар Моргулис","title_en":"Valar Morghulis","air_date":"2012-06-03","rating":9.3,"votes":58364,"imdb_id":"tt2112510"},
+    {"season":3,"episode":1,"global":21,"title_ru":"Валар Дохаэрис","title_en":"Valar Dohaeris","air_date":"2013-03-31","rating":8.6,"votes":49817,"imdb_id":"tt2178782"},
+    {"season":3,"episode":2,"global":22,"title_ru":"Чёрные крылья, чёрные вести","title_en":"Dark Wings, Dark Words","air_date":"2013-04-07","rating":8.4,"votes":46634,"imdb_id":"tt2178772"},
+    {"season":3,"episode":3,"global":23,"title_ru":"Стезя страданий","title_en":"Walk of Punishment","air_date":"2013-04-14","rating":8.7,"votes":47212,"imdb_id":"tt2178802"},
+    {"season":3,"episode":4,"global":24,"title_ru":"Теперь его дозор окончен","title_en":"And Now His Watch Is Ended","air_date":"2013-04-21","rating":9.5,"votes":65055,"imdb_id":"tt2178798"},
+    {"season":3,"episode":5,"global":25,"title_ru":"Поцелованная огнём","title_en":"Kissed by Fire","air_date":"2013-04-28","rating":8.9,"votes":49564,"imdb_id":"tt2178788"},
+    {"season":3,"episode":6,"global":26,"title_ru":"Подъём","title_en":"The Climb","air_date":"2013-05-05","rating":8.7,"votes":48017,"imdb_id":"tt2178812"},
+    {"season":3,"episode":7,"global":27,"title_ru":"Медведь и прекрасная дева","title_en":"The Bear and the Maiden Fair","air_date":"2013-05-12","rating":8.6,"votes":46519,"imdb_id":"tt2178814"},
+    {"season":3,"episode":8,"global":28,"title_ru":"Младшие Сыны","title_en":"Second Sons","air_date":"2013-05-19","rating":8.9,"votes":47866,"imdb_id":"tt2178806"},
+    {"season":3,"episode":9,"global":29,"title_ru":"Рейны из Кастамере","title_en":"The Rains of Castamere","air_date":"2013-06-02","rating":9.9,"votes":190133,"imdb_id":"tt2178784"},
+    {"season":3,"episode":10,"global":30,"title_ru":"Мать","title_en":"Mhysa","air_date":"2013-06-09","rating":9.1,"votes":54432,"imdb_id":"tt2178796"},
+    {"season":4,"episode":1,"global":31,"title_ru":"Два меча","title_en":"Two Swords","air_date":"2014-04-06","rating":9,"votes":56845,"imdb_id":"tt2816136"},
+    {"season":4,"episode":2,"global":32,"title_ru":"Лев и Роза","title_en":"The Lion and the Rose","air_date":"2014-04-13","rating":9.7,"votes":92570,"imdb_id":"tt2832378"},
+    {"season":4,"episode":3,"global":33,"title_ru":"Разрушительница оков","title_en":"Breaker of Chains","air_date":"2014-04-20","rating":8.8,"votes":50217,"imdb_id":"tt2972426"},
+    {"season":4,"episode":4,"global":34,"title_ru":"Верный клятве","title_en":"Oathkeeper","air_date":"2014-04-27","rating":8.7,"votes":48450,"imdb_id":"tt2972428"},
+    {"season":4,"episode":5,"global":35,"title_ru":"Именуемый первым","title_en":"First of His Name","air_date":"2014-05-04","rating":8.6,"votes":47804,"imdb_id":"tt3060856"},
+    {"season":4,"episode":6,"global":36,"title_ru":"Законы богов и людей","title_en":"The Laws of Gods and Men","air_date":"2014-05-11","rating":9.7,"votes":95835,"imdb_id":"tt3060910"},
+    {"season":4,"episode":7,"global":37,"title_ru":"Пересмешник","title_en":"Mockingbird","air_date":"2014-05-18","rating":9.1,"votes":52693,"imdb_id":"tt3060876"},
+    {"season":4,"episode":8,"global":38,"title_ru":"Гора и Змей","title_en":"The Mountain and the Viper","air_date":"2014-06-01","rating":9.7,"votes":92920,"imdb_id":"tt3060782"},
+    {"season":4,"episode":9,"global":39,"title_ru":"Дозорные на Стене","title_en":"The Watchers on the Wall","air_date":"2014-06-08","rating":9.6,"votes":85516,"imdb_id":"tt3060858"},
+    {"season":4,"episode":10,"global":40,"title_ru":"Дети","title_en":"The Children","air_date":"2014-06-15","rating":9.7,"votes":84237,"imdb_id":"tt3060860"},
+    {"season":5,"episode":1,"global":41,"title_ru":"Грядущие войны","title_en":"The Wars to Come","air_date":"2015-04-12","rating":8.3,"votes":49020,"imdb_id":"tt3658012"},
+    {"season":5,"episode":2,"global":42,"title_ru":"Чёрно-Белый Дом","title_en":"The House of Black and White","air_date":"2015-04-19","rating":8.3,"votes":45610,"imdb_id":"tt3846626"},
+    {"season":5,"episode":3,"global":43,"title_ru":"Его Воробейшество","title_en":"High Sparrow","air_date":"2015-04-26","rating":8.3,"votes":44510,"imdb_id":"tt3866836"},
+    {"season":5,"episode":4,"global":44,"title_ru":"Сыны Гарпии","title_en":"Sons of the Harpy","air_date":"2015-05-03","rating":8.5,"votes":45468,"imdb_id":"tt3866838"},
+    {"season":5,"episode":5,"global":45,"title_ru":"Убей мальчишку","title_en":"Kill the Boy","air_date":"2015-05-10","rating":8.5,"votes":45645,"imdb_id":"tt3866840"},
+    {"season":5,"episode":6,"global":46,"title_ru":"Непокорные, несгибаемые, несломленные","title_en":"Unbowed, Unbent, Unbroken","air_date":"2015-05-17","rating":7.9,"votes":53152,"imdb_id":"tt3866842"},
+    {"season":5,"episode":7,"global":47,"title_ru":"Дар","title_en":"The Gift","air_date":"2015-05-24","rating":8.8,"votes":48143,"imdb_id":"tt3866846"},
+    {"season":5,"episode":8,"global":48,"title_ru":"Суровый Дом","title_en":"Hardhome","air_date":"2015-05-31","rating":9.8,"votes":147652,"imdb_id":"tt3866850"},
+    {"season":5,"episode":9,"global":49,"title_ru":"Танец драконов","title_en":"The Dance of Dragons","air_date":"2015-06-07","rating":9.4,"votes":68933,"imdb_id":"tt3866826"},
+    {"season":5,"episode":10,"global":50,"title_ru":"Милосердие Матери","title_en":"Mother's Mercy","air_date":"2015-06-14","rating":9.2,"votes":67807,"imdb_id":"tt3866862"},
+    {"season":6,"episode":1,"global":51,"title_ru":"Красная женщина","title_en":"The Red Woman","air_date":"2016-04-24","rating":8.4,"votes":59565,"imdb_id":"tt3658014"},
+    {"season":6,"episode":2,"global":52,"title_ru":"Дом","title_en":"Home","air_date":"2016-05-01","rating":9.2,"votes":68707,"imdb_id":"tt4077554"},
+    {"season":6,"episode":3,"global":53,"title_ru":"Клятвопреступник","title_en":"Oathbreaker","air_date":"2016-05-08","rating":8.6,"votes":54002,"imdb_id":"tt4131606"},
+    {"season":6,"episode":4,"global":54,"title_ru":"Книга Неведомого","title_en":"Book of the Stranger","air_date":"2016-05-15","rating":9,"votes":58975,"imdb_id":"tt4283016"},
+    {"season":6,"episode":5,"global":55,"title_ru":"Дверь","title_en":"The Door","air_date":"2016-05-22","rating":9.7,"votes":112876,"imdb_id":"tt4283028"},
+    {"season":6,"episode":6,"global":56,"title_ru":"Кровь моей крови","title_en":"Blood of My Blood","air_date":"2016-05-29","rating":8.3,"votes":52949,"imdb_id":"tt4283054"},
+    {"season":6,"episode":7,"global":57,"title_ru":"Сломленный человек","title_en":"The Broken Man","air_date":"2016-06-05","rating":8.5,"votes":52172,"imdb_id":"tt4283060"},
+    {"season":6,"episode":8,"global":58,"title_ru":"Никто","title_en":"No One","air_date":"2016-06-12","rating":8.3,"votes":56903,"imdb_id":"tt4283074"},
+    {"season":6,"episode":9,"global":59,"title_ru":"Битва бастардов","title_en":"Battle of the Bastards","air_date":"2016-06-19","rating":9.9,"votes":317530,"imdb_id":"tt4283088"},
+    {"season":6,"episode":10,"global":60,"title_ru":"Ветра зимы","title_en":"The Winds of Winter","air_date":"2016-06-26","rating":9.9,"votes":235280,"imdb_id":"tt4283094"},
+    {"season":7,"episode":1,"global":61,"title_ru":"Драконий Камень","title_en":"Dragonstone","air_date":"2017-07-16","rating":8.5,"votes":71045,"imdb_id":"tt5654088"},
+    {"season":7,"episode":2,"global":62,"title_ru":"Бурерождённая","title_en":"Stormborn","air_date":"2017-07-23","rating":8.7,"votes":64037,"imdb_id":"tt5655178"},
+    {"season":7,"episode":3,"global":63,"title_ru":"Правосудие королевы","title_en":"The Queen's Justice","air_date":"2017-07-30","rating":9.1,"votes":68025,"imdb_id":"tt5775840"},
+    {"season":7,"episode":4,"global":64,"title_ru":"Трофеи войны","title_en":"The Spoils of War","air_date":"2017-08-06","rating":9.7,"votes":128972,"imdb_id":"tt5775846"},
+    {"season":7,"episode":5,"global":65,"title_ru":"Восточный Дозор","title_en":"Eastwatch","air_date":"2017-08-13","rating":8.6,"votes":63767,"imdb_id":"tt5775854"},
+    {"season":7,"episode":6,"global":66,"title_ru":"За Стеной","title_en":"Beyond the Wall","air_date":"2017-08-20","rating":9,"votes":90763,"imdb_id":"tt5775864"},
+    {"season":7,"episode":7,"global":67,"title_ru":"Дракон и Волк","title_en":"The Dragon and the Wolf","air_date":"2017-08-27","rating":9.4,"votes":92452,"imdb_id":"tt5775874"},
+    {"season":8,"episode":1,"global":68,"title_ru":"Винтерфелл","title_en":"Winterfell","air_date":"2019-04-14","rating":7.6,"votes":163059,"imdb_id":"tt5924366"},
+    {"season":8,"episode":2,"global":69,"title_ru":"Рыцарь Семи Королевств","title_en":"A Knight of the Seven Kingdoms","air_date":"2019-04-21","rating":7.9,"votes":163081,"imdb_id":"tt6027908"},
+    {"season":8,"episode":3,"global":70,"title_ru":"Долгая Ночь","title_en":"The Long Night","air_date":"2019-04-28","rating":7.5,"votes":259609,"imdb_id":"tt6027912"},
+    {"season":8,"episode":4,"global":71,"title_ru":"Последние из Старков","title_en":"The Last of the Starks","air_date":"2019-05-05","rating":5.5,"votes":198362,"imdb_id":"tt6027914"},
+    {"season":8,"episode":5,"global":72,"title_ru":"Колокола","title_en":"The Bells","air_date":"2019-05-12","rating":5.9,"votes":230625,"imdb_id":"tt6027916"},
+    {"season":8,"episode":6,"global":73,"title_ru":"Железный Трон","title_en":"The Iron Throne","air_date":"2019-05-19","rating":4,"votes":310662,"imdb_id":"tt6027920"}
+  ];
+  const gameOfThronesRating = {
+    "chartType": "heatmap",
+    "csvFileName": "got-episodes-data.csv",
+    "dataLocale": "ru-RU",
+    "lineMissingValues": "gap",
+    "csv": {
+      "delimiter": ",",
+      "decimal": "."
+    },
+    "fields": {
+      "x": "episode",
+      "y": "rating",
+      "series": "season",
+      "pointLabel": "title_ru",
+      "pointSwapAxes": false
+    },
+    "texts": {
+      "title": "Рейтинг серий «Игры престолов»",
+      "subtitle": "Средние оценки пользователей IMDb",
+      "legendTitle": "",
+      "comment": "",
+      "footerCopyright": "© dataviz.ru, 2026",
+      "footerSources": "Источник: IMDb",
+      "axisTitleX": "Эпизоды",
+      "axisTitleY": "Сезоны"
+    },
+    "size": {
+      "width": 640,
+      "height": 640
+    },
+    "workspaceBg": {
+      "color": "#e8e8e6",
+      "opacity": 1
+    },
+    "docGrid": {
+      "show": false,
+      "color": "#c8c8c3",
+      "opacity": 0.45,
+      "cellSize": 10
+    },
+    "style": {
+      "axisNumberFormat": {
+        "decimal": ",",
+        "separator": "auto"
+      },
+      "markColor": "#ef4e23",
+      "backgroundColor": "#ffffff",
+      "scheme": "observable10",
+      "markStroke": {
+        "show": true,
+        "width": 5,
+        "color": "#ffffff"
+      },
+      "strokeWidth": 2,
+      "pointSize": 70,
+      "lollipopStemWidth": 2,
+      "lollipopHeadDiameter": 10,
+      "areaOpacity": 0.45,
+      "innerRadius": 0,
+      "showLegend": true,
+      "showPoints": false,
+      "legend": {
+        "markerShape": "circle",
+        "markerFontSize": 15
+      },
+      "text": {
+        "title": {
+          "font": "'PT Sans', sans-serif",
+          "size": 30,
+          "color": "#000000",
+          "opacity": 1,
+          "weight": 700,
+          "bold": true,
+          "italic": false,
+          "align": "left",
+          "lineHeight": {
+            "unit": "percent",
+            "value": 100
+          }
+        },
+        "subtitle": {
+          "font": "'PT Sans', sans-serif",
+          "size": 18,
+          "color": "#000000",
+          "opacity": 1,
+          "weight": 400,
+          "bold": false,
+          "italic": false,
+          "align": "left",
+          "lineHeight": {
+            "unit": "px",
+            "value": 20
+          }
+        },
+        "axisTitleX": {
+          "font": "'PT Sans', sans-serif",
+          "size": 15,
+          "color": "#000000",
+          "opacity": 1,
+          "weight": 400,
+          "bold": false,
+          "italic": false,
+          "align": "left",
+          "lineHeight": {
+            "unit": "percent",
+            "value": 120
+          }
+        },
+        "axisTitleY": {
+          "font": "'PT Sans', sans-serif",
+          "size": 15,
+          "color": "#000000",
+          "opacity": 1,
+          "weight": 400,
+          "bold": false,
+          "italic": false,
+          "align": "left",
+          "lineHeight": {
+            "unit": "percent",
+            "value": 120
+          }
+        },
+        "axisLabelX": {
+          "font": "'PT Sans', sans-serif",
+          "size": 12,
+          "color": "#000000",
+          "opacity": 1,
+          "weight": 400,
+          "bold": false,
+          "italic": false,
+          "align": "left",
+          "lineHeight": {
+            "unit": "percent",
+            "value": 120
+          }
+        },
+        "axisLabelY": {
+          "font": "'PT Sans', sans-serif",
+          "size": 12,
+          "color": "#000000",
+          "opacity": 1,
+          "weight": 400,
+          "bold": false,
+          "italic": false,
+          "align": "left",
+          "lineHeight": {
+            "unit": "percent",
+            "value": 120
+          }
+        },
+        "referenceLabelX": {
+          "font": "'PT Sans', sans-serif",
+          "size": 12,
+          "color": "#000000",
+          "opacity": 1,
+          "weight": 400,
+          "bold": false,
+          "italic": false,
+          "align": "left",
+          "lineHeight": {
+            "unit": "percent",
+            "value": 120
+          }
+        },
+        "referenceLabelY": {
+          "font": "'PT Sans', sans-serif",
+          "size": 12,
+          "color": "#000000",
+          "opacity": 1,
+          "weight": 400,
+          "bold": false,
+          "italic": false,
+          "align": "left",
+          "lineHeight": {
+            "unit": "percent",
+            "value": 120
+          }
+        },
+        "legendTitle": {
+          "font": "'PT Sans', sans-serif",
+          "size": 12,
+          "color": "#000000",
+          "opacity": 1,
+          "weight": 400,
+          "bold": false,
+          "italic": false,
+          "align": "left",
+          "lineHeight": {
+            "unit": "percent",
+            "value": 120
+          }
+        },
+        "legendLabel": {
+          "font": "'PT Sans', sans-serif",
+          "size": 15,
+          "color": "#000000",
+          "opacity": 1,
+          "weight": 400,
+          "bold": false,
+          "italic": false,
+          "align": "left",
+          "lineHeight": {
+            "unit": "percent",
+            "value": 120
+          }
+        },
+        "comment": {
+          "font": "'PT Sans', sans-serif",
+          "size": 15,
+          "color": "#000000",
+          "opacity": 1,
+          "weight": 400,
+          "bold": false,
+          "italic": true,
+          "align": "left",
+          "lineHeight": {
+            "unit": "percent",
+            "value": 120
+          }
+        },
+        "footer": {
+          "font": "'PT Sans', sans-serif",
+          "size": 15,
+          "color": "#000000",
+          "opacity": 1,
+          "weight": 400,
+          "bold": false,
+          "italic": false,
+          "align": "left",
+          "lineHeight": {
+            "unit": "px",
+            "value": 20
+          }
+        },
+        "valueLabel": {
+          "font": "'PT Sans', sans-serif",
+          "size": 15,
+          "color": "#000000",
+          "opacity": 1,
+          "weight": 400,
+          "bold": false,
+          "italic": false,
+          "align": "left",
+          "lineHeight": {
+            "unit": "percent",
+            "value": 120
+          }
+        },
+        "pointLabelName": {
+          "font": "'PT Sans', sans-serif",
+          "size": 15,
+          "color": "#000000",
+          "opacity": 1,
+          "weight": 700,
+          "bold": true,
+          "italic": false,
+          "align": "left",
+          "lineHeight": {
+            "unit": "percent",
+            "value": 120
+          }
+        },
+        "pointLabelSeries": {
+          "font": "'PT Sans', sans-serif",
+          "size": 15,
+          "color": "#000000",
+          "opacity": 1,
+          "weight": 400,
+          "bold": false,
+          "italic": false,
+          "align": "left",
+          "lineHeight": {
+            "unit": "percent",
+            "value": 120
+          }
+        },
+        "pointLabelX": {
+          "font": "'PT Sans', sans-serif",
+          "size": 15,
+          "color": "#000000",
+          "opacity": 1,
+          "weight": 400,
+          "bold": false,
+          "italic": false,
+          "align": "left",
+          "lineHeight": {
+            "unit": "percent",
+            "value": 120
+          }
+        },
+        "pointLabelY": {
+          "font": "'PT Sans', sans-serif",
+          "size": 15,
+          "color": "#000000",
+          "opacity": 1,
+          "weight": 400,
+          "bold": false,
+          "italic": false,
+          "align": "left",
+          "lineHeight": {
+            "unit": "percent",
+            "value": 120
+          }
+        },
+        "endName": {
+          "font": "'PT Sans', sans-serif",
+          "size": 15,
+          "color": "#000000",
+          "opacity": 1,
+          "weight": 700,
+          "bold": true,
+          "italic": false,
+          "align": "left",
+          "lineHeight": {
+            "unit": "percent",
+            "value": 120
+          }
+        },
+        "endValue": {
+          "font": "'PT Sans', sans-serif",
+          "size": 15,
+          "color": "#000000",
+          "opacity": 1,
+          "weight": 400,
+          "bold": false,
+          "italic": false,
+          "align": "left",
+          "lineHeight": {
+            "unit": "percent",
+            "value": 120
+          }
+        }
+      },
+      "markOpacity": 1,
+      "bgOpacity": 1,
+      "legendMarkerSize": 11,
+      "barGap": {
+        "mode": "gap",
+        "unit": "percent",
+        "value": 60,
+        "fixedWidth": 24
+      },
+      "colorMode": "scheme",
+      "seriesColors": {},
+      "seriesOpacity": {},
+      "heatmap": {
+        "colorMode": "custom",
+        "scheme": "redyellowgreen",
+        "legendGradientLength": 200,
+        "legendTitleShow": true,
+        "stops": [
+          {
+            "value": 5,
+            "color": "#000000"
+          },
+          {
+            "value": 7.5,
+            "color": "#0C6A9D"
+          },
+          {
+            "value": 10,
+            "color": "#A4D912"
+          }
+        ]
+      },
+      "valueLabels": {
+        "show": false,
+        "position": "top_out",
+        "offsetX": 0,
+        "offsetY": 0,
+        "marker": false,
+        "markerSize": 6,
+        "markerStroke": false,
+        "markerStrokeColor": "#ffffff",
+        "markerStrokeWidth": 1,
+        "markerStrokeOpacity": 1,
+        "point": {
+          "showName": true,
+          "showSeries": true,
+          "showX": true,
+          "showY": true,
+          "valuesOnly": false
+        },
+        "numberFormat": {
+          "decimal": ",",
+          "separator": "auto",
+          "grouping": true,
+          "preset": "auto",
+          "custom": "",
+          "prefix": "",
+          "suffix": ""
+        }
+      },
+      "pointProjections": {
+        "x": {
+          "show": false,
+          "color": "#ef4e23",
+          "width": 1,
+          "opacity": 0.85
+        },
+        "y": {
+          "show": false,
+          "color": "#ef4e23",
+          "width": 1,
+          "opacity": 0.85
+        }
+      },
+      "endMarkers": {
+        "showName": true,
+        "showValue": true,
+        "name": {
+          "dx": 6,
+          "dy": -7
+        },
+        "value": {
+          "dx": 6,
+          "dy": 7,
+          "numberFormat": {
+            "preset": "auto",
+            "custom": "",
+            "prefix": "",
+            "suffix": ""
+          }
+        },
+        "left": {
+          "label": false,
+          "marker": false,
+          "markerSize": 6,
+          "markerStroke": false,
+          "markerStrokeColor": "#ffffff",
+          "markerStrokeWidth": 1,
+          "markerStrokeOpacity": 1,
+          "labelOverrides": []
+        },
+        "right": {
+          "label": false,
+          "marker": false,
+          "markerSize": 6,
+          "markerStroke": false,
+          "markerStrokeColor": "#ffffff",
+          "markerStrokeWidth": 1,
+          "markerStrokeOpacity": 1,
+          "labelOverrides": []
+        }
+      },
+      "axes": {
+        "x": {
+          "position": "top",
+          "title": {
+            "show": true,
+            "gap": 9,
+            "align": "center"
+          },
+          "line": {
+            "show": false,
+            "color": "#000000",
+            "width": 1,
+            "opacity": 1
+          },
+          "ticks": {
+            "show": false,
+            "width": 1,
+            "length": 5,
+            "step": null
+          },
+          "labels": {
+            "show": true,
+            "padding": 5,
+            "skip": 0,
+            "divisions": 5,
+            "anchor": "last",
+            "numericStep": null,
+            "numericTicks": "",
+            "timeTicks": "",
+            "angle": 0,
+            "timeFormat": "auto",
+            "customTimeFormat": "",
+            "numberFormat": {
+              "preset": "auto",
+              "custom": "",
+              "prefix": "",
+              "suffix": ""
+            }
+          },
+          "referenceLines": {
+            "min": false,
+            "max": false,
+            "mean": false,
+            "median": false,
+            "zero": false,
+            "opacity": 0.55,
+            "showLabels": true,
+            "labelPosition": "rightTop",
+            "custom": []
+          },
+          "grid": {
+            "show": true,
+            "color": "#000000",
+            "width": 1,
+            "opacity": 0.1
+          },
+          "range": {
+            "min": null,
+            "max": null,
+            "start": "",
+            "end": ""
+          }
+        },
+        "y": {
+          "position": "left",
+          "title": {
+            "show": true,
+            "gap": 9
+          },
+          "line": {
+            "show": false,
+            "color": "#000000",
+            "width": 1,
+            "opacity": 1
+          },
+          "ticks": {
+            "show": false,
+            "width": 1,
+            "length": 5,
+            "step": null
+          },
+          "labels": {
+            "show": true,
+            "padding": 5,
+            "skip": 0,
+            "divisions": 5,
+            "anchor": "last",
+            "numericStep": null,
+            "numericTicks": "",
+            "timeTicks": "",
+            "angle": 0,
+            "timeFormat": "auto",
+            "customTimeFormat": "",
+            "numberFormat": {
+              "preset": "auto",
+              "custom": "",
+              "prefix": "",
+              "suffix": ""
+            }
+          },
+          "referenceLines": {
+            "min": false,
+            "max": false,
+            "mean": false,
+            "median": false,
+            "zero": false,
+            "opacity": 0.55,
+            "showLabels": true,
+            "labelPosition": "rightTop",
+            "custom": []
+          },
+          "grid": {
+            "show": true,
+            "color": "#000000",
+            "width": 1,
+            "opacity": 0.1
+          },
+          "range": {
+            "min": null,
+            "max": null,
+            "start": "",
+            "end": ""
+          }
+        }
+      },
+      "plotArea": {
+        "fillEnabled": false,
+        "fillColor": "#f6f6f5",
+        "fillOpacity": 1,
+        "borderEnabled": false,
+        "borderColor": "#000000",
+        "borderOpacity": 0.1,
+        "borderWidth": 1
+      },
+      "padding": {
+        "chart": {
+          "top": 24,
+          "right": 30,
+          "bottom": 19,
+          "left": 30
+        },
+        "plot": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        },
+        "title": {
+          "top": 0,
+          "between": 10,
+          "bottom": 27
+        },
+        "legend": {
+          "top": 5,
+          "titleGap": 10,
+          "bottom": 15
+        },
+        "comment": {
+          "top": 15,
+          "bottom": 0
+        },
+        "footer": {
+          "top": 11,
+          "bottom": 7
+        }
+      }
+    }
+  };
+  const gameOfThronesEnglish = {
+    "title": "Game of Thrones episode ratings",
+    "subtitle": "Average IMDb user ratings",
+    "legendTitle": "",
+    "comment": "",
+    "footerCopyright": "© dataviz.ru, 2026",
+    "footerSources": "Source: IMDb",
+    "axisTitleX": "Episodes",
+    "axisTitleY": "Seasons"
+  };
   globalThis.VizdataExampleProjects = {
   starWars2: example({
     names: {"ru":"Звёздные войны 2","en":"Star Wars 2"},
@@ -1274,6 +1973,434 @@
       axisTitleX: "Release date"
     },
     terms: starWarsTrilogyTerms
+  }),
+  gameOfThrones1: example({
+    names: {"ru":"Игра престолов 1","en":"Game of Thrones 1"},
+    state: gameOfThronesRating,
+    rows: gameOfThronesRows,
+    englishTexts: gameOfThronesEnglish,
+    englishPointLabel: "title_en"
+  }),
+  gameOfThrones2: example({
+    names: {"ru":"Игра престолов 2","en":"Game of Thrones 2"},
+    state: {
+      ...gameOfThronesRating,
+      "fields": {
+        ...gameOfThronesRating.fields,
+        "y": "votes",
+      },
+      "texts": {
+        ...gameOfThronesRating.texts,
+        "title": "Количество реакций на серии «Игры{nbsp}престолов»",
+        "subtitle": "Количество пользователей IMDb, оставивших оценку",
+      },
+      "style": {
+        ...gameOfThronesRating.style,
+        "heatmap": {
+          ...gameOfThronesRating.style.heatmap,
+          "stops": [
+            {
+              "value": 50000,
+              "color": "#A4D912"
+            },
+            {
+              "value": 150000,
+              "color": "#0C6A9D"
+            },
+            {
+              "value": 300000,
+              "color": "#000000"
+            }
+          ],
+        },
+      },
+    },
+    rows: gameOfThronesRows,
+    englishTexts: {
+      ...gameOfThronesEnglish,
+      "title": "IMDb votes per Game of Thrones episode",
+      "subtitle": "Number of IMDb users who rated each episode",
+    },
+    englishPointLabel: "title_en"
+  }),
+  gameOfThrones3: example({
+    names: {"ru":"Игра престолов 3","en":"Game of Thrones 3"},
+    state: {
+      ...gameOfThronesRating,
+      "chartType": "point",
+      "fields": {
+        ...gameOfThronesRating.fields,
+        "x": "votes",
+      },
+      "texts": {
+        ...gameOfThronesRating.texts,
+        "title": "Негативные оценки 8 сезона «Игры престолов» были многочисленными",
+        "subtitle": "Зависимость количества проголосовавших на IMDb и среднего рейтинга",
+        "legendTitle": "Сезоны",
+        "axisTitleX": "Количество проголосовавших",
+        "axisTitleY": "Средний рейтинг IMDb",
+      },
+      "style": {
+        ...gameOfThronesRating.style,
+        "markStroke": {
+          "show": false,
+          "width": 1,
+          "color": "#000000"
+        },
+        "pointSize": 100,
+        "legend": {
+          ...gameOfThronesRating.style.legend,
+          "markerFontSize": 20,
+        },
+        "markOpacity": 0.7,
+        "heatmap": {
+          ...gameOfThronesRating.style.heatmap,
+          "stops": [
+            {
+              "value": 50000,
+              "color": "#FFFFFF"
+            },
+            {
+              "value": 150000,
+              "color": "#1F9A1D"
+            },
+            {
+              "value": 300000,
+              "color": "#D91212"
+            }
+          ],
+        },
+        "axes": {
+          "x": {
+            "position": "bottom",
+            "title": {
+              "show": true,
+              "gap": 9,
+              "align": "center"
+            },
+            "line": {
+              "show": false,
+              "color": "#000000",
+              "width": 1,
+              "opacity": 1
+            },
+            "ticks": {
+              "show": false,
+              "width": 1,
+              "length": 5,
+              "step": null
+            },
+            "labels": {
+              "show": true,
+              "padding": 5,
+              "skip": 0,
+              "divisions": 5,
+              "anchor": "last",
+              "numericStep": 50000,
+              "numericTicks": "",
+              "timeTicks": "",
+              "angle": 0,
+              "timeFormat": "auto",
+              "customTimeFormat": "",
+              "numberFormat": {
+                "preset": "auto",
+                "custom": "",
+                "prefix": "",
+                "suffix": ""
+              }
+            },
+            "referenceLines": {
+              "min": false,
+              "max": false,
+              "mean": false,
+              "median": false,
+              "zero": false,
+              "opacity": 0.55,
+              "showLabels": true,
+              "labelPosition": "rightTop",
+              "custom": []
+            },
+            "grid": {
+              "show": true,
+              "color": "#000000",
+              "width": 1,
+              "opacity": 0.1
+            },
+            "range": {
+              "min": null,
+              "max": null,
+              "start": "",
+              "end": ""
+            }
+          },
+          "y": {
+            "position": "left",
+            "title": {
+              "show": true,
+              "gap": 9
+            },
+            "line": {
+              "show": false,
+              "color": "#000000",
+              "width": 1,
+              "opacity": 1
+            },
+            "ticks": {
+              "show": false,
+              "width": 1,
+              "length": 5,
+              "step": null
+            },
+            "labels": {
+              "show": true,
+              "padding": 5,
+              "skip": 0,
+              "divisions": 5,
+              "anchor": "last",
+              "numericStep": 1,
+              "numericTicks": "",
+              "timeTicks": "",
+              "angle": 0,
+              "timeFormat": "auto",
+              "customTimeFormat": "",
+              "numberFormat": {
+                "preset": "auto",
+                "custom": "",
+                "prefix": "",
+                "suffix": ""
+              }
+            },
+            "referenceLines": {
+              "min": false,
+              "max": false,
+              "mean": false,
+              "median": false,
+              "zero": false,
+              "opacity": 0.55,
+              "showLabels": true,
+              "labelPosition": "rightTop",
+              "custom": []
+            },
+            "grid": {
+              "show": true,
+              "color": "#000000",
+              "width": 1,
+              "opacity": 0.1
+            },
+            "range": {
+              "min": 3,
+              "max": null,
+              "start": "",
+              "end": ""
+            }
+          }
+        },
+        "plotArea": {
+          ...gameOfThronesRating.style.plotArea,
+          "fillOpacity": 0,
+          "borderEnabled": true,
+          "borderOpacity": 0.3,
+        },
+      },
+    },
+    rows: gameOfThronesRows,
+    englishTexts: {
+      ...gameOfThronesEnglish,
+      "title": "Game of Thrones season 8 drew many low ratings",
+      "subtitle": "Number of IMDb votes and average rating by episode",
+      "legendTitle": "Seasons",
+      "axisTitleX": "IMDb votes",
+      "axisTitleY": "Average IMDb rating",
+    },
+    englishPointLabel: "title_en"
+  }),
+  gameOfThrones4: example({
+    names: {"ru":"Игра престолов 4","en":"Game of Thrones 4"},
+    state: {
+      ...gameOfThronesRating,
+      "chartType": "line",
+      "fields": {
+        ...gameOfThronesRating.fields,
+        "x": "air_date",
+      },
+      "texts": {
+        ...gameOfThronesRating.texts,
+        "title": "Как выходили серии и сезоны «Игры{nbsp}престолов»",
+        "subtitle": "Последний сезон ждали дольше всего и его рейтинг на IMDb оказался хуже предыдущих",
+        "legendTitle": "Сезоны",
+        "axisTitleX": "Дата выхода",
+        "axisTitleY": "Рейтинг IMDb",
+      },
+      "style": {
+        ...gameOfThronesRating.style,
+        "markStroke": {
+          "show": false,
+          "width": 1,
+          "color": "#000000"
+        },
+        "heatmap": {
+          ...gameOfThronesRating.style.heatmap,
+          "colorMode": "scheme",
+          "scheme": "viridis",
+          "stops": [
+            {
+              "value": 0,
+              "color": "#440154"
+            },
+            {
+              "value": 50,
+              "color": "#21908c"
+            },
+            {
+              "value": 100,
+              "color": "#fde725"
+            }
+          ],
+        },
+        "endMarkers": {
+          ...gameOfThronesRating.style.endMarkers,
+          "right": {
+            ...gameOfThronesRating.style.endMarkers.right,
+            "markerSize": 7,
+          },
+        },
+        "axes": {
+          "x": {
+            "position": "bottom",
+            "title": {
+              "show": false,
+              "gap": 9,
+              "align": "center"
+            },
+            "line": {
+              "show": true,
+              "color": "#000000",
+              "width": 1,
+              "opacity": 1
+            },
+            "ticks": {
+              "show": true,
+              "width": 1,
+              "length": 5,
+              "step": null
+            },
+            "labels": {
+              "show": true,
+              "padding": 5,
+              "skip": 0,
+              "divisions": 9,
+              "anchor": "last",
+              "numericStep": null,
+              "numericTicks": "",
+              "timeTicks": "",
+              "angle": 0,
+              "timeFormat": "year",
+              "customTimeFormat": "",
+              "numberFormat": {
+                "preset": "auto",
+                "custom": "",
+                "prefix": "",
+                "suffix": ""
+              }
+            },
+            "referenceLines": {
+              "min": false,
+              "max": false,
+              "mean": false,
+              "median": false,
+              "zero": false,
+              "opacity": 0.55,
+              "showLabels": true,
+              "labelPosition": "rightTop",
+              "custom": []
+            },
+            "grid": {
+              "show": false,
+              "color": "#000000",
+              "width": 1,
+              "opacity": 0.1
+            },
+            "range": {
+              "min": null,
+              "max": null,
+              "start": "2011-01-01",
+              "end": "2020-01-01"
+            }
+          },
+          "y": {
+            "position": "left",
+            "title": {
+              "show": false,
+              "gap": 9
+            },
+            "line": {
+              "show": false,
+              "color": "#000000",
+              "width": 1,
+              "opacity": 1
+            },
+            "ticks": {
+              "show": false,
+              "width": 1,
+              "length": 5,
+              "step": null
+            },
+            "labels": {
+              "show": true,
+              "padding": 5,
+              "skip": 0,
+              "divisions": 5,
+              "anchor": "last",
+              "numericStep": null,
+              "numericTicks": "",
+              "timeTicks": "",
+              "angle": 0,
+              "timeFormat": "auto",
+              "customTimeFormat": "",
+              "numberFormat": {
+                "preset": "auto",
+                "custom": "",
+                "prefix": "",
+                "suffix": ""
+              }
+            },
+            "referenceLines": {
+              "min": false,
+              "max": false,
+              "mean": false,
+              "median": false,
+              "zero": false,
+              "opacity": 0.55,
+              "showLabels": true,
+              "labelPosition": "rightTop",
+              "custom": []
+            },
+            "grid": {
+              "show": true,
+              "color": "#000000",
+              "width": 1,
+              "opacity": 0.1
+            },
+            "range": {
+              "min": null,
+              "max": null,
+              "start": "",
+              "end": ""
+            }
+          }
+        },
+      },
+    },
+    rows: gameOfThronesRows,
+    englishTexts: {
+      ...gameOfThronesEnglish,
+      "title": "When Game of Thrones episodes and seasons aired",
+      "subtitle": "The final season had the longest wait and scored lower on IMDb than any other season",
+      "legendTitle": "Seasons",
+      "axisTitleX": "Air date",
+      "axisTitleY": "IMDb rating",
+    },
+    englishPointLabel: "title_en"
   }),
   russiaInflation: example({
     names: {"ru":"Инфляция в России","en":"Russia Inflation"},

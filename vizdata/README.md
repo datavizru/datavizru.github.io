@@ -65,7 +65,7 @@ You need a modern browser (Chrome, Firefox, Safari, Edge) and an internet connec
 - **Download CSV** in the CSV file section exports all rows and columns of the current data set, including data restored from a project. It uses the selected separators and UTF-8.
 - Column mapping to X, Y and series; a separate point-label field and axis swap for scatter plots.
 - **Missing line values** in the Data section controls whether blank cells break a line or connect adjacent points. Numeric zero is plotted.
-- The **Examples** list contains **Star Wars 1**, **Star Wars 2**, **Star Wars 3**, **Russia Inflation**, **U.S. Trade Deficit** and **Larry Ellison**. The Star Wars examples show the same ratings in different ways. **Star Wars 1** opens at startup.
+- The **Examples** list contains **Star Wars 1–3**, **Game of Thrones 1–4**, **Russia Inflation**, **U.S. Trade Deficit** and **Larry Ellison**. The Game of Thrones examples show episode ratings, vote counts, the relationship between the two, and ratings by air date. **Star Wars 1** opens at startup.
 
 **Chart types**
 
@@ -263,7 +263,7 @@ npx --yes serve -p 8080
 - Кнопка **Скачать CSV** в подразделе **Файл CSV** выгружает все строки и столбцы текущего набора, в том числе данные из открытого проекта. Файл сохраняется в UTF-8 с выбранными разделителями.
 - Сопоставление столбцов с осями X, Y и рядом; отдельное поле подписи точки и обмен осей для точечной диаграммы.
 - В поле **Пропуски в линии** можно разрывать линию на пустых ячейках или соединять соседние точки. Числовой ноль остаётся точкой на графике.
-- В списке **Примеры** доступны **«Звёздные войны 1»**, **«Звёздные войны 2»**, **«Звёздные войны 3»**, **«Инфляция в России»**, **«Торговый дефицит США»** и **«Ларри Эллисон»**. Примеры «Звёздных войн» показывают одни и те же оценки разными способами. При запуске открываются **«Звёздные войны 1»**.
+- В списке **Примеры** доступны **«Звёздные войны 1–3»**, **«Игра престолов 1–4»**, **«Инфляция в России»**, **«Торговый дефицит США»** и **«Ларри Эллисон»**. Примеры «Игры престолов» показывают рейтинг эпизодов, число голосов, связь между этими показателями и рейтинги по датам выхода. При запуске открываются **«Звёздные войны 1»**.
 
 **Типы диаграмм**
 

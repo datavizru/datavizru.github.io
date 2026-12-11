@@ -272,6 +272,35 @@ test('Star Wars 3 localizes the trilogies and keeps its date range in both langu
   }
 });
 
+test('Game of Thrones examples follow Star Wars and localize episode labels', () => {
+  const run = editor();
+  assert.deepEqual(run('Object.keys(EXAMPLE_PROJECTS)').slice(2, 7),
+    ['starWars3', 'gameOfThrones1', 'gameOfThrones2', 'gameOfThrones3', 'gameOfThrones4']);
+  for (const [number, chartType, x, y] of [
+    [1, 'heatmap', 'episode', 'rating'],
+    [2, 'heatmap', 'episode', 'votes'],
+    [3, 'point', 'votes', 'rating'],
+    [4, 'line', 'air_date', 'rating']
+  ]) {
+    const { ru, en } = run(`EXAMPLE_PROJECTS.gameOfThrones${number}`);
+    assert.deepEqual([ru.name, en.name], [`Игра престолов ${number}`, `Game of Thrones ${number}`]);
+    assert.deepEqual([ru.state.chartType, ru.state.fields.x, ru.state.fields.y], [chartType, x, y]);
+    assert.equal(ru.state.csvValues.length, 73);
+    assert.deepEqual(en.state.csvValues, ru.state.csvValues);
+    assert.equal(ru.state.csvValues[0][ru.state.fields.pointLabel], 'Зима близко');
+    assert.equal(en.state.csvValues[0][en.state.fields.pointLabel], 'Winter Is Coming');
+    assert.equal(en.state.texts.footerSources, 'Source: IMDb');
+  }
+  for (const lang of ['ru', 'en']) {
+    const timeline = run(`(i18nSetLang("${lang}"), SAMPLES = SAMPLES_BY_LANG.${lang}, state = exampleProjectState("gameOfThrones4"))`);
+    assert.equal(timeline.fields.series, 'season');
+    assert.equal(run('encodingDef().x.type'), 'temporal');
+    assert.deepEqual(run('timeAxisBounds(state.style.axes.x.range)'), {
+      start: Date.UTC(2011, 0, 1), end: Date.UTC(2020, 0, 1), invalidStart: false, invalidEnd: false, reversed: false
+    });
+  }
+});
+
 test('the three other line examples keep their data and localize chart labels and fields', () => {
   const run = editor();
   for (const [id, ruName, enName, count, ruValueField, enValueField] of [

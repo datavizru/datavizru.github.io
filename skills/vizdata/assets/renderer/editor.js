@@ -6825,6 +6825,7 @@
       const from = example[previousLang].state;
       const to = example[next].state;
       translateUneditedChartTexts(state.texts, from.texts, to.texts);
+      if (state.fields.pointLabel === from.fields.pointLabel) state.fields.pointLabel = to.fields.pointLabel;
       if (state.dataLocale === from.dataLocale) state.dataLocale = to.dataLocale;
     } else if (state.dataset === BILLIONAIRE_DATASET) {
       translateUneditedChartTexts(state.texts, billionaireExampleTexts(previousLang), billionaireExampleTexts(next));
