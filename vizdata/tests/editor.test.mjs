@@ -42,6 +42,12 @@ function withData(options) {
   return run;
 }
 
+test('the built-in Antiqua style matches the standalone template', () => {
+  const run = editor();
+  const template = JSON.parse(readFileSync(new URL('../../skills/vizdata/assets/templates/antiqua.json', import.meta.url), 'utf8'));
+  assert.deepEqual(run('normalizeStyleFonts(mergeStyle(defaultState().style, BUILTIN_TEMPLATES.antiqua.style))'), template.style);
+});
+
 test('CSV preserves numeric years and decimal values', () => {
   const run = withData();
   assert.deepEqual(run('currentValues()'), [{Год:2016,Значение:12.4},{Год:2017,Значение:15.8},{Год:2025,Значение:30.2}]);
@@ -298,6 +304,8 @@ test('Game of Thrones examples follow Star Wars and localize episode labels', ()
     assert.deepEqual(run('timeAxisBounds(state.style.axes.x.range)'), {
       start: Date.UTC(2011, 0, 1), end: Date.UTC(2020, 0, 1), invalidStart: false, invalidEnd: false, reversed: false
     });
+    assert.deepEqual(run('encodingDef().x.axis.values'),
+      Array.from({ length: 10 }, (_, index) => Date.UTC(2011 + index, 0, 1)));
   }
 });
 

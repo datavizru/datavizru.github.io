@@ -16,11 +16,11 @@
       "decimal": ",",
       "separator": "auto"
     },
-    "markColor": "#808080",
-    "backgroundColor": "#ffffff",
+    "markColor": "#000000",
+    "backgroundColor": "#f9f6e7",
     "scheme": "greys",
     "markStroke": {
-      "show": false,
+      "show": true,
       "width": 1,
       "color": "#000000"
     },
@@ -108,6 +108,34 @@
         }
       },
       "axisLabelY": {
+        "font": "'Playfair', serif",
+        "size": 12,
+        "color": "#000000",
+        "opacity": 1,
+        "weight": 400,
+        "bold": false,
+        "italic": false,
+        "align": "left",
+        "lineHeight": {
+          "unit": "percent",
+          "value": 120
+        }
+      },
+      "referenceLabelX": {
+        "font": "'Playfair', serif",
+        "size": 12,
+        "color": "#000000",
+        "opacity": 1,
+        "weight": 400,
+        "bold": false,
+        "italic": false,
+        "align": "left",
+        "lineHeight": {
+          "unit": "percent",
+          "value": 120
+        }
+      },
+      "referenceLabelY": {
         "font": "'Playfair', serif",
         "size": 12,
         "color": "#000000",
@@ -276,13 +304,13 @@
         }
       }
     },
-    "markOpacity": 1,
+    "markOpacity": 0.5,
     "bgOpacity": 1,
     "legendMarkerSize": 11,
     "barGap": {
-      "mode": "fixed",
+      "mode": "gap",
       "unit": "percent",
-      "value": 30,
+      "value": 0,
       "fixedWidth": 10
     },
     "colorMode": "scheme",
@@ -330,6 +358,8 @@
         "decimal": ",",
         "separator": "auto",
         "grouping": true,
+        "preset": "auto",
+        "custom": "",
         "prefix": "",
         "suffix": ""
       }
@@ -357,7 +387,13 @@
       },
       "value": {
         "dx": 6,
-        "dy": 7
+        "dy": 7,
+        "numberFormat": {
+          "preset": "auto",
+          "custom": "",
+          "prefix": "",
+          "suffix": ""
+        }
       },
       "left": {
         "label": false,
@@ -366,7 +402,8 @@
         "markerStroke": false,
         "markerStrokeColor": "#ffffff",
         "markerStrokeWidth": 1,
-        "markerStrokeOpacity": 1
+        "markerStrokeOpacity": 1,
+        "labelOverrides": []
       },
       "right": {
         "label": false,
@@ -375,13 +412,15 @@
         "markerStroke": false,
         "markerStrokeColor": "#ffffff",
         "markerStrokeWidth": 1,
-        "markerStrokeOpacity": 1
+        "markerStrokeOpacity": 1,
+        "labelOverrides": []
       }
     },
     "axes": {
       "x": {
         "position": "bottom",
         "title": {
+          "show": true,
           "gap": 9,
           "align": "center"
         },
@@ -404,7 +443,28 @@
           "divisions": 5,
           "anchor": "last",
           "numericStep": null,
-          "angle": 0
+          "numericTicks": "",
+          "timeTicks": "",
+          "angle": 0,
+          "timeFormat": "auto",
+          "customTimeFormat": "",
+          "numberFormat": {
+            "preset": "auto",
+            "custom": "",
+            "prefix": "",
+            "suffix": ""
+          }
+        },
+        "referenceLines": {
+          "min": false,
+          "max": false,
+          "mean": false,
+          "median": false,
+          "zero": false,
+          "opacity": 0.55,
+          "showLabels": true,
+          "labelPosition": "rightTop",
+          "custom": []
         },
         "grid": {
           "show": true,
@@ -414,12 +474,15 @@
         },
         "range": {
           "min": null,
-          "max": null
+          "max": null,
+          "start": "",
+          "end": ""
         }
       },
       "y": {
         "position": "left",
         "title": {
+          "show": true,
           "gap": 9
         },
         "line": {
@@ -441,7 +504,28 @@
           "divisions": 5,
           "anchor": "last",
           "numericStep": null,
-          "angle": 0
+          "numericTicks": "",
+          "timeTicks": "",
+          "angle": 0,
+          "timeFormat": "auto",
+          "customTimeFormat": "",
+          "numberFormat": {
+            "preset": "auto",
+            "custom": "",
+            "prefix": "",
+            "suffix": ""
+          }
+        },
+        "referenceLines": {
+          "min": false,
+          "max": false,
+          "mean": false,
+          "median": false,
+          "zero": false,
+          "opacity": 0.55,
+          "showLabels": true,
+          "labelPosition": "rightTop",
+          "custom": []
         },
         "grid": {
           "show": true,
@@ -451,17 +535,19 @@
         },
         "range": {
           "min": null,
-          "max": null
+          "max": null,
+          "start": "",
+          "end": ""
         }
       }
     },
     "plotArea": {
       "fillEnabled": false,
-      "fillColor": "#f6f6f5",
+      "fillColor": "#ffffff",
       "fillOpacity": 1,
       "borderEnabled": true,
       "borderColor": "#000000",
-      "borderOpacity": 0.1,
+      "borderOpacity": 1,
       "borderWidth": 1
     },
     "padding": {

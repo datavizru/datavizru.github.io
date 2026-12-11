@@ -6064,11 +6064,16 @@
     }},
     "antiqua": { name: "Антиква", docGrid: { cellSize: DEFAULT_GRID_CELL_SIZE }, style: {
       padding: defaultState().style.padding,
-      markColor: "#808080",
-      barGap: { mode: "fixed", unit: "percent", value: 30, fixedWidth: 10 },
+      markColor: "#000000",
+      markOpacity: 0.5,
+      backgroundColor: "#f9f6e7",
+      markStroke: { show: true },
+      barGap: { mode: "gap", unit: "percent", value: 0, fixedWidth: 10 },
       scheme: "greys",
       legend: { ...TEMPLATE_LEGEND_DEFAULT },
-      text: antiquaTextStyle()
+      text: antiquaTextStyle(),
+      pointProjections: { x: { color: "#808080" }, y: { color: "#808080" } },
+      plotArea: { fillColor: "#ffffff", borderOpacity: 1 }
     }}
   };
 

@@ -37,7 +37,7 @@ description: Собирает готовую инфографику по таб�
 | --- | --- | --- |
 | [Стандартный / Default](assets/templates/standard.json) | PT Sans, оранжевые элементы, белый фон | 640×640 px |
 | [Гротеск](assets/templates/grotesk.json) | Golos Text, чёрные элементы, зазор между столбцами 2 px | 640×640 px |
-| [Антиква](assets/templates/antiqua.json) | Playfair, серые элементы, заголовок по центру, курсивный подзаголовок | 640×640 px |
+| [Антиква](assets/templates/antiqua.json) | Playfair, кремовый фон, полупрозрачная чёрная заливка с чёрной обводкой, заголовок по центру, курсивный подзаголовок | 640×640 px |
 | [Golos](assets/templates/Golos.json) | Golos Text, оранжевые элементы, светло-серый фон | 640×640 px |
 | [Public Types](assets/templates/Public%20Types.json) | PT Serif и PT Sans, голубые элементы, белый фон | 640×640 px |
 
