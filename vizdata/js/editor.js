@@ -1,4 +1,4 @@
-  const APP_VERSION = "0.1.6";
+  const APP_VERSION = "0.1.7";
   const APP_GITHUB_URL = "https://github.com/datavizru/datavizru.github.io";
   const APP_ISSUES_URL = APP_GITHUB_URL + "/issues";
   i18nSetLang(i18nStoredLang() || I18N_DEFAULT_LANG);
@@ -34,6 +34,40 @@
       }
     }
     return values;
+  }
+
+  const BILLIONAIRE_DATASET = "billionaires";
+  const BILLIONAIRE_CSV_FILE = "billionaire-income-demo.csv";
+  const BILLIONAIRE_NAME = "Топ-10 миллиардеров журнала «Фантик»";
+  const BILLIONAIRE_SERIES = "Миллиардер";
+  const BILLIONAIRE_VALUE = "Доход, млн фантиков";
+  const BILLIONAIRE_SUBTITLE = "Вымышленные доходы, млн фантиков";
+  // Встроенная копия Examples/billionaire-income-demo.csv для открытия через file://.
+  const BILLIONAIRE_CSV = [
+    "Дата;Вера Прокрастинова;Семён Очередин;Нина Шуршалкина;Лев Облачников;Ада Скобочкина;Фёдор Носочкин;Алиса Крошкина;Борис Тишин;Рита Копипастова;Григорий Согласов",
+    "2026-01-01;91;111;12.5;4;42;18;3.1;7;22;99",
+    "2026-02-01;96;112;25;5;42;20;3.12;0;22;98",
+    "2026-03-01;111;117;37.5;7;42;28;3.14;9;44;100",
+    "2026-04-01;0;132;50;14;42;32;3.16;10;44;101",
+    "2026-05-01;132;144;62.5;29;42;36;3.18;12;66;103",
+    "2026-06-01;138;157;75;47;42;42;3.2;12;66;106",
+    "2026-07-01;144;171;87.5;72;42;48;3.22;8;88;109",
+    "2026-08-01;155;188;100;81;42;52;3.24;9;88;110",
+    "2026-09-01;162;204;112.5;35;42;58;3.26;11;110;115",
+    "2026-10-01;177;222;125;16;42;66;3.28;13;110;120"
+  ].join("\n");
+  function billionaireExampleCsv(lang){
+    if (lang === "ru") return BILLIONAIRE_CSV;
+    const [header, ...records] = BILLIONAIRE_CSV.split("\n");
+    const names = header.split(";").map(name => i18nDataTerm(name, lang));
+    return [names.join(";"), ...records].join("\n");
+  }
+  function billionaireExampleRows(){
+    const [header, ...records] = CsvParser.create().readMatrix(BILLIONAIRE_CSV, ";").records;
+    const [dateField, ...names] = header;
+    return records.map(([date, ...values]) => Object.fromEntries([
+      [dateField, date], ...names.map((name, i) => [name, Number(values[i])])
+    ]));
   }
 
   const SAMPLES_RU = {
@@ -115,6 +149,10 @@
         {Месяц:"Дек",Регион:"Север",Продажи:246},{Месяц:"Дек",Регион:"Юг",Продажи:221},{Месяц:"Дек",Регион:"Запад",Продажи:178},{Месяц:"Дек",Регион:"Восток",Продажи:212}
       ]
     },
+    [BILLIONAIRE_DATASET]: {
+      name: BILLIONAIRE_NAME,
+      values: billionaireExampleRows()
+    },
     timeseries10: {
       name: "10 рядов × 200 дней",
       values: buildTimeseries10x200()
@@ -150,10 +188,20 @@
     axisTitleX: "Номер эпизода",
     axisTitleY: "Рейтинг IMDb"
   };
-  if (STARTER_PROJECT) {
-    const values = STARTER_PROJECT.state.csvValues;
-    SAMPLES_BY_LANG.ru[STARTER_DATASET] = { name: "«Звёздные войны»: рейтинги IMDb", values };
-    SAMPLES_BY_LANG.en[STARTER_DATASET] = { name: "Star Wars: IMDb ratings", values };
+  const EXAMPLE_PROJECTS = {
+    ...(STARTER_PROJECT ? {
+      [STARTER_DATASET]: {
+        ru: { name: "Звёздные войны 1", state: { ...STARTER_PROJECT.state, texts: starterProjectTexts("ru"), dataLocale: "ru-RU" } },
+        en: { name: "Star Wars 1", state: { ...STARTER_PROJECT.state, dataLocale: "en-US" } }
+      }
+    } : {}),
+    ...(globalThis.VizdataExampleProjects ?? {})
+  };
+  for (const [id, example] of Object.entries(EXAMPLE_PROJECTS)) {
+    for (const lang of ["ru", "en"]) {
+      const { name, state: project } = example[lang];
+      SAMPLES_BY_LANG[lang][id] = { name, values: project.csvValues };
+    }
   }
   let SAMPLES = SAMPLES_BY_LANG[i18nLang()];
   // Поля предустановленного набора для языка (для defaultState и переключения языка).
@@ -174,6 +222,7 @@
     csvRawText: null,
     csvFileName: "",
     dataLocale: DATA_LOCALES[i18nLang()],
+    lineMissingValues: "gap",
     csv: { delimiter: ",", decimal: "" },
     fields: { x: sampleFieldName("Месяц"), y: sampleFieldName("Продажи"), series:"", pointLabel:"", pointSwapAxes: false },
     texts: {
@@ -304,7 +353,8 @@
   }
   function endSideDefault(){
     return { label: false, marker: false, markerSize: 6,
-             markerStroke: false, markerStrokeColor: "#ffffff", markerStrokeWidth: 1, markerStrokeOpacity: 1 };
+             markerStroke: false, markerStrokeColor: "#ffffff", markerStrokeWidth: 1, markerStrokeOpacity: 1,
+             labelOverrides: [] };
   }
   function mergeEndSide(base, loaded = {}){
     loaded = loaded || {};
@@ -312,6 +362,12 @@
     return {
       ...base, ...settings,
       label: loaded.label ?? show ?? base.label,
+      labelOverrides: Array.isArray(loaded.labelOverrides) ? loaded.labelOverrides.filter(entry =>
+        entry && (entry.series === null || typeof entry.series === "string" || Number.isFinite(entry.series)
+          || typeof entry.series === "boolean")
+      ).map(({ series, name, value }) => ({
+        series, name: typeof name === "string" ? name : "", value: typeof value === "string" ? value : ""
+      })) : [],
       // В старых файлах show выключал и подпись, и маркер.
       marker: loaded.label == null && show === false ? false : (loaded.marker ?? base.marker)
     };
@@ -324,8 +380,12 @@
   }
   const REFERENCE_LINE_OPACITY = 0.55;
   const REFERENCE_LABEL_POSITIONS = [
-    ["rightTop", "Справа сверху"], ["rightBottom", "Справа снизу"], ["rightSide", "Справа сбоку"],
-    ["leftTop", "Слева сверху"], ["leftBottom", "Слева снизу"], ["leftSide", "Слева сбоку"]
+    ["rightTop", "Вверху справа от линии", "Над правым концом"],
+    ["rightSide", "Посередине справа от линии", "За правым концом"],
+    ["rightBottom", "Внизу справа от линии", "Под правым концом"],
+    ["leftTop", "Вверху слева от линии", "Над левым концом"],
+    ["leftSide", "Посередине слева от линии", "За левым концом"],
+    ["leftBottom", "Внизу слева от линии", "Под левым концом"]
   ];
   const REFERENCE_LABEL_TEXT_FALLBACK = { referenceLabelX: "axisLabelX", referenceLabelY: "axisLabelY" };
   function axisDefault(which){
@@ -335,7 +395,7 @@
       line:   { show: true,  color: "#000000", width: 1, opacity: 1 },
       ticks:  { show: true,  width: 1, length: 5, step: null },
       labels: { show: true, padding: 5, skip: 0, divisions: 5, anchor: "last", numericStep: null, numericTicks: "", timeTicks: "", angle: 0, timeFormat: "auto", customTimeFormat: "", numberFormat: numberDisplayDefault() },
-      referenceLines: { min: false, max: false, mean: false, median: false, zero: false, opacity: REFERENCE_LINE_OPACITY, showLabels: true, labelPosition: "rightTop" },
+      referenceLines: { min: false, max: false, mean: false, median: false, zero: false, opacity: REFERENCE_LINE_OPACITY, showLabels: true, labelPosition: "rightTop", custom: [] },
       grid:   { show: true,  color: "#000000", width: 1, opacity: 0.1 },
       range:  { min: null, max: null, start: "", end: "" }
     };
@@ -597,6 +657,8 @@
       const { labelSide, ...lines } = l.referenceLines || {};
       const labelPosition = REFERENCE_LABEL_POSITIONS.some(([key]) => key === lines.labelPosition) ? lines.labelPosition
         : labelSide === "left" ? "leftTop" : labelSide === "right" ? "rightTop" : b.referenceLines.labelPosition;
+      const custom = Array.isArray(lines.custom) ? lines.custom.filter(line => line && typeof line === "object")
+        .map(({ value, label }) => ({ value: Number.isFinite(value) ? value : null, label: typeof label === "string" ? label : "" })) : [];
       out.axes[ax] = {
         position: l.position || b.position || (ax === "y" ? "left" : "bottom"),
         title:  { ...b.title,  ...(l.title  || {}) },
@@ -606,7 +668,7 @@
           ...b.labels, ...(l.labels || {}),
           numberFormat: { ...b.labels.numberFormat, ...(l.labels?.numberFormat || {}) }
         },
-        referenceLines: { ...b.referenceLines, ...lines, labelPosition },
+        referenceLines: { ...b.referenceLines, ...lines, labelPosition, custom },
         grid:   { ...b.grid,   ...(l.grid   || {}) },
         range:  { ...b.range,  ...(l.range  || {}) }
       };
@@ -694,6 +756,7 @@
     { token: "{nbhy}",  char: "\u2011",  sign: "‑", hint: "неразрывный дефис" }
   ];
   const TEXT_INPUT_IDS = ["title", "subtitle", "legendTitle", "axisTitleX", "axisTitleY", "comment", "footCopy", "footSrc"];
+  let textTokenTarget = null;
   function renderText(raw){
     if (raw == null) return "";
     let t = String(raw);
@@ -704,7 +767,7 @@
   function insertTextToken(token){
     const active = document.activeElement;
     const el = (active && TEXT_INPUT_IDS.includes(active.id))
-      ? active : document.querySelector(".text-input");
+      ? active : (textTokenTarget || document.querySelector(".text-input"));
     if (!el) return;
     const start = el.selectionStart ?? el.value.length;
     const end = el.selectionEnd ?? start;
@@ -735,6 +798,17 @@
   }
   function currentValues(){
     return state.dataset === "__csv__" ? (state.csvValues||[]) : SAMPLES[state.dataset].values;
+  }
+  function plotValues(){
+    const rows = currentValues();
+    if (!isLineFamily(state.chartType)) return rows;
+    const { x, y } = state.fields;
+    const blank = value => value == null || (typeof value === "string" && value.trim() === "");
+    return rows.map(row => {
+      const xValue = blank(row[x]) ? null : row[x];
+      const yValue = blank(row[y]) ? null : row[y];
+      return xValue === row[x] && yValue === row[y] ? row : { ...row, [x]: xValue, [y]: yValue };
+    });
   }
   function columns(){ const v = currentValues(); return v.length ? Object.keys(v[0]) : []; }
   function isQuantitative(field){
@@ -783,8 +857,7 @@
     const hasMax = rg.max != null && rg.max !== "" && !isNaN(+rg.max);
     return hasMin || hasMax;
   }
-  function valueAxisChannel(){
-    const t = state.chartType;
+  function valueAxisChannel(t = state.chartType){
     if (isBarH(t) || isLollipopH(t)) return "x";
     if (isHeatmap(t)) return null;
     return "y";
@@ -849,12 +922,10 @@
   function applyHeatmapSampleData(){
     if (state.dataset === "__csv__" || !SAMPLES.heatmap) return;
     state.dataset = "heatmap";
-    const sel = document.getElementById("dataset");
-    if (sel) sel.value = "heatmap";
+    refreshDatasetSelect();
     state.fields = autoMapFields(columns());
     const fs = document.getElementById("fieldSeries");
     if (fs) fs.value = state.fields.series || "";
-    syncAxisTitlesFromFields(false);
     ensureHeatmapStops(heatmapValueField());
     refreshFieldSelects();
   }
@@ -1068,6 +1139,7 @@
     }
     if (isLineFamily(t)) {
       const m = { type:"line", color:s.markColor, strokeWidth:s.strokeWidth, opacity:mo, tooltip:true };
+      if (state.lineMissingValues === "connect") m.invalid = "filter";
       if (t === "lineStepBefore") m.interpolate = "step-before";
       else if (t === "lineStepAfter") m.interpolate = "step-after";
       return withPlotClip(m);
@@ -1160,30 +1232,21 @@
     const v = renderText(state.texts[key] || "").trim();
     return v || null;
   }
-  // Какое поле данных → заголовок оси X/Y (у горизонтальных столбиков оси меняются местами).
-  function axisTitleColumns(){
-    const fx = state.fields.x, fy = state.fields.y;
-    const t = state.chartType;
-    if (isBarH(t) || isLollipopH(t)) return { axisTitleX: fy, axisTitleY: fx };
-    return { axisTitleX: fx, axisTitleY: fy };
+  function syncAxisTitleInputs(){
+    for (const key of ["axisTitleX", "axisTitleY"]) {
+      const input = document.getElementById(key);
+      if (input) input.value = state.texts[key] ?? "";
+    }
   }
   // Поля «Заголовок оси X/Y» ← имена выбранных столбцов (onlyIfEmpty: не затирать свой текст).
   function syncAxisTitlesFromFields(onlyIfEmpty){
-    const cols = axisTitleColumns();
-    const set = (key, col) => {
+    for (const which of ["x", "y"]) {
+      const key = `axisTitle${which.toUpperCase()}`;
       const raw = state.texts[key];
-      if (onlyIfEmpty) {
-        if (raw === "") return;
-        if (renderText(raw ?? "").trim()) return;
-      }
-      state.texts[key] = col || "";
-    };
-    set("axisTitleX", cols.axisTitleX);
-    set("axisTitleY", cols.axisTitleY);
-    const elX = document.getElementById("axisTitleX");
-    const elY = document.getElementById("axisTitleY");
-    if (elX) elX.value = state.texts.axisTitleX || "";
-    if (elY) elY.value = state.texts.axisTitleY || "";
+      if (onlyIfEmpty && (raw === "" || renderText(raw ?? "").trim())) continue;
+      state.texts[key] = axisField(which)?.field ?? "";
+    }
+    syncAxisTitleInputs();
   }
   function escVegaStr(s){
     return String(s).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
@@ -1349,6 +1412,9 @@
     syncPointChartUI();
   }
   function autoMapFields(cols){
+    if (state.dataset === BILLIONAIRE_DATASET) {
+      return { x: cols[0], y: cols[1], series: "", pointLabel: "" };
+    }
     const quant = cols.filter(c => isQuantitative(c));
     const nominal = cols.filter(c => !isQuantitative(c));
     let xCol, yCol, seriesCol = "", pointLabel = "";
@@ -1579,7 +1645,6 @@
       ensureHeatmapSeriesField();
       const valField = heatmapValueField();
       const yCat = heatmapYField();
-      const valTitle = renderText(state.texts.axisTitleY || "").trim() || valField;
       enc = {
         x: { field: x, type: "nominal", title: tX, sort: null },
         y: { field: yCat, type: "nominal", title: tY, sort: null },
@@ -1861,7 +1926,6 @@
         if (series) {
           const sf = series, yf = y;
           layers.push({
-            data: { values: currentValues() },
             transform: [{ calculate: `${vegaDatumRef(sf)} + '\\n' + ${vegaFormatNumberExpr(vegaDatumRef(yf))}`, as: "__lnLbl" }],
             mark: { ...baseText, clip: false, align: "center", baseline: "bottom", dx: shift.dx, dy },
             encoding: { ...enc, text: { field: "__lnLbl", type: "nominal" } }
@@ -1918,7 +1982,11 @@
     const em = state.style.endMarkers;
     return !!((isLineFamily(state.chartType) || state.chartType === "area") && em
       && (em.left?.label || em.right?.label)
-      && (em.showValue || (em.showName && seriesField())));
+      && (em.showName || em.showValue));
+  }
+
+  function endLabelSeriesValues(field = seriesField()){
+    return field ? [...new Set(currentValues().map(row => row[field] ?? null))] : [null];
   }
 
   // Концевые маркеры линий/областей: точка у начала (слева) и/или конца
@@ -1932,6 +2000,7 @@
     const x = state.fields.x, y = state.fields.y;
     const xType = categoryFieldType(x);
     const series = seriesField();
+    const seriesValues = endLabelSeriesValues(series);
     const grp = series ? [series] : [];
     const layers = [];
 
@@ -1960,9 +2029,11 @@
         : [ { window: [{ op: "row_number", as: "__ord" }], ...gb },
             { joinaggregate: [{ op: "max", field: "__ord", as: "__last" }], ...gb },
             { filter: "datum.__ord === datum.__last" } ];
-      const transform = stackedArea
-        ? [...stackSegmentTransforms(x, y, series, "zero"), ...endPick]
-        : endPick;
+      if (isLineFamily(t)) {
+        const xRef = vegaDatumRef(x), yRef = vegaDatumRef(y);
+        endPick.unshift({ filter: `isValid(${xRef}) && isValid(${yRef}) && isFinite(+${yRef})` });
+      }
+      const transform = stackedArea ? [...stackSegmentTransforms(x, y, series, "zero"), ...endPick] : endPick;
       const enc = { x: { field: x, type: xType, sort: null }, y: yEndEnc };
       let r = 0;
       if (cfg.marker) {
@@ -1988,16 +2059,24 @@
           labelTransform.push({ filter: `${yRef} ${op} ${+bound}` });
         }
       }
-      // Подпись ряда (только при наличии поля серии).
-      if (em.showName && series) {
+      const custom = seriesValues.length === 1
+        ? cfg.labelOverrides?.find(entry => entry.series === seriesValues[0])
+        : null;
+      if (em.showName) {
         const mk = textMark(state.style.text.endName, isLeft, r + (em.name.dx || 0), em.name.dy || 0);
-        layers.push({ transform: labelTransform, mark: mk, encoding: { ...enc, text: { field: series, type: "nominal" } } });
+        const name = custom?.name ? JSON.stringify(custom.name) : series ? vegaDatumRef(series) : JSON.stringify(y);
+        layers.push({
+          transform: [...labelTransform, valueLabelFmtTransform(name)],
+          mark: mk,
+          encoding: { ...enc, text: valueLabelTextEnc() }
+        });
       }
       if (em.showValue) {
         const mk = textMark(state.style.text.endValue, isLeft, r + (em.value.dx || 0), em.value.dy || 0);
         const valExpr = stackedArea ? vegaDatumRef("__stk1") : vegaDatumRef(y);
+        const value = custom?.value ? JSON.stringify(custom.value) : vegaFormatNumberExpr(valExpr, endLabelNumberFormat());
         layers.push({
-          transform: [...labelTransform, valueLabelFmtTransform(vegaFormatNumberExpr(valExpr, endLabelNumberFormat()))],
+          transform: [...labelTransform, valueLabelFmtTransform(value)],
           mark: mk,
           encoding: { ...enc, text: valueLabelTextEnc() }
         });
@@ -2259,6 +2338,13 @@
     const range = state.style.axes[which].range;
     const hasMin = range.min != null && range.min !== "" && Number.isFinite(+range.min);
     const hasMax = range.max != null && range.max !== "" && Number.isFinite(+range.max);
+    if (factor === 1) {
+      for (const { value } of state.style.axes[which].referenceLines.custom) {
+        if (!Number.isFinite(value)) continue;
+        if (!hasMin) lo = Math.min(lo, value);
+        if (!hasMax) hi = Math.max(hi, value);
+      }
+    }
     if (hasMin) lo = +range.min * factor;
     if (hasMax) hi = +range.max * factor;
     if (hi < lo) { if (hasMin && !hasMax) hi = lo + 5; else if (hasMax && !hasMin) lo = hi - 5; else [lo, hi] = [hi, lo]; }
@@ -2347,7 +2433,8 @@
   function axisStepObj(which){ return axisTickLayout(which).axis; }
 
   const REFERENCE_STATISTICS = [
-    ["min", "Минимум"], ["max", "Максимум"], ["mean", "Среднее"], ["median", "Медиана"], ["zero", "Ноль"]
+    ["min", "Минимум", "Мин."], ["max", "Максимум", "Макс."],
+    ["mean", "Среднее", "Сред."], ["median", "Медиана", "Мед."], ["zero", "Ноль", ""]
   ];
   function axisReferenceValues(axis, percent){
     const observations = [];
@@ -2368,8 +2455,7 @@
   function axisReferenceData(which, axis, domain, percent){
     const selected = state.style.axes[which].referenceLines;
     const active = REFERENCE_STATISTICS.filter(([key]) => selected[key] && (key !== "zero" || axis.quant));
-    if (!active.length) return [];
-    const values = axisReferenceValues(axis, percent).sort((a, b) => a - b);
+    const values = active.some(([key]) => key !== "zero") ? axisReferenceValues(axis, percent).sort((a, b) => a - b) : [];
     const middle = Math.floor(values.length / 2);
     const statistics = {
       min: values[0],
@@ -2380,16 +2466,23 @@
     };
     const lines = new Map();
     const russian = new Intl.Locale(state.dataLocale).language === "ru";
-    for (const [key, name] of active) {
+    for (const [key, , name] of active) {
       const value = statistics[key];
       if ((key !== "zero" && !values.length) || !Number.isFinite(value) || value < domain[0] || value > domain[1]) continue;
       const position = value.toPrecision(14);
-      const caption = key === "zero" ? "" : (russian ? name : tEn(name));
+      const caption = russian ? name : tEn(name);
       const line = lines.get(position);
       if (!line) lines.set(position, { value, name: caption });
       else if (caption) line.name = [line.name, caption].filter(Boolean).join(" / ");
     }
-    return [...lines.values()].sort((a, b) => b.value - a.value).map((line, index) => ({ ...line, index }));
+    if (axis.quant) {
+      for (const { value: input, label } of selected.custom) {
+        if (!Number.isFinite(input)) continue;
+        const value = percent ? input / 100 : input;
+        if (value >= domain[0] && value <= domain[1]) lines.set(value.toPrecision(14), { value, label });
+      }
+    }
+    return [...lines.values()].sort((a, b) => b.value - a.value);
   }
   function referenceAxisOffset(which, channel, percent){
     if (!channel) return 0;
@@ -2412,57 +2505,28 @@
     if (channel.title) offset += axisTitleGap(which) + state.style.text[`axisTitle${suffix}`].size;
     return Math.ceil(offset);
   }
-  function referenceLabelPlacement(which, values, style, chartEncoding, percent, placement, position){
+  function referenceLabelPlacement(which, style, chartEncoding, percent, placement, position){
     const vertical = which === "x";
     const right = placement.startsWith("right");
     const top = placement.endsWith("Top");
     const bottom = placement.endsWith("Bottom");
     const side = !top && !bottom;
-    const size = style.size || 12;
     const gap = 5;
-    const rowHeight = Math.max(size + 3, lineHeightPx(size, style.lineHeight));
-    const spacing = `min(${rowHeight}, max(0, (height - ${size} - ${gap * 2}) / ${Math.max(1, values.length - 1)}))`;
     const alignLeft = (vertical || side) ? right : !right;
     const aboveAnchor = vertical ? bottom : top;
     const xOffset = !vertical && side && axisOrient("y") === (right ? "right" : "left")
       ? referenceAxisOffset("y", chartEncoding.y, percent) : 0;
-    let captionY;
-    if (vertical) {
-      if (top) captionY = `${gap} + datum.index * (${spacing})`;
-      else if (bottom) captionY = `height - ${gap} - datum.index * (${spacing})`;
-      else captionY = `height / 2 + (datum.index - ${(values.length - 1) / 2}) * (${spacing})`;
-    } else if (side) {
-      // Separate nearby side labels, which are centered on their lines.
-      const rows = values.map((_, i) => {
-        const prior = values.slice(0, i + 1).map((d, j) => `scale("y", ${d.value}) + ${i - j} * (${spacing})`);
-        return `min(height - ${size / 2} - ${values.length - 1 - i} * (${spacing}), max(${size / 2} + ${i} * (${spacing}), ${prior.join(", ")}))`;
-      });
-      captionY = `[${rows.join(", ")}][datum.index]`;
-    } else {
-      const axisAtEdge = axisOrient("x") === (top ? "top" : "bottom");
-      const yOffset = axisAtEdge ? referenceAxisOffset("x", chartEncoding.x, false) : 0;
-      const rows = values.map((_, i) => {
-        const neighbors = top ? values.slice(i) : values.slice(0, i + 1);
-        const positions = neighbors.map((d, j) => {
-          const shift = top ? -j : i - j;
-          return `scale("y", ${d.value}) + (${top ? -gap : gap}) + (${shift}) * (${spacing})`;
-        });
-        const anchor = positions.length === 1 ? positions[0] : `${top ? "min" : "max"}(${positions.join(", ")})`;
-        if (!yOffset) return anchor;
-        const beyondAxis = top ? `(${anchor}) < ${size}` : `(${anchor}) > height - ${size}`;
-        return `(${anchor}) + ((${beyondAxis}) ? ${top ? -yOffset : yOffset} : 0)`;
-      });
-      captionY = `[${rows.join(", ")}][datum.index]`;
-    }
+    const verticalY = top ? gap : { expr: bottom ? `height - ${gap}` : "height / 2" };
     return {
       mark: {
         ...textMarkFromStyle(style),
         align: alignLeft ? "left" : "right",
         baseline: side ? "middle" : (aboveAnchor ? "bottom" : "top"),
-        dx: (alignLeft ? 1 : -1) * (gap + xOffset)
+        dx: (alignLeft ? 1 : -1) * (gap + xOffset),
+        dy: vertical || side ? 0 : (top ? -gap : gap)
       },
       x: vertical ? position : { value: right ? "width" : 0 },
-      y: { value: { expr: captionY } }
+      y: vertical ? { value: verticalY } : position
     };
   }
   function referenceLineLayers(chartEncoding){
@@ -2470,7 +2534,8 @@
     for (const which of ["x", "y"]) {
       const axis = axisField(which);
       const settings = state.style.axes[which].referenceLines;
-      if ((!axis?.quant && axis?.type !== "temporal") || !REFERENCE_STATISTICS.some(([key]) => settings[key])) continue;
+      if (!axis?.quant && axis?.type !== "temporal") continue;
+      if (!(axis.quant && settings.custom.length) && !REFERENCE_STATISTICS.some(([key]) => settings[key])) continue;
       const channel = chartEncoding[which];
       if (!channel?.scale?.domain) continue;
       const percent = isBarStackNorm(state.chartType) && which === valueAxisChannel();
@@ -2495,10 +2560,10 @@
         ? `utcFormat(datum.value, ${JSON.stringify(channel.axis.format)})`
         : vegaFormatNumberExpr("datum.value", number, percent);
       const zero = number.preset === "auto" && !number.prefix && !number.suffix ? "'0'" : format;
-      const { mark, x, y } = referenceLabelPlacement(which, values, style, chartEncoding, percent, settings.labelPosition, position);
+      const { mark, x, y } = referenceLabelPlacement(which, style, chartEncoding, percent, settings.labelPosition, position);
       labels.push({
         data,
-        transform: [{ calculate: `datum.name ? datum.name + ' ' + ${format} : ${zero}`, as: "caption" }],
+        transform: [{ calculate: `datum.label != null ? (datum.label || ${format}) : (datum.name ? datum.name + ' ' + ${format} : ${zero})`, as: "caption" }],
         mark,
         encoding: { x, y, text: { field: "caption", type: "nominal" } }
       });
@@ -2960,7 +3025,7 @@
     const chartLayer = {
       width: Math.max(MIN_CHART_WIDTH, plotW),
       height: Math.max(MIN_CHART_HEIGHT, plotH),
-      data: { values: currentValues() }
+      data: { values: plotValues() }
     };
     if (stackOn) chartLayer.transform = [seriesOrderIndexTransform(series)];
     const chartEncoding = encodingDef();
@@ -3213,6 +3278,7 @@
 
   function render(opts = {}){
     syncAxisTickControls();
+    syncEndLabelControls();
     clearTimeout(renderTimer);
     const gen = ++renderGen;
     const delay = opts.immediate ? 0 : 90;
@@ -3253,12 +3319,12 @@
   }
   function labelType(){
     const ru = {
-      bar:"Столбчатая", barStack:"Столбчатая с накоплением", barStackNorm:"Столбчатая нормированая",
-      barh:"Линейчатая", barhStack:"Линейчатая с накоплением", barhStackNorm:"Линейчатая нормированая",
+      bar:"Столбчатая с группировкой", barStack:"Столбчатая с накоплением", barStackNorm:"Столбчатая нормированая",
+      barh:"Брусковая с группировкой", barhStack:"Брусковая с накоплением", barhStackNorm:"Брусковая нормированная",
       line:"Линейный график",
-      lineStepBefore:"Ступенчатый график (ступень до значения)",
-      lineStepAfter:"Ступенчатый график (ступень после значения)",
-      area:"Площадная", point:"Точечная", heatmap:"Тепловая карта"
+      lineStepBefore:"Ступенчатый график (до значения)",
+      lineStepAfter:"Ступенчатый график (после значения)",
+      area:"Площадная с накоплением", point:"Точечная", heatmap:"Тепловая карта"
     }[state.chartType];
     return ru ? L(ru) : ru;
   }
@@ -4033,6 +4099,7 @@
     return {
       dataset: src.dataset,
       fields: src.fields,
+      lineMissingValues: src.lineMissingValues,
       csv: src.csv,
       csvFileName: src.csvFileName || "",
       csvRawText: src.csvRawText ?? null,
@@ -4042,7 +4109,9 @@
   function buildProjectPayload(){
     flushStateFromUI();
     const s = cloneState(state);
-    if (hasCsvProjectData(s)) s.dataset = "__csv__";
+    if (s.dataset === BILLIONAIRE_DATASET || Object.hasOwn(EXAMPLE_PROJECTS, s.dataset)) {
+      Object.assign(s, { csvFileName: "", csvRawText: null, csvValues: null });
+    } else if (hasCsvProjectData(s)) s.dataset = "__csv__";
     return {
       app: "make-your-chart",
       version: 3,
@@ -4070,10 +4139,6 @@
       state.csvValues = loaded.csvValues;
       if (typeof loaded.csvRawText === "string") state.csvRawText = loaded.csvRawText;
       state.dataset = "__csv__";
-      refreshDatasetSelect();
-      refreshFieldSelects();
-      syncAxisTitlesFromFields(true);
-      updateCsvNameLabel();
       return true;
     }
     if (typeof loaded.csvRawText === "string" && loaded.csvRawText.trim()) {
@@ -4082,10 +4147,6 @@
         const { rows } = parseCsvText(state.csvRawText, { autoDelimiter: false });
         state.csvValues = rows;
         state.dataset = "__csv__";
-        refreshDatasetSelect();
-        refreshFieldSelects();
-        syncAxisTitlesFromFields(true);
-        updateCsvNameLabel();
         return true;
       } catch (e) {
         setStatus(L("Не удалось прочитать CSV из проекта: ") + e.message);
@@ -4095,6 +4156,38 @@
     }
     return false;
   }
+  function projectState(loaded){
+    const base = defaultState();
+    const style = loaded.style || (loaded.text || loaded.axes ? loaded : null);
+    return {
+      ...base,
+      chartType: loaded.chartType ?? base.chartType,
+      dataset: loaded.dataset ?? base.dataset,
+      fields: { ...base.fields, ...loaded.fields },
+      texts: { ...base.texts, ...loaded.texts },
+      size: { ...base.size, ...loaded.size },
+      workspaceBg: { ...base.workspaceBg, ...loaded.workspaceBg },
+      docGrid: { ...base.docGrid, ...loaded.docGrid },
+      style: migrateStyle(style),
+      dataLocale: projectDataLocale(loaded.dataLocale ?? loaded.numberLocale, base.dataLocale),
+      lineMissingValues: loaded.lineMissingValues === "connect" ? "connect" : "gap",
+      csv: { ...base.csv, ...loaded.csv }
+    };
+  }
+  async function showOpenedProject(){
+    plotW = plotH = 0;
+    textShiftX = 0;
+    refreshDatasetSelect();
+    refreshFieldSelects();
+    syncAxisTitlesFromFields(true);
+    state.style = normalizeStyleFonts(state.style);
+    buildAxes();
+    buildHeatmapStopsUI();
+    applyStateToControls();
+    syncChartTypeUI();
+    await ensureChartFontsLoaded();
+    render({ fontRefresh: true });
+  }
   function loadProject(file){
     const reader = new FileReader();
     reader.onload = async () => {
@@ -4103,38 +4196,9 @@
         // Язык проекта задаём до чтения состояния: от него зависят наборы данных.
         if (parsed.lang) applyProjectLanguage(parsed.lang);
         const loaded = { ...(parsed.state || parsed), ...(parsed.data || {}) };
-        const base = defaultState();
-        const styleSrc = loaded.style || (loaded.text || loaded.axes ? loaded : null);
-        state = {
-          ...base,
-          chartType: loaded.chartType ?? base.chartType,
-          dataset: loaded.dataset ?? base.dataset,
-          csvValues: null,
-          csvRawText: null,
-          csvFileName: "",
-          fields: {...base.fields, ...(loaded.fields||{})},
-          texts:  {...base.texts,  ...(loaded.texts||{})},
-          size:   {...base.size,   ...(loaded.size||{})},
-          workspaceBg: { ...base.workspaceBg, ...(loaded.workspaceBg || {}) },
-          docGrid: { ...base.docGrid, ...(loaded.docGrid || {}) },
-          style: migrateStyle(styleSrc),
-          dataLocale: projectDataLocale(loaded.dataLocale ?? loaded.numberLocale, base.dataLocale),
-          csv:    {...base.csv,    ...(loaded.csv||{})}
-        };
-        plotW = plotH = 0; textShiftX = 0;
-        if (!restoreProjectData(loaded)) {
-          state.dataset = loaded.dataset ?? base.dataset;
-          refreshDatasetSelect();
-          refreshFieldSelects();
-        }
-        syncAxisTitlesFromFields(true);
-        state.style = normalizeStyleFonts(state.style);
-        buildAxes();
-        buildHeatmapStopsUI();
-        applyStateToControls();
-        syncChartTypeUI();
-        await ensureChartFontsLoaded();
-        render({ fontRefresh: true });
+        state = projectState(loaded);
+        if (!restoreProjectData(loaded) && state.dataset === BILLIONAIRE_DATASET) migrateBillionaireExampleTexts();
+        await showOpenedProject();
         const n = state.csvValues?.length;
         setStatus(n
           ? L("Проект загружен · {n} строк CSV{name}", { n, name: state.csvFileName ? " · " + state.csvFileName : "" })
@@ -4195,7 +4259,7 @@
     refreshDatasetSelect();
     const cols = Object.keys(rows[0] || {});
     if (!opts.keepFields && cols.length) {
-      state.fields = autoMapFields(cols);
+      state.fields = opts.fields ?? autoMapFields(cols);
       syncAxisTitlesFromFields(false);
     }
     refreshFieldSelects();
@@ -4221,22 +4285,191 @@
     return false;
   }
 
+  function importCsvRows({ rows, delimiter }, text, fileName, opts){
+    state.csvRawText = text;
+    state.csvFileName = fileName;
+    state.csv.delimiter = delimiter;
+    const delimEl = document.getElementById("csvDelimiter");
+    if (delimEl) delimEl.value = delimiter;
+    applyCsvRows(rows, fileName, opts);
+  }
+
   function loadCSV(file){
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const { rows, delimiter } = parseCsvText(reader.result, { autoDelimiter: true });
-        const keepFields = state.dataset === "__csv__" && [state.fields.x, state.fields.y].every(field => Object.hasOwn(rows[0], field));
-        state.csvRawText = reader.result;
-        state.csvFileName = file.name;
-        state.csv.delimiter = delimiter;
-        const delimEl = document.getElementById("csvDelimiter");
-        if (delimEl) delimEl.value = delimiter;
-        applyCsvRows(rows, file.name, { keepFields });
+        const parsed = parseCsvText(reader.result, { autoDelimiter: true });
+        const keepFields = state.dataset === "__csv__" && [state.fields.x, state.fields.y]
+          .every(field => Object.hasOwn(parsed.rows[0], field));
+        importCsvRows(parsed, reader.result, file.name, { keepFields });
         setStatus(L("CSV загружен"));
       } catch(e){ setStatus(L("Ошибка CSV: ") + e.message); }
     };
     reader.readAsText(file, "UTF-8");
+  }
+
+  function dataPreviewTable(headers, rows){
+    const head = headers.map(row =>
+      `<tr>${row.map(cell => `<th scope="col">${escHtml(cell)}</th>`).join("")}</tr>`
+    ).join("");
+    const body = rows.map(row => `<tr>${row.map(cell => `<td>${escHtml(cell)}</td>`).join("")}</tr>`).join("");
+    return `<table><thead>${head}</thead><tbody>${body}</tbody></table>`;
+  }
+
+  function openCurrentTablePreview(){
+    const dialog = $("#csvTablePreviewDialog");
+    const values = currentValues();
+    const fields = columns();
+    const rows = values.map(row => fields.map(field => row[field] ?? ""));
+    const table = $("#csvTablePreview");
+    table.hidden = fields.length === 0;
+    table.innerHTML = fields.length ? dataPreviewTable([fields], rows) : "";
+    $("#csvTablePreviewSummary").textContent = fields.length
+      ? L("{rows} строк × {columns} столбцов", { rows: rows.length, columns: fields.length })
+      : L("В таблице пока нет строк.");
+    dialog.showModal();
+    table.scrollTop = table.scrollLeft = 0;
+  }
+
+  function bindCsvMatrixControls(){
+    const dialog = $("#csvMatrixDialog");
+    const file = $("#csvMatrixFile");
+    const sourceInfo = $("#csvMatrixSource");
+    const rowInput = $("#csvMatrixHeaderRows");
+    const columnInput = $("#csvMatrixHeaderColumns");
+    const sourceSection = $("#csvMatrixSourceSection");
+    const sourcePreview = $("#csvMatrixSourcePreview");
+    const previewSection = $("#csvMatrixPreviewSection");
+    const preview = $("#csvMatrixPreview");
+    const summary = $("#csvMatrixSummary");
+    const apply = $("#csvMatrixApply");
+    const previewLimit = 5;
+    let source = null;
+    let fileRequest = 0;
+    const matrixOptions = () => {
+      const options = {
+        headerRows: rowInput.valueAsNumber, headerColumns: columnInput.valueAsNumber,
+        decimal: state.csv.decimal || dataFormats().decimal, locale: state.dataLocale
+      };
+      if (source?.billionaireExample && options.headerRows === 1 && options.headerColumns === 1) {
+        options.columnName = sampleFieldName(BILLIONAIRE_SERIES);
+        options.valueName = sampleFieldName(BILLIONAIRE_VALUE);
+      }
+      return options;
+    };
+    const updateSourcePreview = () => {
+      sourceSection.hidden = !source;
+      if (sourceSection.hidden) {
+        sourcePreview.replaceChildren();
+        return;
+      }
+      const { records, width } = source;
+      const headerCount = rowInput.validity.valid ? rowInput.valueAsNumber : 1;
+      const fullWidth = row => Array.from({ length: width }, (_, i) => row[i] ?? "");
+      const headers = records.slice(0, Math.min(headerCount, previewLimit)).map(fullWidth);
+      const rows = records.slice(headerCount, headerCount + previewLimit).map(fullWidth);
+      sourcePreview.innerHTML = dataPreviewTable(headers, rows);
+    };
+    const updatePreview = () => {
+      previewSection.hidden = apply.disabled = true;
+      preview.replaceChildren();
+      summary.textContent = "";
+      rowInput.disabled = columnInput.disabled = !source;
+      updateSourcePreview();
+      if (!source) return;
+      try {
+        const { columns, rows, rowCount } = csvParser.flattenMatrix(source, { ...matrixOptions(), limit: previewLimit });
+        preview.innerHTML = dataPreviewTable([columns], rows.map(row => columns.map(column => row[column])));
+        previewSection.hidden = apply.disabled = false;
+        summary.textContent = L("Результат: {n} строк. В предпросмотре — {shown}.", { n: rowCount, shown: rows.length });
+      } catch (error) {
+        summary.textContent = error.message;
+      }
+    };
+    const setSource = (text, name, delimiter) => {
+      source = null;
+      sourceInfo.textContent = name;
+      rowInput.value = columnInput.value = "1";
+      try {
+        const normalized = text.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").trimEnd();
+        const billionaireExample = normalized === BILLIONAIRE_CSV || normalized === billionaireExampleCsv("en");
+        source = { ...csvParser.readMatrix(text, delimiter), name, billionaireExample };
+        rowInput.max = source.records.length - 1;
+        columnInput.max = source.width - 1;
+        sourceInfo.textContent = [name, L("{rows} строк × {columns} столбцов",
+          { rows: source.records.length, columns: source.width }),
+          billionaireExample ? L(BILLIONAIRE_SUBTITLE) : ""
+        ].filter(Boolean).join(" · ");
+        updatePreview();
+      } catch (error) {
+        updatePreview();
+        summary.textContent = error.message;
+      }
+    };
+    $("#csvMatrixBtn").addEventListener("click", () => {
+      source = null;
+      sourceInfo.textContent = "";
+      updatePreview();
+      dialog.showModal();
+      if (state.dataset === BILLIONAIRE_DATASET) {
+        setSource(billionaireExampleCsv(i18nLang()), BILLIONAIRE_CSV_FILE, ";");
+      } else if (state.dataset === "__csv__" && state.csvRawText) {
+        setSource(state.csvRawText, state.csvFileName, state.csv.delimiter);
+      } else {
+        const delimiter = state.csv.delimiter;
+        const decimal = state.csv.decimal || dataFormats().decimal;
+        const text = CsvParser.stringify(currentValues(), { delimiter, decimal });
+        const name = state.dataset === "__csv__" ? state.csvFileName : SAMPLES[state.dataset].name;
+        if (text) setSource(text, name, delimiter);
+      }
+    });
+    $("#csvMatrixChoose").addEventListener("click", () => file.click());
+    $("#csvMatrixExample").addEventListener("click", () => {
+      fileRequest++;
+      setSource(billionaireExampleCsv(i18nLang()), BILLIONAIRE_CSV_FILE, ";");
+    });
+    file.addEventListener("change", async () => {
+      const selected = file.files[0];
+      file.value = "";
+      if (!selected) return;
+      const request = ++fileRequest;
+      source = null;
+      sourceInfo.textContent = selected.name;
+      updatePreview();
+      try {
+        const text = await selected.text();
+        if (dialog.open && request === fileRequest) setSource(text, selected.name);
+      } catch {
+        if (dialog.open && request === fileRequest) summary.textContent = L("Не удалось прочитать файл CSV.");
+      }
+    });
+    dialog.addEventListener("close", () => {
+      fileRequest++;
+      source = null;
+    });
+    rowInput.addEventListener("input", updatePreview);
+    columnInput.addEventListener("input", updatePreview);
+    $("#csvMatrixCancel").addEventListener("click", () => dialog.close());
+    dialog.querySelector("form").addEventListener("submit", event => {
+      event.preventDefault();
+      if (!source || apply.disabled) return;
+      try {
+        const options = matrixOptions();
+        const { rows, fields: matrixFields } = csvParser.flattenMatrix(source, options);
+        const text = CsvParser.stringify(rows, { delimiter: source.delimiter });
+        const parsed = parseCsvText(text, { delimiter: source.delimiter, autoDelimiter: false });
+        const { row, column, value } = matrixFields;
+        const heatmap = isHeatmap(state.chartType);
+        const fields = { x: heatmap ? column : row, y: value, series: heatmap ? row : column };
+        const name = `${source.name.replace(/\.csv$/i, "") || "table"}-flat.csv`;
+        if (options.valueName) updateBillionaireExampleTexts(state.dataset, true);
+        importCsvRows(parsed, text, name, { fields });
+        dialog.close();
+        setStatus(L("Таблица преобразована · {n} строк", { n: parsed.rows.length }));
+      } catch (error) {
+        summary.textContent = error.message;
+      }
+    });
   }
 
   /* ── Палитры Vega (d3-scale-chromatic) ── */
@@ -4321,7 +4554,7 @@
     ["areaOpacity","style.areaOpacity","num"],
     ["showLegend","style.showLegend","bool"],
     ["chartType","chartType","text"],
-    ["fieldX","fields.x","text"],["fieldY","fields.y","text"],
+    ["fieldX","fields.x","text"],["fieldY","fields.y","text"],["lineMissingValues","lineMissingValues","text"],
     ["dataLocale","dataLocale","text"],["csvDelimiter","csv.delimiter","text"],["csvDecimal","csv.decimal","text"]
   ];
 
@@ -5124,10 +5357,18 @@
           <input id="axisReferenceOpacity-${which}" type="number" data-path="${a}.referenceLines.opacity" data-type="num" min="0" max="1" step="0.05" />
         </div>
         <div class="row"><label for="axisReferenceLabels-${which}">Показывать подписи линий</label>${sw(`${a}.referenceLines.showLabels`, `axisReferenceLabels-${which}`)}</div>
-        <div class="field"><label for="axisReferencePosition-${which}">Расположение подписей</label>
+        <div class="field"><label for="axisReferencePosition-${which}">
+          ${which === "x" ? "Подписи вертикальных линий" : "Подписи горизонтальных линий"}
+        </label>
           <select id="axisReferencePosition-${which}" data-path="${a}.referenceLines.labelPosition" data-type="text">
-            ${REFERENCE_LABEL_POSITIONS.map(([key, label]) => `<option value="${key}">${label}</option>`).join("")}
+            ${REFERENCE_LABEL_POSITIONS.map(([key, vertical, horizontal]) =>
+              `<option value="${key}">${which === "x" ? vertical : horizontal}</option>`
+            ).join("")}
           </select></div>
+        <div id="axisCustomReferences-${which}" hidden>
+          <div data-reference-list></div>
+          <button type="button" class="btn" data-reference-add>Добавить опорную линию</button>
+        </div>
       </div>
     `;
   }
@@ -5192,6 +5433,50 @@
     if (el.textContent !== message) el.textContent = message;
     el.hidden = !message;
   }
+  function syncCustomReferenceControls(which, quant){
+    const host = document.getElementById(`axisCustomReferences-${which}`);
+    host.hidden = !quant;
+    const list = host.querySelector("[data-reference-list]");
+    if (!quant) {
+      if (list.dataset.rows !== undefined) {
+        list.replaceChildren();
+        delete list.dataset.rows;
+      }
+      return;
+    }
+    const lines = state.style.axes[which].referenceLines.custom;
+    const percent = isBarStackNorm(state.chartType) && which === valueAxisChannel();
+    const key = `${lines.length}|${percent}`;
+    if (list.dataset.rows === key) return;
+    list.dataset.rows = key;
+    const valueLabel = percent ? "Значение, п. п." : "Значение";
+    list.innerHTML = lines.map((line, index) => {
+      const path = `style.axes.${which}.referenceLines.custom.${index}`;
+      return `<div class="row">
+        <input type="number" step="any" aria-label="${valueLabel}" placeholder="${valueLabel}"
+          data-path="${path}.value" data-type="numOrNull" value="${line.value ?? ""}" />
+        <input type="text" aria-label="Подпись линии" placeholder="Подпись линии"
+          data-path="${path}.label" data-type="text" value="${escHtml(line.label)}" />
+        <button type="button" class="btn icon" data-reference-remove="${index}" title="Удалить опорную линию" aria-label="Удалить опорную линию">×</button>
+      </div>`;
+    }).join("");
+    bindGeneric();
+  }
+  function bindCustomReferenceControls(which){
+    const host = document.getElementById(`axisCustomReferences-${which}`);
+    const add = host.querySelector("[data-reference-add]");
+    host.addEventListener("click", event => {
+      const remove = event.target.closest("[data-reference-remove]");
+      if (!remove && event.target !== add) return;
+      const lines = state.style.axes[which].referenceLines.custom;
+      const index = remove ? Number(remove.dataset.referenceRemove) : lines.length;
+      if (remove) lines.splice(index, 1);
+      else lines.push({ value: null, label: "" });
+      render();
+      const inputs = host.querySelectorAll("input[type=number]");
+      (inputs[Math.min(index, inputs.length - 1)] || add).focus();
+    });
+  }
   function syncAxisTickControls(){
     for (const which of ["x", "y"]) {
       const host = document.getElementById(`axisTickControls-${which}`);
@@ -5206,6 +5491,7 @@
         if (group) group.hidden = references.hidden;
         const zero = document.getElementById(`axisReference-${which}-zero`)?.closest(".row");
         if (zero) zero.style.display = axis?.quant ? "" : "none";
+        syncCustomReferenceControls(which, axis?.quant);
       }
       const type = [axis?.type, axisHasDates(axis), isBarStackNorm(state.chartType), state.dataLocale, i18nLang()].join("|");
       if (host.dataset.axisType !== type) {
@@ -5241,6 +5527,7 @@
   function buildAxes(){
     document.getElementById("axisX").innerHTML = axisBlock("x");
     document.getElementById("axisY").innerHTML = axisBlock("y");
+    for (const which of ["x", "y"]) bindCustomReferenceControls(which);
     refreshPanelSubGroups(document.getElementById("axisX"));
     refreshPanelSubGroups(document.getElementById("axisY"));
     syncAxisTickControls();
@@ -5251,6 +5538,46 @@
 
   /* ── Генерация правой панели: концевые маркеры ── */
   const emSwitch = path => `<span class="switch"><input type="checkbox" data-path="${path}" data-type="bool" /><span class="track"></span></span>`;
+  const END_LABEL_SIDES = [["left", "Слева (начало линии)"], ["right", "Справа (конец линии)"]];
+  function syncEndLabelControls(){
+    const host = document.getElementById("endLabelOverrides");
+    if (!host) return;
+    const seriesValues = hasEndLabels() ? endLabelSeriesValues() : [];
+    document.getElementById("endLabelTableHint").hidden = seriesValues.length <= 1;
+    host.hidden = seriesValues.length !== 1;
+    if (host.hidden) return;
+    const select = host.querySelector("select");
+    const em = state.style.endMarkers;
+    const activeSides = [...select.options].filter(option => {
+      option.hidden = option.disabled = !em[option.value].label;
+      return !option.disabled;
+    });
+    if (!em[select.value]?.label) select.value = activeSides[0].value;
+    select.closest(".field").hidden = activeSides.length <= 1;
+    const custom = em[select.value].labelOverrides.find(entry => entry.series === seriesValues[0]);
+    for (const input of host.querySelectorAll("[data-end-label-part]")) {
+      const part = input.dataset.endLabelPart;
+      input.closest(".field").hidden = !(part === "name" ? em.showName : em.showValue);
+      const text = custom?.[part] ?? "";
+      if (input.value !== text) input.value = text;
+    }
+  }
+  function bindEndLabelControls(){
+    const host = document.getElementById("endLabelOverrides");
+    const select = host.querySelector("select");
+    select.addEventListener("change", syncEndLabelControls);
+    host.addEventListener("input", event => {
+      const part = event.target.dataset.endLabelPart;
+      if (!part || host.hidden) return;
+      const [series] = endLabelSeriesValues();
+      const overrides = state.style.endMarkers[select.value].labelOverrides;
+      const index = overrides.findIndex(entry => entry.series === series);
+      const custom = { series, name: "", value: "", ...overrides[index], [part]: event.target.value };
+      if (index >= 0) overrides.splice(index, 1);
+      if (custom.name || custom.value) overrides.push(custom);
+      render();
+    });
+  }
   function endMarkerSide(side, label){
     const b = `style.endMarkers.${side}`;
     return `
@@ -5281,12 +5608,23 @@
       + `<p class="panel-sub">Содержание подписи</p>`
       + `<div class="row"><label>Подпись ряда</label>${emSwitch("style.endMarkers.showName")}</div>`
       + `<div class="row"><label>Подпись значения</label>${emSwitch("style.endMarkers.showValue")}</div>`
+      + `<p id="endLabelTableHint" class="panel-note" hidden>Для нескольких рядов лучше изменить имя ряда или значение в исходной таблице.</p>`
+      + `<div id="endLabelOverrides" hidden>
+          <div class="field"><label for="endLabelTarget">Конец линии</label><select id="endLabelTarget">
+            ${END_LABEL_SIDES.map(([side, label]) => `<option value="${side}">${label}</option>`).join("")}
+          </select></div>
+          <div class="field"><label for="endLabelNameOverride">Свой текст ряда</label>
+            <input id="endLabelNameOverride" type="text" data-end-label-part="name" placeholder="Авто" /></div>
+          <div class="field"><label for="endLabelValueOverride">Свой текст значения</label>
+            <input id="endLabelValueOverride" type="text" data-end-label-part="value" placeholder="Авто" /></div>
+        </div>`
       + endMarkerLabelCfg("name", "Подпись ряда")
       + endMarkerLabelCfg("value", "Подпись значения")
       + numberFormatControls("endNumberFormat", "style.endMarkers.value.numberFormat")
       + `<p class="panel-note" style="margin-top:10px;">Шрифт, размер, цвет и начертание — в разделе «Надписи» (Концевая подпись — ряд / значение).</p>`;
     refreshPanelSubGroups(document.getElementById("endMarkers"));
     refreshPanelSubGroups(document.getElementById("endLabels"));
+    bindEndLabelControls();
     bindGeneric();
   }
 
@@ -5520,6 +5858,7 @@
   }
   function applyGeneric(){
     syncAxisTickControls();
+    syncEndLabelControls();
     document.querySelectorAll("[data-path]").forEach(el => {
       const val = getPath(state, el.dataset.path);
       if (el.type === "checkbox" || el.dataset.type === "bool") {
@@ -6077,7 +6416,7 @@
       else el.value = val ?? "";
     }
     syncColorUI();
-    $("#dataset").value = state.dataset;
+    refreshDatasetSelect();
     updateCsvNameLabel();
     applyWorkspaceBg();
     applyDocGrid();
@@ -6104,6 +6443,8 @@
     const swapRow = document.getElementById("pointSwapAxesRow");
     const projSec = document.getElementById("pointProjectionsSection");
     const barPos = document.getElementById("valueLabelsBarPosRow");
+    const lineMissingRow = document.getElementById("lineMissingValuesRow");
+    if (lineMissingRow) lineMissingRow.hidden = !isLineFamily(state.chartType);
     if (hint) hint.style.display = isPt ? "block" : "none";
     if (hmHint) hmHint.style.display = isHm ? "block" : "none";
     if (opts) opts.style.display = isPt ? "block" : "none";
@@ -6161,6 +6502,7 @@
   function bindControls(){
     for (const [id, path, type] of BINDINGS){
       const el = document.getElementById(id); if (!el) continue;
+      if (TEXT_INPUT_IDS.includes(id)) el.addEventListener("focus", () => { textTokenTarget = el; });
       const evt = (type === "num" || (type === "text" && el.tagName !== "SELECT")) ? "input" : "change";
       el.addEventListener(evt, () => {
         let v = type==="bool" ? el.checked : (type==="num" ? parseFloat(el.value) : el.value);
@@ -6180,6 +6522,13 @@
         else {
           if (id === "colorMode") syncColorUI();
           if (id === "chartType") {
+            if ((valueAxisChannel(prevChartType) === "x") !== (valueAxisChannel(v) === "x")) {
+              [state.texts.axisTitleX, state.texts.axisTitleY] = [state.texts.axisTitleY, state.texts.axisTitleX];
+              const { axes, text } = state.style;
+              [axes.x.referenceLines, axes.y.referenceLines] = [axes.y.referenceLines, axes.x.referenceLines];
+              [text.referenceLabelX, text.referenceLabelY] = [text.referenceLabelY, text.referenceLabelX];
+              syncAxisTitleInputs();
+            }
             if (v === "point") ensurePointSeriesField();
             if (v === "heatmap") {
               if (prevChartType !== "heatmap") {
@@ -6191,7 +6540,6 @@
             }
             if (isBarStack(v)) ensureStackedBarSeries();
             syncChartTypeUI();
-            syncAxisTitlesFromFields(false);
             plotW = plotH = 0;
           }
           if (id === "fieldX" || id === "fieldY") {
@@ -6205,17 +6553,19 @@
     }
   }
 
-  /* выбор набора данных */
+  /* выбор примера */
   function refreshDatasetSelect(){
-    const sel = $("#dataset");
-    let opts = Object.entries(SAMPLES).map(([k,v]) => `<option value="${k}">${v.name}</option>`).join("");
-    if (state.csvValues?.length) opts += `<option value="__csv__">${escHtml(L("Мои данные (CSV)"))}</option>`;
-    sel.innerHTML = opts;
-    sel.value = state.dataset;
+    const sel = document.getElementById("dataset");
+    if (!sel) return;
+    const options = Object.keys(EXAMPLE_PROJECTS).map(id =>
+      `<option value="${id}">${escHtml(SAMPLES[id].name)}</option>`).join("");
+    sel.innerHTML = `<option value="" disabled hidden>${escHtml(L("Выбрать пример"))}</option>`
+      + options;
+    sel.value = Object.hasOwn(EXAMPLE_PROJECTS, state.dataset) ? state.dataset : "";
   }
   function refreshFieldSelects(){
     const cols = columns();
-    const optHtml = cols.map(c => `<option value="${c}">${c}</option>`).join("");
+    const optHtml = cols.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join("");
     const fx = $("#fieldX"), fy = $("#fieldY"), fs = $("#fieldSeries"), fpl = $("#fieldPointLabel");
     fx.innerHTML = optHtml; fy.innerHTML = optHtml;
     if (!state.fields.pointLabel) state.fields.pointLabel = "";
@@ -6238,17 +6588,11 @@
   }
 
   function bindDataControls(){
-    $("#dataset").addEventListener("change", e => {
-      state.dataset = e.target.value;
-      state.fields = state.dataset === STARTER_DATASET ? { ...STARTER_PROJECT.state.fields } : autoMapFields(columns());
-      refreshFieldSelects();
-      syncAxisTitlesFromFields(false);
-      if (state.chartType === "heatmap") {
-        ensureHeatmapSeriesField();
-        ensureHeatmapStops(heatmapValueField());
-      }
-      if (isBarStack(state.chartType)) ensureStackedBarSeries();
-      syncColorUI(); syncChartTypeUI(); render();
+    $("#dataset").addEventListener("change", async e => {
+      const id = e.target.value;
+      if (!Object.hasOwn(EXAMPLE_PROJECTS, id)) return;
+      state = exampleProjectState(id);
+      await showOpenedProject();
     });
     $("#fieldSeries").addEventListener("change", e => {
       state.fields.series = e.target.value;
@@ -6264,7 +6608,9 @@
     });
     $("#csvBtn").addEventListener("click", () => $("#csvFile").click());
     $("#csvExportBtn").addEventListener("click", exportCSV);
+    $("#csvTablePreviewBtn").addEventListener("click", openCurrentTablePreview);
     $("#csvFile").addEventListener("change", e => { if (e.target.files[0]) loadCSV(e.target.files[0]); e.target.value=""; });
+    bindCsvMatrixControls();
   }
 
   function bindActions(){
@@ -6433,8 +6779,10 @@
     });
   }
   // Термины предустановленных наборов (имена полей и рядов) — вместе с языком.
-  function remapSampleTermsInState(to){
-    const map = v => i18nDataTerm(v, to);
+  function remapSampleTermsInState(to, exampleTerms = {}){
+    const terms = to === "en" ? exampleTerms
+      : Object.fromEntries(Object.entries(exampleTerms).map(([ru, en]) => [en, ru]));
+    const map = v => Object.hasOwn(terms, v) ? terms[v] : i18nDataTerm(v, to);
     const f = state.fields;
     f.x = map(f.x);
     f.y = map(f.y);
@@ -6449,6 +6797,18 @@
       for (const k in src) out[map(k)] = src[k];
       state.style[key] = out;
     }
+    for (const [side] of END_LABEL_SIDES) {
+      for (const entry of state.style.endMarkers[side].labelOverrides) {
+        if (typeof entry.series === "string") entry.series = map(entry.series);
+      }
+    }
+    for (const axis of Object.values(state.style.axes)) {
+      for (const line of axis.referenceLines.custom) {
+        if (Object.hasOwn(terms, line.label)) line.label = terms[line.label];
+      }
+    }
+    const endFormat = state.style.endMarkers.value.numberFormat;
+    if (Object.hasOwn(terms, endFormat.suffix)) endFormat.suffix = terms[endFormat.suffix];
   }
   function setLanguage(lang){
     const next = lang === "ru" ? "ru" : "en";
@@ -6460,14 +6820,19 @@
     SAMPLES = SAMPLES_BY_LANG[next];
     const now = defaultState();
     // Оставшиеся по умолчанию тексты диаграммы переводим вместе с интерфейсом.
-    if (state.dataset === STARTER_DATASET && STARTER_PROJECT) {
-      translateUneditedChartTexts(state.texts, starterProjectTexts(previousLang), starterProjectTexts(next));
-      if (state.dataLocale === prev.dataLocale) state.dataLocale = now.dataLocale;
+    const example = EXAMPLE_PROJECTS[state.dataset];
+    if (example) {
+      const from = example[previousLang].state;
+      const to = example[next].state;
+      translateUneditedChartTexts(state.texts, from.texts, to.texts);
+      if (state.dataLocale === from.dataLocale) state.dataLocale = to.dataLocale;
+    } else if (state.dataset === BILLIONAIRE_DATASET) {
+      translateUneditedChartTexts(state.texts, billionaireExampleTexts(previousLang), billionaireExampleTexts(next));
     } else {
       const keys = ["title", "subtitle", "footerCopyright", "footerSources"];
       translateUneditedChartTexts(state.texts, prev.texts, now.texts, keys);
     }
-    if (state.dataset !== "__csv__") remapSampleTermsInState(next);
+    if (state.dataset !== "__csv__") remapSampleTermsInState(next, example?.terms);
     i18nApplyDocumentMeta();
     i18nApplyDom(document.body);
     syncLangSwitch();
@@ -6516,22 +6881,41 @@
   function starterProjectTexts(lang){
     return { ...STARTER_PROJECT.state.texts, ...(lang === "ru" ? STARTER_TEXTS_RU : {}) };
   }
-  function starterProjectState(){
-    const base = defaultState();
-    if (!STARTER_PROJECT) return base;
-    const project = STARTER_PROJECT.state;
-    return {
-      ...base,
-      chartType: project.chartType,
-      dataset: STARTER_DATASET,
-      fields: { ...project.fields },
-      texts: starterProjectTexts(i18nLang()),
-      size: { ...project.size },
-      workspaceBg: { ...project.workspaceBg },
-      docGrid: { ...project.docGrid },
-      csv: { ...project.csv },
-      style: migrateStyle(project.style)
+  function billionaireExampleTexts(lang){
+    const ru = {
+      title: BILLIONAIRE_NAME, subtitle: BILLIONAIRE_SUBTITLE,
+      comment: "Подписка на завтра, аренда облачной тени и знакомства для одиноких носков.",
+      footerSources: "Журнал «Фантик» · все персонажи и доходы вымышлены."
     };
+    return lang === "ru" ? ru : Object.fromEntries(Object.entries(ru).map(([key, value]) => [key, tEn(value)]));
+  }
+  function migrateBillionaireExampleTexts(){
+    const previous = i18nLang() === "ru"
+      ? {
+          title: "Топ-10 миллиардеров · условные доходы", subtitle: "Условные доходы в млн долларов США.",
+          footerSources: "Состав десятки по годовому рейтингу Forbes на 1 марта 2026 года."
+        }
+      : {
+          title: "Top 10 billionaires · illustrative income", subtitle: "Illustrative income in USD millions.",
+          footerSources: "Top ten from the annual Forbes ranking as of March 1, 2026."
+        };
+    translateUneditedChartTexts(state.texts, previous, billionaireExampleTexts(i18nLang()));
+  }
+  function updateBillionaireExampleTexts(dataset, entering){
+    const lang = i18nLang();
+    const defaults = dataset === STARTER_DATASET && STARTER_PROJECT ? starterProjectTexts(lang) : defaultState().texts;
+    const example = billionaireExampleTexts(lang);
+    translateUneditedChartTexts(state.texts, entering ? defaults : example, entering ? example : defaults, Object.keys(example));
+    for (const [key, id] of [["title", "title"], ["subtitle", "subtitle"], ["comment", "comment"], ["footerSources", "footSrc"]]) {
+      const input = document.getElementById(id);
+      if (input) input.value = state.texts[key] ?? "";
+    }
+  }
+  function starterProjectState(){
+    return STARTER_PROJECT ? exampleProjectState(STARTER_DATASET) : defaultState();
+  }
+  function exampleProjectState(id){
+    return projectState({ ...EXAMPLE_PROJECTS[id][i18nLang()].state, dataset: id });
   }
   async function init(){
     state = starterProjectState();

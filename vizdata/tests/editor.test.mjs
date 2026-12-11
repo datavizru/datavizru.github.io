@@ -21,7 +21,7 @@ function editor({ browserRenderer = false } = {}) {
       addEventListener() {}
     }
   });
-  for (const file of ['i18n.js', 'js/csv.js', 'Examples/star-wars-project.js', 'js/editor.js']) {
+  for (const file of ['i18n.js', 'js/csv.js', 'Examples/star-wars-project.js', 'Examples/extra-projects.js', 'js/editor.js']) {
     vm.runInContext(readFileSync(new URL('../' + file, import.meta.url), 'utf8'), context, { filename: file });
   }
   const run = expression => JSON.parse(vm.runInContext(`JSON.stringify(${expression})`, context));
@@ -59,6 +59,104 @@ test('CSV export preserves column order, missing values, quoting and decimal set
   assert.equal(run('CsvParser.normalizeNumber("1,2e-7", ",")'), 1.2e-7);
   assert.equal(run(`CsvParser.stringify([{ Value: 12.5 }], { delimiter: ",", decimal: "," })`),
     'Value\r\n"12,5"\r\n');
+});
+
+test('CSV matrices flatten multilevel headers without losing blanks, zeroes or quoted cells', () => {
+  const run = editor();
+  const text = '\uFEFF;;2025;;2026;\r\nРегион;Город;I;II;I;II\r\n'
+    + 'Север;"А; Б";1,5;0;;2\r\n;"В\r\nГ";3;4;5;6\r\nЮг;;7;8;9;10';
+  const result = run(`(() => {
+    i18nSetLang("ru");
+    state.dataLocale = "ru-RU";
+    const matrix = csvParser.readMatrix(${JSON.stringify(text)});
+    const dims = { headerRows: 2, headerColumns: 2 };
+    const result = csvParser.flattenMatrix(matrix, dims);
+    const preview = csvParser.flattenMatrix(matrix, { ...dims, limit: 5 });
+    const csv = CsvParser.stringify(result.rows, { delimiter: matrix.delimiter });
+    return { ...result, preview, parsed: parseCsvText(csv).rows, delimiter: matrix.delimiter };
+  })()`);
+  assert.equal(result.delimiter, ';');
+  assert.equal(result.rowCount, 12);
+  const sourceColumns = ['Регион', 'Город', 'Столбец 1', 'Столбец 2', 'Значение'];
+  assert.deepEqual(result.columns, ['Регион', 'Город', 'Столбец 1', 'Столбец 2', 'Заголовок строки', 'Заголовок столбца', 'Значение']);
+  assert.deepEqual(result.fields, { row: 'Заголовок строки', column: 'Заголовок столбца', value: 'Значение' });
+  assert.deepEqual(result.preview.rows, result.rows.slice(0, 5));
+  const sourceValues = row => sourceColumns.map(column => row[column]);
+  assert.deepEqual(result.parsed.slice(0, 3).map(sourceValues), [
+    ['Север', 'А; Б', 2025, 'I', 1.5], ['Север', 'А; Б', 2025, 'II', 0], ['Север', 'А; Б', 2026, 'I', '']
+  ]);
+  assert.deepEqual(sourceValues(result.parsed[4]), ['Север', 'В\r\nГ', 2025, 'I', 3]);
+  assert.deepEqual(sourceValues(result.parsed[8]), ['Юг', '', 2025, 'I', 7]);
+});
+
+test('flattening validates its dimensions and keeps output field names unique', () => {
+  const run = editor();
+  const matrix = 'Value,Column,A\nx,y,2';
+  assert.throws(() => run(`csvParser.flattenMatrix(csvParser.readMatrix(${JSON.stringify(matrix)}), {headerRows: 2, headerColumns: 2})`),
+    /Leave at least one row and one column/);
+  const result = run(`csvParser.flattenMatrix(csvParser.readMatrix(${JSON.stringify(matrix)}), {headerRows: 1, headerColumns: 2})`);
+  assert.deepEqual(result.columns, ['Value', 'Column', 'Column 2', 'Value 2']);
+  assert.deepEqual(result.rows, [{ Value: 'x', Column: 'y', 'Column 2': 'A', 'Value 2': '2' }]);
+});
+
+test('the billionaire preview retains its wide source and can be unpivoted into 100 records', () => {
+  const run = editor();
+  const source = readFileSync(new URL('../Examples/billionaire-income-demo.csv', import.meta.url), 'utf8');
+  assert.equal(run('BILLIONAIRE_CSV'), source.replace(/\r\n/g, '\n').trimEnd());
+  const { widths, rowCount, rows, preview, parsedSource, previewFields, fields, timeAxis } = run(`(() => {
+    state.dataset = BILLIONAIRE_DATASET;
+    state.chartType = "line";
+    const preview = currentValues();
+    const previewFields = autoMapFields(columns());
+    const parsedSource = parseCsvText(billionaireExampleCsv("en")).rows;
+    const matrix = csvParser.readMatrix(billionaireExampleCsv("en"));
+    const result = csvParser.flattenMatrix(matrix, {
+      headerRows: 1, headerColumns: 1, columnName: "Billionaire", valueName: "Income, millions of wrappers"
+    });
+    const data = CsvParser.stringify(result.rows, { delimiter: matrix.delimiter });
+    state.csvValues = parseCsvText(data).rows;
+    state.dataset = "__csv__";
+    state.chartType = "line";
+    state.fields = { x: result.fields.row, y: result.fields.value, series: result.fields.column };
+    const { field, type, scale } = encodingDef().x;
+    return {
+      ...result, widths: matrix.records.map(row => row.length), rows: state.csvValues,
+      preview, parsedSource, previewFields,
+      timeAxis: { field, type, scale: scale.type, dates: axisCategories(field) }
+    };
+  })()`);
+  assert.deepEqual(widths, Array(11).fill(11));
+  assert.equal(preview.length, 10);
+  assert.ok(preview.every(row => Object.keys(row).length === 11));
+  assert.deepEqual(preview, parsedSource);
+  assert.deepEqual(previewFields, { x: 'Date', y: 'Vera Prokrastinova', series: '', pointLabel: '' });
+  assert.equal(rowCount, 100);
+  assert.equal(rows.length, 100);
+  assert.deepEqual(fields, { row: 'Date', column: 'Billionaire', value: 'Income, millions of wrappers' });
+  assert.equal(new Set(rows.map(row => JSON.stringify([row[fields.row], row[fields.column]]))).size, 100);
+  assert.equal(new Set(rows.map(row => row.Billionaire)).size, 10);
+  assert.deepEqual(rows.at(-1), {
+    Date: '2026-10-01', Billionaire: 'Grigory Soglasov', 'Income, millions of wrappers': 120
+  });
+  assert.equal(rows.find(row => row.Date === '2026-03-01' && row.Billionaire === 'Alisa Kroshkina')[fields.value], 3.14);
+  assert.ok(rows.filter(row => row.Billionaire === 'Fyodor Nosochkin').every(row => row[fields.value] % 2 === 0));
+  assert.deepEqual(timeAxis, {
+    field: 'Date', type: 'temporal', scale: 'utc',
+    dates: Array.from({ length: 10 }, (_, i) => `2026-${String(i + 1).padStart(2, '0')}-01`)
+  });
+});
+
+test('matrix chart fields distinguish repeated headers and headers equivalent after parsing', () => {
+  const run = editor();
+  const result = run(`(() => {
+    const csv = "Category;01;1\\nA;1;2\\nA;3;4";
+    const flat = csvParser.flattenMatrix(csvParser.readMatrix(csv), { headerRows: 1, headerColumns: 1 });
+    const parsed = parseCsvText(CsvParser.stringify(flat.rows, { delimiter: ";" }));
+    return { fields: flat.fields, rows: parsed.rows };
+  })()`);
+  assert.deepEqual(result.fields, { row: 'Row header', column: 'Column header', value: 'Value' });
+  const pairs = result.rows.map(row => [row['Row header'], row['Column header']]);
+  assert.equal(new Set(pairs.map(pair => JSON.stringify(pair))).size, 4);
 });
 
 for (const type of ['bar','barh','barStack','barhStack','barStackNorm','barhStackNorm','lollipop','lollipopH']) {
@@ -135,6 +233,75 @@ test('starter follows the interface language and shares its rows with the previe
   assert.deepEqual(edited, { ...project.state.texts, title: 'Мой заголовок' });
 });
 
+test('Star Wars 2 follows Star Wars 1 and keeps its own styling in both languages', () => {
+  const run = editor();
+  assert.deepEqual(run('Object.keys(EXAMPLE_PROJECTS)').slice(0, 3), ['starWars', 'starWars2', 'starWars3']);
+  for (const [lang, name, subtitle, locale] of [
+    ['ru', 'Звёздные войны 2', 'Средние оценки пользователей IMDb для эпизодов I–IX', 'ru-RU'],
+    ['en', 'Star Wars 2', 'Average IMDb user ratings for Episodes I–IX', 'en-US']
+  ]) {
+    run(`(i18nSetLang("${lang}"), true)`);
+    const project = run('exampleProjectState("starWars2")');
+    assert.equal(run(`SAMPLES_BY_LANG.${lang}.starWars2.name`), name);
+    assert.deepEqual(run(`SAMPLES_BY_LANG.${lang}.starWars2.values`), run(`SAMPLES_BY_LANG.${lang}.starWars.values`));
+    assert.equal(project.texts.subtitle, subtitle);
+    assert.equal(project.dataLocale, locale);
+    assert.equal(project.style.markColor, '#000000');
+    assert.equal(project.style.valueLabels.show, true);
+    assert.equal(project.style.axes.y.labels.show, false);
+    assert.equal(run('starterProjectState().dataset'), 'starWars');
+  }
+});
+
+test('Star Wars 3 localizes the trilogies and keeps its date range in both languages', () => {
+  const run = editor();
+  for (const [lang, name, trilogies] of [
+    ['ru', 'Звёздные войны 3', ['Преквелы', 'Оригинальная трилогия', 'Сиквелы']],
+    ['en', 'Star Wars 3', ['Prequel', 'Original Trilogy', 'Sequel']]
+  ]) {
+    run(`(i18nSetLang("${lang}"), SAMPLES = SAMPLES_BY_LANG.${lang}, state = exampleProjectState("starWars3"), true)`);
+    assert.equal(run('SAMPLES.starWars3.name'), name);
+    assert.equal(run('state.chartType'), 'line');
+    assert.equal(run('encodingDef().x.type'), 'temporal');
+    assert.deepEqual(run('seriesOrder(state.fields.series)'), trilogies);
+    assert.deepEqual(run('currentValues().map(({ "Release Date": date, Rating, Episode }) => [date, Rating, Episode])'),
+      run('SAMPLES.starWars.values.map(({ "Release Date": date, Rating, Episode }) => [date, Rating, Episode])'));
+    assert.deepEqual(run('timeAxisBounds(state.style.axes.x.range)'), {
+      start: Date.UTC(1976, 0, 1), end: Date.UTC(2026, 0, 1), invalidStart: false, invalidEnd: false, reversed: false
+    });
+  }
+});
+
+test('the three other line examples keep their data and localize chart labels and fields', () => {
+  const run = editor();
+  for (const [id, ruName, enName, count, ruValueField, enValueField] of [
+    ['russiaInflation', 'Инфляция в России', 'Russia Inflation', 84, 'Инфляция за год', 'Year-over-year inflation'],
+    ['usTradeDeficit', 'Торговый дефицит США', 'U.S. Trade Deficit', 418, 'BOPGSTB', 'BOPGSTB'],
+    ['larryEllison', 'Ларри Эллисон', 'Larry Ellison', 129, 'net_worth_usd_billions', 'net_worth_usd_billions']
+  ]) {
+    const variants = run(`EXAMPLE_PROJECTS["${id}"]`);
+    assert.deepEqual([variants.ru.name, variants.en.name], [ruName, enName]);
+    assert.equal(variants.ru.state.csvValues.length, count);
+    assert.deepEqual(variants.en.state.csvValues.map(row => row[enValueField]),
+      variants.ru.state.csvValues.map(row => row[ruValueField]));
+    assert.match(variants.en.state.texts.title, /^[A-Z]/);
+    assert.match(variants.en.state.texts.footerSources, /^Source:/);
+    const spec = run(`(() => {
+      state = exampleProjectState("${id}");
+      plotW = 400; plotH = 300; frameContentW = 400;
+      return buildSpec();
+    })()`);
+    assert.equal(spec.data.values.length, count);
+    assert.equal(run('state.dataLocale'), 'en-US');
+    assert.equal(run('encodingDef().y.field'), enValueField);
+    assert.equal(run('encodingDef().x.type'), 'temporal');
+  }
+  assert.equal(run('SAMPLES_BY_LANG.en.russiaInflation.values[0].Month'), 'January');
+  assert.equal(run('EXAMPLE_PROJECTS.russiaInflation.en.state.style.axes.y.referenceLines.custom[0].label'), '4% target');
+  assert.equal(run('EXAMPLE_PROJECTS.usTradeDeficit.en.state.style.axes.x.range.start'), '2000-01-01');
+  assert.equal(run('EXAMPLE_PROJECTS.larryEllison.en.state.style.endMarkers.value.numberFormat.suffix'), ' bn');
+});
+
 test('Vega renders different number formats on the axes, values and line ends', async () => {
   const run = withData({ browserRenderer: true });
   const spec = run(`(() => {
@@ -158,6 +325,33 @@ test('Vega renders different number formats on the axes, values and line ends', 
   } finally {
     view.finalize();
   }
+});
+
+test('line charts break or connect at a blank without moving a real zero', async () => {
+  const run = withData({ browserRenderer: true });
+  run(`(() => {
+    state.fields = { x: "x", y: "y", series: "" };
+    state.csvValues = [
+      { x: 1, y: 2 }, { x: 2, y: 0 }, { x: 3, y: "" },
+      { x: 4, y: " " }, { x: 5, y: 3 }, { x: 6, y: 5 }
+    ];
+    return true;
+  })()`);
+  for (const type of ['line', 'lineStepBefore', 'lineStepAfter']) {
+    for (const [mode, segments] of [['gap', 2], ['connect', 1]]) {
+      const spec = run(`(state.chartType = "${type}", state.lineMissingValues = "${mode}", buildSpec())`);
+      assert.deepEqual(spec.data.values.map(row => row.y), [2, 0, null, null, 3, 5]);
+      const view = new vega.View(vega.parse(vegaLite.compile(spec).spec), { renderer: 'none' });
+      try {
+        const path = (await view.toSVG()).match(/aria-roledescription="line mark"[^>]*\sd="([^"]+)"/)?.[1];
+        assert.ok(path, `${type} ${mode}`);
+        assert.equal((path.match(/M/g) || []).length, segments, `${type} ${mode}`);
+      } finally {
+        view.finalize();
+      }
+    }
+  }
+  assert.deepEqual(run('currentValues().map(row => row.y)'), [2, 0, '', ' ', 3, 5]);
 });
 
 test('custom percent formats preserve fractions and invalid specifiers fall back to auto', () => {
@@ -325,6 +519,83 @@ test('time formats and axis titles survive a style round trip and field updates'
   assert.equal(run('axisLabelsShow("y")'), false);
 });
 
+test('resetting axis titles uses the fields plotted on the visual axes', () => {
+  const run = withData();
+  run(`(() => {
+    state.csvValues = state.csvValues.map((row, i) => ({...row, Region: "Region " + i}));
+    state.fields.series = "Region";
+    state.fields.pointSwapAxes = true;
+    state.texts.legendTitle = "Мой заголовок легенды";
+    return true;
+  })()`);
+  for (const [type, x, y] of [
+    ['line', 'Год', 'Значение'],
+    ['barh', 'Значение', 'Год'],
+    ['point', 'Значение', 'Год'],
+    ['heatmap', 'Год', 'Region']
+  ]) {
+    assert.deepEqual(run(`(() => {
+      state.chartType = "${type}";
+      Object.assign(state.texts, { axisTitleX: "Свой X", axisTitleY: "Свой Y" });
+      syncAxisTitlesFromFields(false);
+      return [state.texts.axisTitleX, state.texts.axisTitleY, state.texts.legendTitle];
+    })()`), [x, y, 'Мой заголовок легенды']);
+  }
+});
+
+test('changing chart orientation moves titles and reference lines together with the plotted fields', () => {
+  const run = withData();
+  run(`(() => {
+    state.chartType = "bar";
+    state.texts.axisTitleX = "Период";
+    state.texts.axisTitleY = "Объём";
+    state.style.axes.x.referenceLines.custom = [{ value: 2020, label: "Граница периода" }];
+    Object.assign(state.style.axes.y.referenceLines, {
+      zero: true, opacity: 0.3, labelPosition: "leftTop",
+      custom: [{ value: 12.5, label: "Цель" }, { value: 40, label: "Порог" }]
+    });
+    state.style.text.referenceLabelY.color = "#a12b44";
+    const controls = {
+      axisTitleX: { addEventListener() {} },
+      axisTitleY: { addEventListener() {} },
+      chartType: { tagName: "SELECT", addEventListener(event, listener) { this.change = listener; } }
+    };
+    document.getElementById = id => controls[id] ?? null;
+    syncChartTypeUI = () => {};
+    render = () => {};
+    bindControls();
+    globalThis.selectChartType = type => {
+      controls.chartType.value = type;
+      controls.chartType.change();
+      const { x, y } = encodingDef();
+      return [[x.field, x.title], [y.field, y.title], [controls.axisTitleX.value, controls.axisTitleY.value]];
+    };
+    return true;
+  })()`);
+  const horizontal = [['Значение', 'Объём'], ['Год', 'Период'], ['Объём', 'Период']];
+  for (const type of ['barh', 'barhStack', 'barhStackNorm', 'lollipopH']) {
+    assert.deepEqual(run(`selectChartType("${type}")`), horizontal);
+  }
+  const horizontalRefs = run('referenceLineLayers(encodingDef())');
+  assert.equal(horizontalRefs.rules[0].encoding.y2.value, 'height');
+  assert.equal(horizontalRefs.rules[0].mark.opacity, 0.3);
+  assert.equal(horizontalRefs.labels[0].mark.color, '#a12b44');
+  assert.deepEqual(horizontalRefs.rules[0].data.values.map(({ value, label }) => [value, label]), [
+    [40, 'Порог'], [12.5, 'Цель'], [0, undefined]
+  ]);
+  assert.equal(run('state.style.axes.x.referenceLines.labelPosition'), 'leftTop');
+  assert.deepEqual(run('state.style.axes.y.referenceLines.custom'), [{ value: 2020, label: 'Граница периода' }]);
+  run('(state.texts.axisTitleY = "", state.style.axes.x.referenceLines.custom[1].label = "Новый порог")');
+  assert.deepEqual(run('selectChartType("lollipop")'), [['Год', null], ['Значение', 'Объём'], ['', 'Объём']]);
+  const verticalRefs = run('referenceLineLayers(encodingDef())');
+  assert.equal(verticalRefs.rules[0].encoding.x2.value, 'width');
+  assert.deepEqual(verticalRefs.rules[0].data.values.map(({ value, label }) => [value, label]), [
+    [40, 'Новый порог'], [12.5, 'Цель'], [0, undefined]
+  ]);
+  assert.deepEqual(run('state.style.axes.x.referenceLines.custom'), [{ value: 2020, label: 'Граница периода' }]);
+  assert.deepEqual(run('selectChartType("line")'), [['Год', null], ['Значение', 'Объём'], ['', 'Объём']]);
+});
+
 for (const type of ['bar', 'barh', 'barStack', 'barhStack', 'barStackNorm', 'barhStackNorm', 'point', 'area', 'heatmap']) {
   test(`${type}: shape outline toggles independently of fill`, () => {
     const run = withData();
@@ -371,7 +642,7 @@ for (const type of ['line', 'lineStepBefore', 'lineStepAfter', 'area']) {
           run(`(state.style.endMarkers = {...defaultState().style.endMarkers,
             ${side}: {...endSideDefault(), marker:${marker}, label:${label}, markerSize:10}})`);
           const layers = run('endMarkerLayers()');
-          assert.deepEqual(layers.map(l => l.mark.type), [marker && 'point', label && 'text'].filter(Boolean));
+          assert.deepEqual(layers.map(l => l.mark.type), [marker && 'point', label && 'text', label && 'text'].filter(Boolean));
           assert.equal(run('hasEndLabels()'), label);
           for (const layer of layers) {
             assert.deepEqual(layer.encoding.x, {field:'Год',type:'quantitative',sort:null});
@@ -407,8 +678,51 @@ test('end label content can be toggled while markers remain visible', () => {
     }
   }
   run(`(state.fields.series = '', state.style.endMarkers.showName = true, state.style.endMarkers.showValue = false, true)`);
-  assert.equal(run('hasEndLabels()'), false);
-  assert.equal(run('endMarkerLayers().length'), 2);
+  assert.equal(run('hasEndLabels()'), true);
+  const labels = run('endMarkerLayers().filter(layer => layer.mark.type === "text")');
+  assert.deepEqual(labels.map(layer => JSON.parse(layer.transform.at(-1).calculate)), ['Значение', 'Значение']);
+});
+
+test('only single-series charts apply custom end label text for each end', async () => {
+  const run = withData({ browserRenderer: true });
+  const spec = run(`(() => {
+    state.chartType = "line";
+    state.csvValues = [
+      { x: 1, y: 11, series: "North" }, { x: 2, y: 21, series: "North" }
+    ];
+    state.fields = { x: "x", y: "y", series: "series" };
+    const em = state.style.endMarkers;
+    em.left.label = em.right.label = true;
+    em.left.labelOverrides = [{ series: "North", value: "Start" }];
+    em.right.labelOverrides = [{ series: "North", name: 'North "A"', value: "21 < 25" }];
+    em.value.numberFormat.suffix = " units";
+    state.style = migrateStyle(cloneState(state.style));
+    return buildSpec();
+  })()`);
+  const view = new vega.View(vega.parse(vegaLite.compile(spec).spec), { renderer: 'none' });
+  try {
+    const svg = await view.toSVG();
+    for (const label of ['North', 'North "A"', 'Start', '21 &lt; 25']) {
+      assert.ok(svg.includes(`>${label}<`), label);
+    }
+    assert.doesNotMatch(svg, />(11|21) units</);
+  } finally {
+    view.finalize();
+  }
+  const multiSpec = run(`(() => {
+    state.csvValues.push({ x: 1, y: 13, series: "South" }, { x: 2, y: 23, series: "South" });
+    return buildSpec();
+  })()`);
+  const multiView = new vega.View(vega.parse(vegaLite.compile(multiSpec).spec), { renderer: 'none' });
+  try {
+    const svg = await multiView.toSVG();
+    assert.doesNotMatch(svg, />(North "A"|Start|21 &lt; 25)</);
+    for (const label of ['North', 'South', '11 units', '13 units', '21 units', '23 units']) {
+      assert.ok(svg.includes(`>${label}<`), label);
+    }
+  } finally {
+    multiView.finalize();
+  }
 });
 
 test('old end settings preserve visible annotations and new independent settings round-trip', () => {
@@ -446,7 +760,7 @@ for (const type of ['line', 'area']) {
       assert.equal(layer.mark.clip, layer.mark.type !== 'text');
     }
     const label = spec.layer.find(l => l.mark.type === 'text');
-    const filters = label.transform.filter(t => t.filter?.includes('datum["Значение"]')).map(t => t.filter).join(' && ');
+    const filters = label.transform.filter(t => t.filter?.startsWith('datum["Значение"]')).map(t => t.filter).join(' && ');
     assert.ok(filters);
     for (const [value, visible] of [[12.3,false],[12.4,true],[30.2,true],[30.3,false]]) {
       assert.equal(run(`(() => {const datum = {Значение:${value}}; return ${filters};})()`), visible);
@@ -700,10 +1014,10 @@ test('reference statistics use plotted axes, combine coincidences and respect bo
   })()`);
   const layers = run('referenceLineLayers(encodingDef())');
   assert.deepEqual(layers.rules[0].data.values.map(({ value, name }) => [value, name]), [
-    [10, 'Maximum'], [5, 'Mean'], [4, 'Median'], [0, 'Minimum']
+    [10, 'Max.'], [5, 'Mean'], [4, 'Med.'], [0, 'Min.']
   ]);
   assert.deepEqual(layers.rules[1].data.values.map(({ value, name }) => [value, name]), [
-    [12, 'Maximum'], [6, 'Mean'], [5.5, 'Median']
+    [12, 'Max.'], [6, 'Mean'], [5.5, 'Med.']
   ]);
   assert.equal(layers.labels[0].mark.align, 'left');
   assert.equal(layers.labels[1].encoding.x.value, 0);
@@ -732,6 +1046,8 @@ test('reference captions have six independent positions on either axis', () => {
     state.chartType = "point";
     state.style.axes.x.referenceLines.mean = true;
     state.style.axes.y.referenceLines.mean = true;
+    state.style.axes.x.referenceLines.custom = [{ value: 100, label: "A" }, { value: 101, label: "B" }];
+    state.style.axes.y.referenceLines.custom = [{ value: 15.7, label: "A" }, { value: 15.8, label: "B" }];
     return true;
   })()`);
   for (const [position, xBaseline, yBaseline, xAlign, yAlign] of [
@@ -749,8 +1065,47 @@ test('reference captions have six independent positions on either axis', () => {
     })()`);
     assert.deepEqual([x.mark.baseline, y.mark.baseline, x.mark.align, y.mark.align],
       [xBaseline, yBaseline, xAlign, yAlign], position);
+    const top = position.endsWith('Top');
+    const bottom = position.endsWith('Bottom');
+    assert.deepEqual(x.encoding.y.value, top ? 5 : { expr: bottom ? 'height - 5' : 'height / 2' });
+    assert.equal(y.encoding.y.field, 'value');
+    assert.equal(y.mark.dy, top ? -5 : bottom ? 5 : 0);
     if (position === 'leftSide') assert.ok(y.mark.dx < -5);
   }
+});
+
+test('custom numeric reference lines extend automatic bounds and label the selected values', async () => {
+  const run = withData({ browserRenderer: true });
+  const spec = run(`(() => {
+    state.chartType = "barh";
+    const axis = state.style.axes.x;
+    axis.referenceLines.zero = true;
+    axis.referenceLines.custom = [
+      { value: -7.5, label: "" }, { value: 0, label: "Baseline" },
+      { value: 50, label: 'Goal "A" & B' }, { value: null, label: "Draft" }
+    ];
+    axis.labels.numberFormat.suffix = " kg";
+    state.style = migrateStyle(cloneState(state.style));
+    return buildSpec();
+  })()`);
+  const [min, max] = run('encodingDef().x.scale.domain');
+  assert.ok(min <= -7.5 && max >= 50);
+  const view = new vega.View(vega.parse(vegaLite.compile(spec).spec), { renderer: 'none' });
+  try {
+    const svg = await view.toSVG();
+    assert.match(svg, />Goal "A" &amp; B</);
+    assert.match(svg, />Baseline</);
+    assert.match(svg, />[^<]*7\.5 kg</);
+    assert.doesNotMatch(svg, />Draft</);
+  } finally {
+    view.finalize();
+  }
+  run('Object.assign(state.style.axes.x.range, { min: 0, max: 40 })');
+  assert.deepEqual(run('referenceLineLayers(encodingDef()).rules[0].data.values.map(line => line.value)'), [0]);
+  run('(state.chartType = "barhStackNorm", state.style.axes.x.range.max = null, state.style.axes.x.referenceLines.showLabels = false)');
+  const layers = run('referenceLineLayers(encodingDef())');
+  assert.deepEqual(layers.rules[0].data.values.map(line => line.value), [0.5, 0]);
+  assert.deepEqual(layers.labels, []);
 });
 
 test('date references omit zero and normalized bars use segment shares', () => {
@@ -770,7 +1125,7 @@ test('date references omit zero and normalized bars use segment shares', () => {
   })()`);
   const dateLayers = run('referenceLineLayers(encodingDef())');
   assert.deepEqual(dateLayers.rules[0].data.values.map(({ value, name }) => [value, name]), [
-    [Date.parse('2026-12-03'), 'Среднее'], [Date.parse('2026-12-01'), 'Минимум']
+    [Date.parse('2026-12-03'), 'Сред.'], [Date.parse('2026-12-01'), 'Мин.']
   ]);
   assert.match(dateLayers.labels[0].transform[0].calculate, /utcFormat/);
   run('(state.chartType = "barStackNorm")');

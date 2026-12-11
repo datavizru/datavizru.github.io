@@ -176,15 +176,15 @@
         },
         {
           "value": "barh",
-          "label": "Линейчатая"
+          "label": "Брусковая"
         },
         {
           "value": "barhStack",
-          "label": "Линейчатая с накоплением"
+          "label": "Брусковая с накоплением"
         },
         {
           "value": "barhStackNorm",
-          "label": "Линейчатая нормированая"
+          "label": "Брусковая нормированная"
         },
         {
           "value": "lollipopH",

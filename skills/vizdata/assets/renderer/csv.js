@@ -64,46 +64,50 @@ const CsvParser = (() => {
     function stripCsvBom(text){
       return String(text || "").replace(/^\uFEFF/, "");
     }
-    function splitCsvLine(line, delimiter){
-      const out = [];
-      let cur = "", inQ = false;
-      for (let i = 0; i < line.length; i++) {
-        const ch = line[i];
-        if (inQ) {
+    function readRecords(text, delimiter, limit = Infinity){
+      const records = [];
+      let row = [], cell = "", quoted = false;
+      const finishRow = () => {
+        row.push(cell.trim());
+        if (row.length > 1 || row[0]) records.push(row);
+        row = [];
+        cell = "";
+      };
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (quoted) {
           if (ch === '"') {
-            if (line[i + 1] === '"') { cur += '"'; i++; }
-            else inQ = false;
-          } else cur += ch;
-        } else if (ch === '"') inQ = true;
-        else if (ch === delimiter) { out.push(cur); cur = ""; }
-        else cur += ch;
+            if (text[i + 1] === '"') { cell += '"'; i++; }
+            else quoted = false;
+          } else cell += ch;
+        } else if (ch === delimiter) {
+          row.push(cell.trim());
+          cell = "";
+        } else if (ch === "\r" || ch === "\n") {
+          finishRow();
+          if (records.length === limit) return records;
+          if (ch === "\r" && text[i + 1] === "\n") i++;
+        } else if (ch === '"' && !cell.trim()) quoted = true;
+        else cell += ch;
       }
-      out.push(cur);
-      return out.map(s => s.trim());
+      finishRow();
+      return records;
     }
-    function detectCsvDelimiter(headerLine){
+    function detectCsvDelimiter(text, sampleSize = 1){
       const candidates = [";", "\t", "|", ","];
-      let best = ",", bestN = 0;
+      let best = ",", bestN = 1;
       for (const d of candidates) {
-        const n = splitCsvLine(headerLine, d).length;
+        const n = readRecords(text, d, sampleSize).reduce((width, row) => Math.max(width, row.length), 0);
         if (n > bestN) { bestN = n; best = d; }
       }
-      return bestN > 1 ? best : ",";
+      return best;
     }
     function parseDelimitedRows(text, delimiter){
-      const lines = stripCsvBom(text).split(/\r?\n/).filter(l => l.trim() !== "");
-      if (!lines.length) return [];
-      const header = splitCsvLine(lines[0], delimiter);
+      const [header, ...records] = readRecords(text, delimiter);
+      if (!header) return [];
       if (header.length < 2) throw new Error(translate("нужно не меньше двух столбцов"));
-      const rows = [];
-      for (let i = 1; i < lines.length; i++) {
-        const cells = splitCsvLine(lines[i], delimiter);
-        if (!cells.some(c => c !== "")) continue;
-        const row = {};
-        header.forEach((h, j) => { row[h] = cells[j] != null ? cells[j] : ""; });
-        rows.push(row);
-      }
-      return rows;
+      return records.filter(cells => cells.some(Boolean))
+        .map(cells => Object.fromEntries(header.map((h, j) => [h, cells[j] ?? ""])));
     }
     function vegaCsvReadFormat(delimiter){
       if (delimiter === ",") return { type: "csv", parse: false };
@@ -122,12 +126,11 @@ const CsvParser = (() => {
       const src = stripCsvBom(text);
       const decimal = opts.decimal || ".";
       let delimiter = opts.delimiter != null ? opts.delimiter : ",";
-      const firstLine = src.split(/\r?\n/).find(l => l.trim() !== "") || "";
-      if (opts.autoDelimiter !== false && firstLine)
-        delimiter = detectCsvDelimiter(firstLine);
+      if (opts.autoDelimiter !== false) delimiter = detectCsvDelimiter(src);
       const rawRows = readCsvRows(src, delimiter);
       if (!rawRows.length) throw new Error(translate("пустой файл"));
-      const keyMap = sanitizeKeys(Object.keys(rawRows[0]));
+      const keys = Object.keys(rawRows[0]);
+      const keyMap = Object.fromEntries(uniqueColumnNames(keys).map((name, i) => [keys[i], name]));
       const rows = rawRows.map(row => {
         const out = {};
         for (const [k, v] of Object.entries(row))
@@ -142,18 +145,103 @@ const CsvParser = (() => {
       return { rows, delimiter };
     }
     // Безопасные имена колонок (без «.», «[», «]»), с устранением дублей.
-    function sanitizeKeys(keys){
-      const map = {}, used = new Set();
-      keys.forEach((k, i) => {
-        let name = String(k).replace(/[.\[\]]/g, "").replace(/\s+/g, " ").trim() || `col${i + 1}`;
+    function uniqueColumnNames(keys){
+      const used = new Set(["__proto__"]);
+      return keys.map((k, i) => {
+        const name = String(k).replace(/[.\[\]]/g, "").replace(/\s+/g, " ").trim() || `col${i + 1}`;
         let n = name, j = 2;
         while (used.has(n)) n = `${name} ${j++}`;
-        used.add(n); map[k] = n;
+        used.add(n);
+        return n;
       });
-      return map;
     }
 
-    return { parse };
+    function readMatrix(text, delimiter){
+      const src = stripCsvBom(text);
+      const separator = delimiter ?? detectCsvDelimiter(src, 8);
+      const records = readRecords(src, separator);
+      const width = records.reduce((max, row) => Math.max(max, row.length), 0);
+      if (records.length < 2 || width < 2) {
+        throw new Error(translate("Для преобразования нужны как минимум две строки и два столбца."));
+      }
+      return { records, width, delimiter: separator };
+    }
+
+    // Уровень с пустой ячейкой продолжается в пределах той же родительской группы.
+    function fillHeaderLevels(values, previous){
+      let parentChanged = false;
+      return values.map((value, i) => {
+        const label = value || (!parentChanged ? previous[i] : "") || "";
+        parentChanged ||= label !== previous[i];
+        return label;
+      });
+    }
+
+    function matrixHeaderField(headers, name, decimal, american){
+      const numberKey = label => String(normalizeNumber(label, decimal));
+      for (let level = headers[0].length - 1; level >= 0; level--) {
+        const labels = headers.map(levels => levels[level]);
+        if (!labels.every(Boolean)) continue;
+        const dates = labels.map(label => normalizeDate(label, american));
+        const keys = dates.every(Boolean) ? dates : labels.map(numberKey);
+        if (new Set(keys).size === headers.length) return { level };
+      }
+      const used = new Set();
+      const labels = headers.map((levels, i) => {
+        const base = levels.filter(Boolean).join(" · ") || `${name} ${i + 1}`;
+        let label = base, suffix = 2;
+        while (used.has(numberKey(label))) label = `${base} (${suffix++})`;
+        used.add(numberKey(label));
+        return label;
+      });
+      return { name, labels };
+    }
+
+    function flattenMatrix(matrix, {
+      headerRows, headerColumns, limit = Infinity, decimal = ".", locale = "en-US", columnName, valueName
+    }){
+      const { records, width } = matrix;
+      if (!Number.isInteger(headerRows) || headerRows < 1 || headerRows >= records.length
+        || !Number.isInteger(headerColumns) || headerColumns < 1 || headerColumns >= width) {
+        throw new Error(translate("Оставьте хотя бы одну строку и один столбец для значений."));
+      }
+      const headers = records.slice(0, headerRows);
+      const rowNames = Array.from({ length: headerColumns }, (_, i) =>
+        headers.map(row => row[i]).filter(Boolean).at(-1) || `${translate("Строка")} ${i + 1}`);
+      const columnNames = Array.from({ length: headerRows }, (_, i) =>
+        headerRows === 1 ? (columnName ?? translate("Столбец")) : `${translate("Столбец")} ${i + 1}`);
+      const columnHeaders = [];
+      for (let x = headerColumns; x < width; x++) {
+        columnHeaders.push(fillHeaderLevels(headers.map(row => row[x]), columnHeaders.at(-1) || []));
+      }
+      const rowHeaders = [];
+      for (let y = headerRows; y < records.length; y++) {
+        const values = Array.from({ length: headerColumns }, (_, i) => records[y][i]);
+        rowHeaders.push(fillHeaderLevels(values, rowHeaders.at(-1) || []));
+      }
+      const american = new Intl.Locale(locale).maximize().region === "US";
+      const rowField = matrixHeaderField(rowHeaders, translate("Заголовок строки"), decimal, american);
+      const columnField = matrixHeaderField(columnHeaders, translate("Заголовок столбца"), decimal, american);
+      const names = [...rowNames, ...columnNames];
+      const rowIndex = rowField.labels ? names.push(rowField.name) - 1 : rowField.level;
+      const columnIndex = columnField.labels ? names.push(columnField.name) - 1 : headerColumns + columnField.level;
+      const columns = uniqueColumnNames([...names, valueName ?? translate("Значение")]);
+      const fields = { row: columns[rowIndex], column: columns[columnIndex], value: columns.at(-1) };
+      const rows = [];
+      for (let y = 0; y < rowHeaders.length && rows.length < limit; y++) {
+        const record = records[y + headerRows];
+        for (let x = 0; x < columnHeaders.length && rows.length < limit; x++) {
+          const cells = [...rowHeaders[y], ...columnHeaders[x]];
+          if (rowField.labels) cells.push(rowField.labels[y]);
+          if (columnField.labels) cells.push(columnField.labels[x]);
+          cells.push(record[x + headerColumns] ?? "");
+          rows.push(Object.fromEntries(columns.map((name, i) => [name, cells[i]])));
+        }
+      }
+      return { columns, fields, rows, rowCount: rowHeaders.length * columnHeaders.length };
+    }
+
+    return { parse, readMatrix, flattenMatrix };
   }
   return { create, normalizeDate, normalizeNumber, stringify };
 })();

@@ -20,7 +20,7 @@
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500;1,600;1,700&family=Vollkorn:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,500;1,600;1,700;1,800;1,900&family=Vollkorn+SC:wght@400;600;700;900&family=Playfair+Display+SC:ital,wght@0,400;0,700;1,400&family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,500;1,600;1,700&family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&family=Source+Sans+3:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,500;1,600;1,700&family=Source+Serif+4:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,500;1,600;1,700&family=Source+Code+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&family=Source+Sans+Pro:ital,wght@0,300;0,400;0,600;0,700;1,400&family=Source+Serif+Pro:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet" />
 
   <!-- Локализация интерфейса (словари RU→EN) -->
-  <script src="./i18n.js?v=0.1.6.1"></script>
+  <script src="./i18n.js?v=0.1.7"></script>
   <!-- Локальные шрифты из папки Fonts/ (см. gen-fonts-manifest.mjs) -->
   <script src="./Fonts/fonts-manifest.js"></script>
   <!-- Шаблоны из папки templates/ (см. gen-templates-manifest.mjs) -->
@@ -31,7 +31,7 @@
   <script src="https://cdn.jsdelivr.net/npm/vega-lite@5/build/vega-lite.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/vega-embed@6/build/vega-embed.min.js"></script>
 
-  <link rel="stylesheet" href="./css/editor.css?v=0.1.5" />
+  <link rel="stylesheet" href="./css/editor.css?v=0.1.7" />
   <link rel="stylesheet" href="./css/language-switch.css">
 </head>
 <body>
@@ -80,18 +80,18 @@
         <div class="field">
           <label for="chartType">Вид графика</label>
           <select id="chartType">
-            <option value="bar">Столбчатая</option>
+            <option value="bar">Столбчатая с группировкой</option>
             <option value="barStack">Столбчатая с накоплением</option>
             <option value="barStackNorm">Столбчатая нормированая</option>
-            <option value="barh">Линейчатая</option>
-            <option value="barhStack">Линейчатая с накоплением</option>
-            <option value="barhStackNorm">Линейчатая нормированая</option>
+            <option value="barh">Брусковая с группировкой</option>
+            <option value="barhStack">Брусковая с накоплением</option>
+            <option value="barhStackNorm">Брусковая нормированная</option>
             <option value="lollipopH">Леденцовая горизонтальная</option>
             <option value="lollipop">Леденцовая вертикальная</option>
             <option value="line">Линейный график</option>
-            <option value="lineStepBefore">Ступенчатый график (ступень до значения)</option>
-            <option value="lineStepAfter">Ступенчатый график (ступень после значения)</option>
-            <option value="area">Площадная</option>
+            <option value="lineStepBefore">Ступенчатый график (до значения)</option>
+            <option value="lineStepAfter">Ступенчатый график (после значения)</option>
+            <option value="area">Площадная с накоплением</option>
             <option value="point">Точечная</option>
             <option value="heatmap">Тепловая карта</option>
           </select>
@@ -101,7 +101,7 @@
       <div class="section" id="leftSec-data">
         <p class="title">Данные</p>
         <div class="field">
-          <label>Набор для предпросмотра</label>
+          <label for="dataset">Примеры</label>
           <select id="dataset"></select>
         </div>
         <p class="panel-sub panel-sub--gap">Сопоставление полей</p>
@@ -127,6 +127,13 @@
           <label>Подпись точки (имя)</label>
           <select id="fieldPointLabel"></select>
         </div>
+        <div class="field" id="lineMissingValuesRow" hidden>
+          <label for="lineMissingValues">Пропуски в линии</label>
+          <select id="lineMissingValues">
+            <option value="gap">Разрывать линию</option>
+            <option value="connect">Соединять соседние точки</option>
+          </select>
+        </div>
         <div class="field">
           <label for="dataLocale">Локаль данных</label>
           <select id="dataLocale">
@@ -135,6 +142,7 @@
           </select>
         </div>
         <p class="panel-sub panel-sub--gap">Файл CSV</p>
+        <p class="panel-note" id="csvPreparationHint">Перед загрузкой CSV в проект данные можно отсортировать и отфильтровать в редакторе таблиц.</p>
         <div class="row" style="gap:8px;">
           <div style="flex:1;">
             <label class="panel-field-label" style="display:block;margin:0 0 4px;">Разделитель полей</label>
@@ -155,11 +163,13 @@
           </div>
         </div>
         <div class="btn-grid" style="margin-top:8px;">
-          <button type="button" class="btn" id="csvBtn">Загрузить CSV…</button>
+          <button type="button" class="btn" id="csvBtn" aria-describedby="csvPreparationHint">Загрузить CSV…</button>
           <button type="button" class="btn" id="csvExportBtn">Скачать CSV</button>
         </div>
         <input type="file" id="csvFile" accept=".csv,text/csv" class="hidden" />
         <div class="file-name" id="csvName"></div>
+        <button type="button" class="btn csv-matrix-button" id="csvTablePreviewBtn" aria-haspopup="dialog">Предпросмотр таблицы</button>
+        <button type="button" class="btn csv-matrix-button" id="csvMatrixBtn" aria-haspopup="dialog">В плоскую таблицу…</button>
       </div>
 
       <div class="section" id="leftSec-text">
@@ -167,12 +177,12 @@
         <ul class="text-char-hint" id="textCharHint"></ul>
         <div class="text-char-btns" id="textCharBtns"></div>
         <p class="panel-sub panel-sub--gap">Заголовок и подзаголовок</p>
-        <div class="field"><label>Заголовок</label><input type="text" id="title" class="text-input" /></div>
+        <div class="field"><label for="title">Заголовок</label><textarea id="title" class="text-input" rows="10"></textarea></div>
         <div class="row"><label style="flex:1;">Выравнивание</label><select data-path="style.text.title.align" data-type="text" style="flex:1;"><option value="left">Слева</option><option value="center">По центру</option><option value="right">Справа</option></select></div>
-        <div class="field"><label>Подзаголовок</label><input type="text" id="subtitle" class="text-input" /></div>
+        <div class="field"><label for="subtitle">Подзаголовок</label><textarea id="subtitle" class="text-input" rows="10"></textarea></div>
         <div class="row"><label style="flex:1;">Выравнивание</label><select data-path="style.text.subtitle.align" data-type="text" style="flex:1;"><option value="left">Слева</option><option value="center">По центру</option><option value="right">Справа</option></select></div>
         <p class="panel-sub panel-sub--gap">Легенда</p>
-        <div class="field"><label>Заголовок легенды</label><input type="text" id="legendTitle" class="text-input" placeholder="пусто — без заголовка" /></div>
+        <div class="field"><label for="legendTitle">Заголовок легенды</label><textarea id="legendTitle" class="text-input" rows="10" placeholder="пусто — без заголовка"></textarea></div>
         <p class="panel-sub panel-sub--gap">Заголовки осей</p>
         <div class="row" style="gap:8px;align-items:flex-end;">
           <div style="flex:1;min-width:0;">
@@ -183,7 +193,7 @@
             <label class="panel-field-label" style="display:block;margin:0 0 4px;">Заголовок оси Y</label>
             <input type="text" id="axisTitleY" class="text-input" placeholder="пусто — без подписи" />
           </div>
-          <button type="button" class="btn icon" id="btnResetAxisTitles" title="Сбросить: подставить имена столбцов X и Y" style="flex:none;margin-bottom:0;">↺</button>
+          <button type="button" class="btn icon" id="btnResetAxisTitles" title="Вернуть имена столбцов" aria-label="Вернуть имена столбцов" style="flex:none;margin-bottom:0;">↺</button>
         </div>
         <p class="panel-sub panel-sub--gap">Числовой формат</p>
         <div class="field"><label for="axisThousands">Разряды на осях</label>
@@ -219,10 +229,10 @@
           </select>
         </div>
         <p class="panel-sub panel-sub--gap">Подписи внизу</p>
-        <div class="field"><label>Комментарий под диаграммой</label><textarea id="comment" class="text-input" placeholder="Необязательно"></textarea></div>
+        <div class="field"><label for="comment">Комментарий под диаграммой</label><textarea id="comment" class="text-input" rows="10" placeholder="Необязательно"></textarea></div>
         <div class="row"><label style="flex:1;">Выравнивание</label><select data-path="style.text.comment.align" data-type="text" style="flex:1;"><option value="left">Слева</option><option value="center">По центру</option><option value="right">Справа</option></select></div>
-        <div class="field"><label>Футер · источники</label><input type="text" id="footSrc" class="text-input" /></div>
-        <div class="field"><label>Футер · копирайт</label><input type="text" id="footCopy" class="text-input" /></div>
+        <div class="field"><label for="footSrc">Футер · источники</label><textarea id="footSrc" class="text-input" rows="10"></textarea></div>
+        <div class="field"><label for="footCopy">Футер · копирайт</label><textarea id="footCopy" class="text-input" rows="10"></textarea></div>
         <div class="row"><label style="flex:1;">Выравнивание футера</label><select data-path="style.text.footer.align" data-type="text" style="flex:1;"><option value="left">Слева</option><option value="center">По центру</option><option value="right">Справа</option></select></div>
       </div>
 
@@ -449,7 +459,7 @@
         <p class="panel-sub panel-sub--gap">Легенда шкалы</p>
         <div class="row"><label>Ширина градиента, px</label><input type="number" data-path="style.heatmap.legendGradientLength" data-type="num" min="40" max="800" step="10" /></div>
         <div class="row"><label>Заголовок легенды</label><span class="switch"><input type="checkbox" data-path="style.heatmap.legendTitleShow" data-type="bool" /><span class="track"></span></span></div>
-        <p class="panel-note">Текст заголовка — из «Заголовок оси Y» в блоке «Текст».</p>
+        <p class="panel-note">Текст заголовка берётся из поля «Заголовок легенды» в разделе «Текст».</p>
       </div>
 
       <div class="section" id="rightSec-colors">
@@ -589,8 +599,54 @@
     </footer>
   </div>
 
-  <script src="./js/csv.js?v=0.1.5.1"></script>
+  <dialog class="csv-matrix-dialog" id="csvMatrixDialog" aria-labelledby="csvMatrixTitle">
+    <form>
+      <h2 id="csvMatrixTitle">В плоскую таблицу</h2>
+      <p>Укажите, сколько верхних строк и левых столбцов содержат заголовки. Каждая ячейка значений станет отдельной строкой.</p>
+      <div class="csv-matrix-source">
+        <button type="button" class="btn" id="csvMatrixChoose" autofocus>Выбрать CSV…</button>
+        <button type="button" class="btn" id="csvMatrixExample">Пример с миллиардерами</button>
+        <input type="file" id="csvMatrixFile" accept=".csv,text/csv" class="hidden" />
+        <span id="csvMatrixSource"></span>
+      </div>
+      <div class="csv-matrix-counts">
+        <div class="field">
+          <label for="csvMatrixHeaderColumns">Столбцы заголовков слева</label>
+          <input type="number" id="csvMatrixHeaderColumns" min="1" step="1" value="1" required disabled />
+        </div>
+        <div class="field">
+          <label for="csvMatrixHeaderRows">Строки заголовков сверху</label>
+          <input type="number" id="csvMatrixHeaderRows" min="1" step="1" value="1" required disabled />
+        </div>
+      </div>
+      <section id="csvMatrixSourceSection" hidden>
+        <h3 id="csvMatrixSourceTitle">Исходная таблица</h3>
+        <div id="csvMatrixSourcePreview" class="csv-matrix-preview" role="region" aria-labelledby="csvMatrixSourceTitle" tabindex="0"></div>
+      </section>
+      <p id="csvMatrixSummary" role="status"></p>
+      <section id="csvMatrixPreviewSection" hidden>
+        <h3 id="csvMatrixPreviewTitle">Плоская таблица</h3>
+        <div id="csvMatrixPreview" class="csv-matrix-preview" role="region" aria-labelledby="csvMatrixPreviewTitle" tabindex="0"></div>
+      </section>
+      <div class="csv-matrix-actions">
+        <button type="button" class="btn" id="csvMatrixCancel">Отмена</button>
+        <button type="submit" class="btn primary" id="csvMatrixApply" disabled>Загрузить плоскую таблицу</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="csv-matrix-dialog csv-table-dialog" id="csvTablePreviewDialog" aria-labelledby="csvTablePreviewTitle">
+    <h2 id="csvTablePreviewTitle">Предпросмотр таблицы</h2>
+    <p id="csvTablePreviewSummary"></p>
+    <div id="csvTablePreview" class="csv-matrix-preview" role="region" aria-labelledby="csvTablePreviewTitle" tabindex="0"></div>
+    <form method="dialog" class="csv-matrix-actions">
+      <button type="submit" class="btn" autofocus>Закрыть</button>
+    </form>
+  </dialog>
+
+  <script src="./js/csv.js?v=0.1.7"></script>
   <script src="./Examples/star-wars-project.js?v=0.1.6"></script>
-  <script src="./js/editor.js?v=0.1.6.1"></script>
+  <script src="./Examples/extra-projects.js?v=0.1.7"></script>
+  <script src="./js/editor.js?v=0.1.7"></script>
 </body>
 </html>

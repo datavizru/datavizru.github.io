@@ -42,7 +42,7 @@ You need a modern browser (Chrome, Firefox, Safari, Edge) and an internet connec
 ### 2. Build your first chart in six steps
 
 1. **Pick a chart type** — top-left panel, *Chart type*. Start with *Bar*.
-2. **Choose data** — the *Data* section already contains sample datasets, so you can experiment right away. To use your own file, set the **field delimiter** (`,` `;` tab `|`) and the **decimal separator** (`.` or `,`), then press **Load CSV…**. If numbers look wrong, the decimal separator is usually the reason.
+2. **Choose data** — the editor opens with **Star Wars 1**. To use your own file, set the **field delimiter** (`,` `;` tab `|`) and the **decimal separator** (`.` or `,`), then press **Load CSV…**.
 3. **Map the columns** — *X axis / category*, *Y axis / value* and, if your table has several series, *Series (color)*.
 4. **Write the text** — title, subtitle, legend title, axis titles, comment below the chart, footer with copyright and sources. Alignment is available for each block.
 5. **Style it** — the right panel controls size, margins, plot area, fonts, colors, palettes, axes, grid, value labels, legend. If you don't want to tune everything by hand, pick a ready-made **design template** at the top of the panel.
@@ -60,21 +60,24 @@ You need a modern browser (Chrome, Firefox, Safari, Edge) and an internet connec
 
 **Data**
 - CSV import with a choice of field delimiter (`,`, `;`, tab, `|`) and decimal separator (`.` / `,`).
+- **Preview table** shows all rows and columns of the current table in a scrollable dialog. You can sort and filter data in a spreadsheet before importing.
+- **Unpivot table…** converts a CSV matrix to long format, with one record per value cell. The dialog shows the source and result automatically. Choose the number of top header rows and left header columns before loading.
 - **Download CSV** in the CSV file section exports all rows and columns of the current data set, including data restored from a project. It uses the selected separators and UTF-8.
 - Column mapping to X, Y and series; a separate point-label field and axis swap for scatter plots.
-- Ten built-in sample datasets, including IMDb ratings for the nine main Star Wars films, a multi-series time series (10 series × 200 days) and a heatmap matrix. The editor opens with a localized Star Wars chart. The [English project JSON](Tasks/projects/star-wars.json) can also be loaded separately.
+- **Missing line values** in the Data section controls whether blank cells break a line or connect adjacent points. Numeric zero is plotted.
+- The **Examples** list contains **Star Wars 1**, **Star Wars 2**, **Star Wars 3**, **Russia Inflation**, **U.S. Trade Deficit** and **Larry Ellison**. The Star Wars examples show the same ratings in different ways. **Star Wars 1** opens at startup.
 
 **Chart types**
 
 | Code | Chart |
 |------|-------|
-| `bar` / `barh` | Column / bar |
+| `bar` / `barh` | Grouped column / grouped bar |
 | `barStack` / `barhStack` | Stacked column / bar |
 | `barStackNorm` / `barhStackNorm` | Normalized (100%) column / bar |
 | `lollipop` / `lollipopH` | Lollipop, vertical / horizontal |
 | `line` | Line |
 | `lineStepBefore` / `lineStepAfter` | Step line (step before / after the value) |
-| `area` | Area |
+| `area` | Stacked area |
 | `point` | Scatter |
 | `heatmap` | Heatmap |
 
@@ -196,7 +199,7 @@ Asset paths for fonts and templates remain relative to `index.html`.
 
 ## License and feedback
 
-[MIT License](LICENSE). Author: **Alexey Novichkov**. Current version: **0.1.5** (beta).
+[MIT License](LICENSE). Author: **Alexey Novichkov**. Current version: **0.1.7** (beta).
 
 Third-party fonts in `Fonts/` and fonts loaded from Google Fonts are governed by their own licenses.
 
@@ -235,10 +238,10 @@ npx --yes serve -p 8080
 
 ### 2. Первый график за шесть шагов
 
-1. **Выберите тип диаграммы** — левая панель, раздел «Тип диаграммы». Для начала подойдёт «Столбчатая».
-2. **Возьмите данные** — в разделе «Данные» уже есть готовые наборы, можно экспериментировать сразу. Для своего файла укажите **разделитель полей** (`,` `;` табуляция `|`) и **десятичный разделитель** (`.` или `,`), затем нажмите **«Загрузить CSV…»**. Если числа выглядят неправильно, почти всегда виноват десятичный разделитель.
+1. **Выберите тип диаграммы** — левая панель, раздел «Тип диаграммы». Для начала подойдёт «Столбчатая с группировкой».
+2. **Возьмите данные** — редактор открывается с примером **«Звёздные войны 1»**. Для своего файла укажите **разделитель полей** (`,` `;` табуляция `|`) и **десятичный разделитель** (`.` или `,`), затем нажмите **«Загрузить CSV…»**.
 3. **Сопоставьте столбцы** — «Ось X / категория», «Ось Y / значение» и, если в таблице несколько рядов, «Ряд / серия (цвет)».
-4. **Напишите текст** — заголовок, подзаголовок, заголовок легенды, заголовки осей, комментарий под диаграммой, футер с копирайтом и источниками. У каждого блока своё выравнивание.
+4. **Напишите текст** — заголовок, подзаголовок, заголовок легенды, комментарий, источник и копирайт вводятся в поля на десять строк. Для заголовков осей используются отдельные поля.
 5. **Настройте оформление** — правая панель отвечает за размер, поля, зону построения, шрифты, цвета, палитры, оси, сетку, подписи значений и легенду. Если не хочется настраивать всё вручную, выберите готовый **шаблон оформления** в самом верху панели.
 6. **Экспортируйте** — «PNG 2×», «PNG 4×» или «SVG» в левой панели. Кнопка **«Сохранить»** складывает весь проект (настройки + данные) в файл `.json`, **«Загрузить»** — возвращает к работе позже.
 
@@ -254,21 +257,25 @@ npx --yes serve -p 8080
 
 **Данные**
 - Импорт CSV с выбором разделителя полей (`,`, `;`, табуляция, `|`) и десятичного разделителя (`.` / `,`).
+- Кнопка **Предпросмотр таблицы** показывает все строки и столбцы текущего набора. Длинные таблицы прокручиваются внутри окна, а заголовки остаются видны.
+- В разделе **Данные → Файл CSV** кнопка **В плоскую таблицу…** превращает каждую ячейку значений в строку, а уровни заголовков — в отдельные поля. Исходная таблица и результат показываются сразу. Укажите число строк заголовков сверху и столбцов заголовков слева, затем нажмите **Загрузить плоскую таблицу**.
+- Кнопка **Пример с миллиардерами** открывает [тестовый CSV журнала «Фантик»](Examples/billionaire-income-demo.csv) в окне **В плоскую таблицу**. Даты находятся в первом столбце, вымышленные доходы десяти персонажей — в остальных. Выберите одну строку и один столбец заголовков, чтобы получить 100 строк.
 - Кнопка **Скачать CSV** в подразделе **Файл CSV** выгружает все строки и столбцы текущего набора, в том числе данные из открытого проекта. Файл сохраняется в UTF-8 с выбранными разделителями.
 - Сопоставление столбцов с осями X, Y и рядом; отдельное поле подписи точки и обмен осей для точечной диаграммы.
-- Десять встроенных наборов данных, включая рейтинги IMDb для девяти основных фильмов «Звёздных войн», временной ряд (10 рядов × 200 дней) и матрицу для теплокарты. Стартовая диаграмма «Звёздных войн» открывается на языке интерфейса. [Англоязычный JSON проекта](Tasks/projects/star-wars.json) можно загрузить отдельно.
+- В поле **Пропуски в линии** можно разрывать линию на пустых ячейках или соединять соседние точки. Числовой ноль остаётся точкой на графике.
+- В списке **Примеры** доступны **«Звёздные войны 1»**, **«Звёздные войны 2»**, **«Звёздные войны 3»**, **«Инфляция в России»**, **«Торговый дефицит США»** и **«Ларри Эллисон»**. Примеры «Звёздных войн» показывают одни и те же оценки разными способами. При запуске открываются **«Звёздные войны 1»**.
 
 **Типы диаграмм**
 
 | Код | Диаграмма |
 |-----|-----------|
-| `bar` / `barh` | Столбчатая / линейчатая |
+| `bar` / `barh` | Столбчатая с группировкой / брусковая с группировкой |
 | `barStack` / `barhStack` | С накоплением |
 | `barStackNorm` / `barhStackNorm` | Нормированная (100%) |
 | `lollipop` / `lollipopH` | Леденцовая, вертикальная / горизонтальная |
 | `line` | Линейный график |
 | `lineStepBefore` / `lineStepAfter` | Ступенчатый (ступень до / после значения) |
-| `area` | Площадная |
+| `area` | Площадная с накоплением |
 | `point` | Точечная |
 | `heatmap` | Тепловая карта |
 
@@ -290,6 +297,7 @@ npx --yes serve -p 8080
 **Подписи значений**
 - Положение для столбиков (у вершины снаружи/внутри, по центру, у основания), сдвиги в пикселях, маркер с необязательной обводкой.
 - Числовой формат настраивается отдельно в разделах **Засечки и подписи** каждой числовой оси, **Подписи значений** и **Концевые подписи линий**. В каждом есть готовые варианты, ручной [формат D3](https://d3js.org/d3-format), поля для префикса и суффикса. Например, `,.2f` группирует разряды и показывает два десятичных знака, а `.1%` показывает долю в процентах.
+- Для одного ряда в разделе **Концевые подписи линий** можно задать свой текст ряда или значения отдельно для каждого включённого конца. Пустое поле возвращает автоматический текст. У линии без отдельного поля ряда используется имя столбца значений. Для нескольких рядов меняйте имена и значения в исходной таблице.
 - Для точечной: имя, ряд, X и Y отдельными строками, каждая со своим оформлением.
 
 **Цвет**
@@ -372,7 +380,7 @@ node gen-tasks-examples.mjs    # → Examples/Tasks/ (готовый набор 
 `js/csv.js` предоставляет `CsvParser.create({ read, translate })`: редактор передаёт
 функцию чтения Vega и переводчик, затем текущие настройки CSV в `parse(text, options)`.
 При ошибке чтения Vega парсер использует встроенный обработчик.
-Обычные скрипты `csv.js` и `Examples/star-wars-project.js` подключаются перед `editor.js`.
+Скрипты `csv.js`, `Examples/star-wars-project.js` и `Examples/extra-projects.js` подключаются перед `editor.js`.
 После редактирования `Tasks/projects/star-wars.json` выполните `node gen-starter-project.mjs`, чтобы обновить встроенный проект для открытия через `file://`.
 Пути к шрифтам и шаблонам по-прежнему отсчитываются от `index.html`.
 
@@ -392,7 +400,7 @@ node gen-tasks-examples.mjs    # → Examples/Tasks/ (готовый набор 
 
 ## Лицензия и обратная связь
 
-[MIT License](LICENSE). Автор: **Алексей Новичков**. Текущая версия: **0.1.5** (beta).
+[MIT License](LICENSE). Автор: **Алексей Новичков**. Текущая версия: **0.1.7** (beta).
 
 Права на сторонние шрифты в `Fonts/` и шрифты из Google Fonts регулируются их собственными лицензиями.
 
@@ -432,6 +440,9 @@ labels on the left or right, above, below, or to the side. The **Text styles**
 section has separate typography for reference labels on X and Y.
 The zero line is labeled `0`. Dates support the four
 statistics. On 100% stacked charts, statistics use the displayed segment shares.
+On numeric axes, **Add reference line** accepts a value and an optional label.
+An empty label displays the formatted value. Enter percentages as percentage
+points. Automatic numeric bounds expand to include the lines.
 Only reference lines within the displayed range are drawn.
 
 Подписи, засечки и линии сетки используют общие позиции. Категориальная ось по
@@ -455,6 +466,10 @@ Only reference lines within the displayed range are drawn.
 в разделе **Надписи**. Если на оси X или Y выбраны
 даты, там же доступны готовые форматы и свой шаблон записи, например `%-d %b %Y`.
 Перезагрузка CSV сохраняет видимость заголовка оси и подписей засечек.
+Кнопка **Вернуть имена столбцов** подставляет в заголовки имена столбцов,
+которые сейчас показаны на осях X и Y.
+При переходе на горизонтальную диаграмму и обратно заголовки X и Y меняются
+местами вместе с данными. Введённый текст сохраняется.
 
 Поле **Ручные отметки** задаёт общие позиции засечек, подписей и сетки.
 Числа и даты разделяйте новой строкой или точкой с запятой, например `0; 12,5; 25`.
@@ -465,9 +480,33 @@ Only reference lines within the displayed range are drawn.
 
 В подразделе **Опорные линии** можно включить минимум, максимум, среднее, медиану
 и ноль. Прозрачность сплошных чёрных линий, видимость и положение подписей
-задаются отдельно для X и Y. Доступны позиции сверху, снизу и сбоку слева
-или справа. Шрифт и цвет подписей линий настраиваются отдельно для каждой оси
+задаются отдельно для X и Y. Для вертикальных линий укажите сторону и высоту
+подписи. Для горизонтальных выберите конец линии и положение относительно
+него. Шрифт и цвет подписей линий настраиваются отдельно для каждой оси
 в разделе **Надписи**.
+Все подписи используют выбранное положение относительно своих линий, поэтому
+при близких значениях текст может перекрываться.
 У нулевой линии подпись `0`. На временной оси доступны
 четыре статистики. На диаграммах с накоплением 100% статистики рассчитываются
 по долям сегментов. Линии рисуются в пределах видимого диапазона оси.
+На числовой оси кнопка **Добавить опорную линию** создаёт линию на заданном
+значении. При пустой подписи выводится число в формате оси. На нормированных
+диаграммах вводите значения в процентных пунктах. Автоматический диапазон
+числовой оси расширяется до добавленных линий.
+При переходе на горизонтальную диаграмму и обратно опорные линии переходят
+вместе с осью значений, сохраняя значения, подписи и их оформление.
+
+## Кто попал в рейтинг журнала «Фантик»
+
+| Миллиардер | На чём заработал |
+|---|---|
+| Вера Прокрастинова | Продаёт подписку на завтра. В апреле получила ноль и отложила выставление счетов до мая. |
+| Семён Очередин | Нанимает людей стоять в очередях за клиентов. Доход вырос со 111 до 222 млн фантиков, пока очередь дошла до кассы. |
+| Нина Шуршалкина | Сдаёт пузырчатую плёнку с оплатой за каждый хлопок. Доход прибавляет по 12,5 млн в месяц. |
+| Лев Облачников | Сдаёт в аренду облачную тень. В августе заработал 81 млн, пока светило солнце. |
+| Ада Скобочкина | Продаёт закрывающие скобки как услугу. На вопрос о доходе всегда отвечает «42». |
+| Фёдор Носочкин | Воссоединяет одинокие носки. Оплата только за пару, поэтому в отчёте все числа чётные. |
+| Алиса Крошкина | Продаёт пылесосы для крошек от печенья. В марте выручила 3,14 млн на акции ко Дню числа π. |
+| Борис Тишин | Продаёт тишину по подписке. В феврале сработал пробный период и доход составил ноль. |
+| Рита Копипастова | Продаёт копии копий. Каждую строку отчёта копирует в следующий месяц. |
+| Григорий Согласов | Сдаёт в аренду кнопку «Принять всё». В октябре кнопка принесла 120 млн фантиков. |

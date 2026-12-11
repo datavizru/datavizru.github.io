@@ -4,11 +4,11 @@
 
 ## Русский
 
-Версия комплекта — **0.1.6**. Автономный генератор использует тот же движок, что редактор. Для числовых осей, подписей значений и концевых подписей можно выбрать готовый формат или задать свой, с префиксом и суффиксом. В комплекте пять шаблонов. Холст по умолчанию — 640×640 px, шаг модульной сетки — 10 px.
+Версия комплекта — **0.1.7**. Автономный генератор использует тот же движок, что редактор. Для числовых осей, подписей значений и концевых подписей можно выбрать готовый формат или задать свой, с префиксом и суффиксом. В комплекте пять шаблонов. Холст по умолчанию — 640×640 px, шаг модульной сетки — 10 px.
 
 Навык строит диаграммы по JSON-шаблонам Vizdata и сохраняет PNG и редактируемый SVG. Генерация выполняется локально. Шрифты, пять шаблонов и движок Vizdata входят в комплект.
 
-[Codex](#установка-навыка-в-codex) · [Другие агенты](#другие-агенты-с-поддержкой-навыков) · [Веб-чаты и API](#веб-чаты-и-api) · [Локальные модели](#локальные-модели)
+[Codex](#установка-навыка-в-codex) · [Другие агенты](#другие-агенты-с-поддержкой-навыков) · [Веб-чаты и API](#веб-чаты-и-api) · [Локальные модели](#локальные-модели) · [Bionic и Qwen](#bionic-с-локальной-моделью-qwen)
 
 ### Установка навыка в Codex
 
@@ -84,6 +84,47 @@ Copy-Item -Recurse -Force skills/vizdata .claude/skills/
 2. **LM Studio + OpenCode.** Загрузите модель в LM Studio и запустите сервер командой `lms server start`. В OpenCode откройте `/models`, выберите модель провайдера `lmstudio` и вызовите навык из той же папки OpenCode. Стандартный адрес сервера LM Studio: `http://localhost:1234`. [Локальный сервер](https://lmstudio.ai/docs/developer/rest/quickstart) · [Выбор модели](https://opencode.ai/docs/models)
 3. **llama.cpp, vLLM и другие локальные серверы.** Если ваш агент уже подключён к серверу, положите навык в каталог этого агента. Для llama.cpp можно также открыть локальный чат командой `llama-server -m /путь/к/модели.gguf`, перейти в браузере на `http://localhost:8080` и выполнить сценарий с `job.json`. Он же работает в обычном чате LM Studio или Ollama. После загрузки модели и установки зависимостей локальный сценарий с локальными данными работает без сети. [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md) · [Локальные провайдеры OpenCode](https://opencode.ai/docs/models)
 
+### Bionic с локальной моделью Qwen
+
+Откройте новый чат в проекте Bionic, выберите локальную модель Qwen 3.5 9B, прикрепите таблицу и выберите навык через `@vizdata`. В запросе ниже достаточно поменять значения после двоеточий в блоке «Параметры». Пример использует CSV с оценками IMDb по эпизодам «Звёздных войн».
+
+```text
+Подготовь задания Vizdata по приложенной таблице. Используй данные только из вложения.
+
+Параметры
+Имя результата: автоматически
+Тип диаграммы: линейная
+Шаблон оформления: Стандартный
+Столбец для сортировки: Episode Number
+Порядок сортировки: по возрастанию
+Столбец для оси X: Episode
+Подпись оси X: Эпизод
+Столбец для оси Y: Rating
+Подпись оси Y: Рейтинг IMDb
+Заголовок: Рейтинг IMDb эпизодов «Звёздных войн»
+Подзаголовок: Оценки зрителей от эпизода I до IX
+Источник: IMDb
+Размер холста: 640 × 640 пикселей
+Масштаб PNG: 4×
+Масштаб SVG: 1×
+Локаль: русский (Россия)
+Подписи значений: по шаблону
+
+Преобразуй параметры в JSON-задание по правилам навыка Vizdata. Отсортируй строки по указанному столбцу. Сохрани подписи X как в таблице, а значения Y запиши числами. Собери rows, используй подписи осей как имена полей и укажи их в fields.x и fields.y.
+
+Сохрани видимость элементов выбранного шаблона Vizdata. При значении «по шаблону» опусти showValueLabels. При явном запросе «включить» или «выключить» укажи showValueLabels true или false.
+
+Если имя результата задано как «автоматически», придумай короткое имя по заголовку из латинских букв, цифр и дефисов. Если имя уже используется, добавь номер. Используй одно итоговое имя для всех файлов.
+
+Сохрани два задания с одинаковыми данными и оформлением:
+- .scratchpad/{имя}.job.json — числовой exportScale из параметра «Масштаб PNG», outputs.png со значением ../exports/{имя}.png и outputs.project со значением ../exports/{имя}.json.
+- .scratchpad/{имя}.svg.job.json — числовой exportScale из параметра «Масштаб SVG» и outputs.svg со значением ../exports/{имя}.svg.
+
+Используй встроенный редактор файлов Bionic. Оставь исходную таблицу на месте. Перечитай оба задания и сверь данные, масштаб каждого формата и все три пути в outputs. Сообщи пути к двум заданиям и число строк. Экспорт выполняется отдельно через Vizdata.
+```
+
+Передайте генератору по очереди оба сохранённых задания. Для холста 640×640 получится PNG 2560×2560 и SVG 640×640. Третий файл — редактируемый проект JSON, который открывается в Vizdata через **Проект → Загрузить**. [Команда запуска генератора](#из-командной-строки)
+
 ### Из командной строки
 
 1. Понадобятся Node.js, Playwright и Chromium или Google Chrome. В среде Codex генератор также умеет использовать комплектный Playwright. Если готовой среды нет, откройте терминал в этой папке и выполните команды из блока [Зависимости генератора](#generator-dependencies).
@@ -96,11 +137,11 @@ Copy-Item -Recurse -Force skills/vizdata .claude/skills/
 
 ## English
 
-Bundle version **0.1.6** uses the same engine as the editor. Numeric axes, value labels, and line end labels support preset and custom number formats, with optional prefixes and suffixes. The bundle includes five templates. The default canvas is 640×640 px with a 10 px document grid.
+Bundle version **0.1.7** uses the same engine as the editor. Numeric axes, value labels, and line end labels support preset and custom number formats, with optional prefixes and suffixes. The bundle includes five templates. The default canvas is 640×640 px with a 10 px document grid.
 
 This skill renders charts from Vizdata JSON templates and exports PNG and editable SVG files. Rendering runs locally. The package includes the Vizdata renderer, fonts and five templates.
 
-[Codex](#install-the-skill-in-codex) · [Other agents](#other-agents-with-skill-support) · [Web chats and APIs](#web-chats-and-apis) · [Local models](#local-models)
+[Codex](#install-the-skill-in-codex) · [Other agents](#other-agents-with-skill-support) · [Web chats and APIs](#web-chats-and-apis) · [Local models](#local-models) · [Bionic and Qwen](#bionic-with-local-qwen)
 
 ### Install the skill in Codex
 
@@ -176,6 +217,47 @@ For Qwen, Llama, Gemma, Mistral, DeepSeek and other local families, choose an in
 2. **LM Studio + OpenCode.** Load a model in LM Studio and run `lms server start`. In OpenCode, open `/models`, choose the discovered `lmstudio` model and invoke the skill from the same OpenCode skill folder. The default LM Studio server address is `http://localhost:1234`. [Local server](https://lmstudio.ai/docs/developer/rest/quickstart) · [Model selection](https://opencode.ai/docs/models)
 3. **llama.cpp, vLLM and other local servers.** If your agent already connects to the server, install the skill in that agent’s skill folder. With llama.cpp, you can also start `llama-server -m /path/to/model.gguf`, visit `http://localhost:8080` in a browser and follow the manual `job.json` route. The same workflow works in a plain LM Studio or Ollama chat. Once the model and dependencies are installed, this local workflow can render local data offline. [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md) · [OpenCode local providers](https://opencode.ai/docs/models)
 
+### Bionic with local Qwen
+
+Open a new chat in a Bionic project, select the local Qwen 3.5 9B model, attach the table, and select the skill via `@vizdata`. In the prompt below, change only the values after the colons in the Parameters block. The example uses a CSV of IMDb ratings by Star Wars episode.
+
+```text
+Prepare Vizdata jobs from the attached table. Use data only from the attachment.
+
+Parameters
+Output name: automatic
+Chart type: line
+Design template: Standard
+Sort column: Episode Number
+Sort order: ascending
+X-axis column: Episode
+X-axis label: Episode
+Y-axis column: Rating
+Y-axis label: IMDb rating
+Title: IMDb ratings of the Star Wars episodes
+Subtitle: Audience ratings from Episode I to IX
+Source: IMDb
+Canvas size: 640 × 640 pixels
+PNG scale: 4×
+SVG scale: 1×
+Locale: English (United States)
+Value labels: use template
+
+Convert the parameters into a JSON job using the Vizdata skill. Sort the rows by the chosen column. Keep X labels as written in the table and store Y values as numbers. Populate rows using the axis labels as field names and set fields.x and fields.y to those names.
+
+Keep the visibility settings of the selected Vizdata template. For “use template,” omit showValueLabels. For an explicit “on” or “off,” set showValueLabels to true or false.
+
+If the output name is automatic, derive a short name from the title using Latin letters, digits, and hyphens. If the name is already in use, add a number. Use the same resulting name for all files.
+
+Save two jobs with identical data and styling:
+- .scratchpad/{name}.job.json — numeric exportScale from PNG scale, outputs.png set to ../exports/{name}.png, and outputs.project set to ../exports/{name}.json.
+- .scratchpad/{name}.svg.job.json — numeric exportScale from SVG scale and outputs.svg set to ../exports/{name}.svg.
+
+Use Bionic's built-in file editor. Leave the source table in place. Reread both jobs and verify the data, scale for each format, and all three paths in outputs. Report both job paths and the row count. Run the export separately with Vizdata.
+```
+
+Run the generator once for each saved job. A 640×640 canvas yields a 2560×2560 PNG and a 640×640 SVG. The third file is the editable project JSON, which opens in Vizdata under **Project → Load**. [Generator command](#from-the-command-line)
+
 ### From the command line
 
 1. You need Node.js, Playwright and Chromium or Google Chrome. The generator can also use the Playwright runtime bundled with Codex. For a fresh setup, open a terminal in this folder and run the commands under [Generator dependencies](#generator-dependencies).
@@ -190,15 +272,28 @@ The sample uses illustrative data. Set `size.width` and `size.height` in pixels 
 
 ## Зависимости генератора / Generator dependencies
 
+Первая команда устанавливает модуль Playwright, вторая загружает его браузер Chromium. Выполните команды для недостающих компонентов.
+
+The first command installs the Playwright module. The second downloads its Chromium browser. Run the commands for the components you need.
+
 ```sh
 npm install --no-save --package-lock=false playwright
 npx playwright install chromium
 ```
 
-Для уже установленного браузера можно указать путь к исполняемому файлу через переменную окружения `CHROME_PATH`.  
-To use an existing Chrome or Chromium installation, set `CHROME_PATH` to the browser executable.
+На macOS генератор использует Google Chrome из `/Applications`, если браузер там установлен. При отсутствии браузера Playwright генератор ищет установленный Google Chrome в стандартных папках Windows, а на Linux, включая Ubuntu, ищет Google Chrome или Chromium. Генератор сам запускает браузер без окна, даже если тот закрыт. Для нестандартной установки или явного выбора браузера укажите путь к его исполняемому файлу в `CHROME_PATH`.
+
+Если генератор не находит CSV, проверьте путь в `csv` относительно папки `job.json`. Например, для задания в `.scratchpad` и файла `data.csv` в корне проекта укажите `"csv": "../data.csv"`. Оставьте исходный CSV на месте. Если ошибка указывает на временную папку браузера, проверьте, может ли процесс создавать в ней файлы.
+
+On macOS, the generator uses Google Chrome from `/Applications` when available. If the Playwright browser is missing, the generator checks standard installation paths for Google Chrome on Windows and for Google Chrome or Chromium on Linux, including Ubuntu. It starts the browser headlessly even if it is closed. For a custom installation path or to select a specific browser, set `CHROME_PATH` to its executable.
+
+If the generator cannot find the CSV, check the `csv` path relative to the folder containing `job.json`. For a job in `.scratchpad` and `data.csv` in the project root, use `"csv": "../data.csv"`. Leave the original CSV in place. If the error points to the browser's temporary directory, check whether the process can write to it.
 
 ## job.json
+
+В линейных и ступенчатых графиках `"lineMissingValues": "gap"` разрывает линию на пустых значениях, а `"connect"` соединяет соседние точки. По умолчанию используется `"gap"`.
+
+For line and step charts, `"lineMissingValues": "gap"` leaves breaks at blank values and `"connect"` joins adjacent points. The default is `"gap"`.
 
 ```json
 {
@@ -206,7 +301,6 @@ To use an existing Chrome or Chromium installation, set `CHROME_PATH` to the bro
   "chartType": "barh",
   "lang": "en",
   "dataLocale": "en-US",
-  "showValueLabels": true,
   "size": { "width": 640, "height": 640 },
   "exportScale": 4,
   "rows": [

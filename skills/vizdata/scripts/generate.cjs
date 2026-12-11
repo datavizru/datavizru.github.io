@@ -20,6 +20,36 @@ function playwright() {
     return createRequire(path.join(runtime, 'package.json'))('playwright');
   }
 }
+function installedBrowser() {
+  if (process.platform === 'win32') {
+    const directories = [
+      process.env.ProgramW6432,
+      process.env.ProgramFiles,
+      process.env['ProgramFiles(x86)'],
+      process.env.LOCALAPPDATA,
+    ];
+    return directories.filter(Boolean)
+      .map(folder => path.join(folder, 'Google', 'Chrome', 'Application', 'chrome.exe'))
+      .find(file => fs.existsSync(file));
+  }
+  if (process.platform === 'linux') {
+    return ['/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser']
+      .find(file => fs.existsSync(file));
+  }
+}
+async function launchBrowser() {
+  const chrome = process.env.CHROME_PATH || (process.platform === 'darwin' && fs.existsSync('/Applications/Google Chrome.app')
+    ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : undefined);
+  const chromium = playwright().chromium;
+  try {
+    return await chromium.launch({ headless: true, executablePath: chrome || undefined });
+  } catch (error) {
+    if (chrome || !error.message.includes("Executable doesn't exist at ")) throw error;
+    const executablePath = installedBrowser();
+    if (!executablePath) throw error;
+    return chromium.launch({ headless: true, executablePath });
+  }
+}
 function fontUri(file) {
   const ext = path.extname(file).slice(1).toLowerCase();
   return 'data:font/' + ext + ';base64,' + fs.readFileSync(file).toString('base64');
@@ -51,6 +81,9 @@ async function generate(specFile) {
   const tpl = JSON.parse(read(preset ? path.join(assets,'templates',preset+'.json') : path.resolve(root,job.template)));
   if (!tpl.style || (tpl.app && tpl.app !== 'make-your-chart-template')) throw Error('Expected a Vizdata template JSON with style.');
   if (!types.has(job.chartType)) throw Error('Unknown chartType: '+job.chartType);
+  if (job.lineMissingValues != null && !['gap', 'connect'].includes(job.lineMissingValues)) {
+    throw Error('lineMissingValues must be "gap" or "connect"');
+  }
   const size = job.size ?? {width:640,height:640};
   const scale = job.exportScale ?? 1;
   if (!Number.isSafeInteger(scale) || scale < 1) throw Error('exportScale must be a positive integer');
@@ -61,9 +94,7 @@ async function generate(specFile) {
   if (new Set(destinations).size!==formats.length) throw Error('Output files must have distinct paths');
   const csvText=job.csv ? read(path.resolve(root,job.csv)) : undefined;
   if (csvText===undefined && !Array.isArray(job.rows)) throw Error('Set csv or rows');
-  const chrome=process.env.CHROME_PATH || (process.platform==='darwin' && fs.existsSync('/Applications/Google Chrome.app')
-    ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : undefined);
-  const browser=await playwright().chromium.launch({headless:true,executablePath:chrome || undefined});
+  const browser=await launchBrowser();
   const staged=[];
   try {
     const page=await browser.newPage({viewport:{width:1600,height:1000},deviceScaleFactor:1});
@@ -94,6 +125,7 @@ async function generate(specFile) {
       state.size=size;
       state.docGrid={...state.docGrid,...tpl.docGrid};
       state.chartType=job.chartType;
+      state.lineMissingValues=job.lineMissingValues ?? state.lineMissingValues;
       state.dataset='__csv__';
       if (csvText===undefined) {
         state.csvValues=job.rows;

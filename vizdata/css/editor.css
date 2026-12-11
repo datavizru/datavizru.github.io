@@ -359,6 +359,37 @@
     .tpl-actions .btn { flex:1; }
     .btn.icon { flex:none; width:var(--ctrl-h); padding:0; font-size:16px; line-height:1; }
 
+    .csv-matrix-button { margin-top:8px; }
+    .csv-matrix-dialog {
+      width:min(620px, calc(100vw - 32px)); max-height:calc(100dvh - 32px); padding:20px;
+      border:1px solid var(--border); border-radius:var(--radius);
+      background:var(--bg); color:var(--text); font-family:var(--ui-font);
+    }
+    .csv-matrix-dialog::backdrop { background:rgba(0,0,0,.32); }
+    .csv-matrix-dialog h2 { margin:0; font-size:18px; font-weight:600; }
+    .csv-matrix-dialog h3 { margin:8px 0 6px; font-size:14px; font-weight:600; }
+    .csv-matrix-dialog p { margin:8px 0 12px; color:var(--muted); line-height:1.45; }
+    .csv-matrix-dialog p:empty { display:none; }
+    .csv-matrix-source, .csv-matrix-counts, .csv-matrix-actions {
+      display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px;
+    }
+    .csv-matrix-source .btn, .csv-matrix-actions .btn { width:auto; font-family:inherit; }
+    .csv-matrix-source span { overflow-wrap:anywhere; color:var(--muted); }
+    .csv-matrix-counts > .field { flex:1 1 11rem; }
+    .csv-matrix-preview { overflow:auto; max-height:28vh; border:1px solid var(--border-2); border-radius:6px; }
+    .csv-table-dialog[open] { display:flex; flex-direction:column; }
+    .csv-table-dialog > :not(.csv-matrix-preview) { flex-shrink:0; }
+    .csv-table-dialog .csv-matrix-preview { min-height:0; max-height:56vh; }
+    .csv-table-dialog thead th { position:sticky; top:0; z-index:1; }
+    .csv-matrix-preview table { border-collapse:collapse; width:100%; font-size:var(--ui-value-size); }
+    .csv-matrix-preview th, .csv-matrix-preview td {
+      padding:6px 9px; text-align:left; white-space:pre; border-bottom:1px solid var(--border-2);
+    }
+    .csv-matrix-preview th { font-weight:600; background:var(--canvas); }
+    .csv-matrix-preview tr:last-child td { border-bottom:none; }
+    .csv-matrix-actions { justify-content:flex-end; margin-top:16px; }
+    .csv-matrix-actions .btn:disabled { opacity:.5; cursor:default; }
+
     /* ── Контент / рабочая область ──────────────────────────── */
     .content {
       grid-area:content; background:#e8e8e6; position:relative;
