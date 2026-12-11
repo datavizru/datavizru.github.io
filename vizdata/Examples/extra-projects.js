@@ -2219,6 +2219,7 @@
     state: {
       ...gameOfThronesRating,
       "chartType": "line",
+      "csvFileName": "",
       "fields": {
         ...gameOfThronesRating.fields,
         "x": "air_date",
@@ -2238,6 +2239,8 @@
           "width": 1,
           "color": "#000000"
         },
+        "showLegend": false,
+        "colorMode": "custom",
         "heatmap": {
           ...gameOfThronesRating.style.heatmap,
           "colorMode": "scheme",
@@ -2273,7 +2276,7 @@
               "align": "center"
             },
             "line": {
-              "show": true,
+              "show": false,
               "color": "#000000",
               "width": 1,
               "opacity": 1
