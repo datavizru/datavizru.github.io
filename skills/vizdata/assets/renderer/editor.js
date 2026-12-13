@@ -6939,6 +6939,8 @@
       const facets = state.facets;
       if (!facets[dim]) continue;
       facets[dim] = map(facets[dim]);
+      const format = dim + "Format";
+      if (Object.hasOwn(terms, facets[format])) facets[format] = terms[facets[format]];
       const titles = Object.entries(facets[dim + "Titles"] || {});
       facets[dim + "Titles"] = Object.fromEntries(titles.map(([key, title]) => [map(key), title]));
     }

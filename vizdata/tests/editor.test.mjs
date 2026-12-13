@@ -426,13 +426,14 @@ test('Star Wars 3 localizes the trilogies and keeps its date range in both langu
 
 test('Game of Thrones examples follow Star Wars and localize episode labels', () => {
   const run = editor();
-  assert.deepEqual(run('Object.keys(EXAMPLE_PROJECTS)').slice(2, 7),
-    ['starWars3', 'gameOfThrones1', 'gameOfThrones2', 'gameOfThrones3', 'gameOfThrones4']);
+  assert.deepEqual(run('Object.keys(EXAMPLE_PROJECTS)').slice(2, 8),
+    ['starWars3', 'gameOfThrones1', 'gameOfThrones2', 'gameOfThrones3', 'gameOfThrones4', 'gameOfThrones5']);
   for (const [number, chartType, x, y] of [
     [1, 'heatmap', 'episode', 'rating'],
     [2, 'heatmap', 'episode', 'votes'],
     [3, 'point', 'votes', 'rating'],
-    [4, 'line', 'air_date', 'rating']
+    [4, 'line', 'air_date', 'rating'],
+    [5, 'line', 'episode', 'rating']
   ]) {
     const { ru, en } = run(`EXAMPLE_PROJECTS.gameOfThrones${number}`);
     assert.deepEqual([ru.name, en.name], [`Игра престолов ${number}`, `Game of Thrones ${number}`]);
@@ -452,6 +453,25 @@ test('Game of Thrones examples follow Star Wars and localize episode labels', ()
     });
     assert.deepEqual(run('encodingDef().x.axis.values'),
       Array.from({ length: 10 }, (_, index) => Date.UTC(2011 + index, 0, 1)));
+  }
+});
+
+test('Game of Thrones 5 groups all episodes by season and translates untouched facet titles', () => {
+  const run = editor();
+  for (const [lang, other, title, translated, axis] of [
+    ['ru', 'en', 'Сезон 8', 'Season 8', 'Номер серии'],
+    ['en', 'ru', 'Season 8', 'Сезон 8', 'Episode number']
+  ]) {
+    const project = run(`(i18nSetLang("${lang}"), SAMPLES = SAMPLES_BY_LANG.${lang}, state = exampleProjectState("gameOfThrones5"))`);
+    assert.equal(project.texts.axisTitleX, axis);
+    assert.equal(project.style.facets.columns, 3);
+    assert.equal(project.style.endMarkers.right.marker, true);
+    assert.deepEqual(run('Array.from(facetGrid(currentValues(), state.facets, state.style.facets).groups.values(), rows => rows.length)'),
+      [10, 10, 10, 10, 10, 10, 7, 6]);
+    assert.equal(run('facetTitle(state.facets, "column", 8)'), title);
+    const remap = `remapSampleTermsInState("${other}", EXAMPLE_PROJECTS.gameOfThrones5.terms)`;
+    assert.equal(run(`(${remap}, facetTitle(state.facets, "column", 8))`), translated);
+    assert.equal(run(`(state.facets.columnFormat = "S{value}", ${remap}, facetTitle(state.facets, "column", 8))`), 'S8');
   }
 });
 

@@ -13,11 +13,13 @@
     const englishFields = Object.fromEntries(Object.entries(state.fields)
       .map(([key, value]) => [key, translate(value)]));
     if (englishPointLabel) englishFields.pointLabel = englishPointLabel;
+    const englishFacets = state.facets && Object.fromEntries(Object.entries(state.facets)
+      .map(([key, value]) => [key, translate(value)]));
     return {
       terms,
       ru: { name: names.ru, state: { ...state, csvValues: rows } },
       en: { name: names.en, state: {
-        ...state, dataLocale: "en-US", fields: englishFields, texts: englishTexts, style, csvValues: englishRows
+        ...state, dataLocale: "en-US", facets: englishFacets, fields: englishFields, texts: englishTexts, style, csvValues: englishRows
       } }
     };
   }
@@ -2395,6 +2397,41 @@
       "legendTitle": "Seasons",
       "axisTitleX": "Air date",
       "axisTitleY": "IMDb rating",
+    },
+    englishPointLabel: "title_en"
+  }),
+  gameOfThrones5: example({
+    names: { ru: "Игра престолов 5", en: "Game of Thrones 5" },
+    state: {
+      ...gameOfThronesRating,
+      chartType: "line",
+      fields: { ...gameOfThronesRating.fields, series: "" },
+      facets: { mode: "wrap", column: "season", columnFormat: "Сезон {value}" },
+      texts: {
+        ...gameOfThronesRating.texts,
+        axisTitleX: "Номер серии",
+        axisTitleY: "Рейтинг IMDb"
+      },
+      style: {
+        ...gameOfThronesRating.style,
+        facets: {
+          columns: 3, align: "left", columnGap: 20, rowGap: 24,
+          showTitles: true, position: "top", titleTop: 0, titleBottom: 8,
+          xScale: "shared", yScale: "shared",
+          xTitle: "shared", yTitle: "shared", xLabels: "edge", yLabels: "edge"
+        },
+        endMarkers: {
+          ...gameOfThronesRating.style.endMarkers,
+          right: { ...gameOfThronesRating.style.endMarkers.right, marker: true }
+        }
+      }
+    },
+    rows: gameOfThronesRows,
+    terms: { "Сезон {value}": "Season {value}" },
+    englishTexts: {
+      ...gameOfThronesEnglish,
+      axisTitleX: "Episode number",
+      axisTitleY: "IMDb rating"
     },
     englishPointLabel: "title_en"
   }),
