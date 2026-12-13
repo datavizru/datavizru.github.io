@@ -17,7 +17,7 @@ const { vegaLite } = vegaLiteRuntime;
 function editor({ browserRenderer = false } = {}) {
   const context = vm.createContext({
     console,
-    ...(browserRenderer ? { vega } : {}),
+    ...(browserRenderer ? { vega, vegaLite } : {}),
     document: {
       getElementById: () => null,
       createElement: () => ({ getContext: () => ({}) }),
@@ -104,6 +104,42 @@ test('matrix keeps missing cells and computes shared stacked domains within each
   assert.deepEqual(result.empty, []);
   assert.deepEqual(result.fallback, result.shared);
   assert.deepEqual(result.series, ['A', 'B']);
+});
+
+test('end markers cannot thin automatic facet ticks when the plot shrinks below 200 px', async () => {
+  const run = withData({ browserRenderer: true });
+  run(`(() => {
+    state.chartType = "line";
+    state.fields = { x: "x", y: "y", series: "" };
+    state.csvValues = [{ x: 0, y: 0, group: "A" }, { x: 10, y: 10, group: "A" }];
+    Object.assign(state.facets, { mode: "wrap", column: "group" });
+    return true;
+  })()`);
+  // A marker touching the top right corner takes space from both axes.
+  for (const [marker, width, height] of [[false, 201, 201], [true, 195, 199]]) {
+    const { config, group } = run(`(() => {
+      Object.assign(state.style.endMarkers.right, { marker: ${marker}, markerSize: 16 });
+      const shared = { x: axisTickLayout("x"), y: axisTickLayout("y") };
+      const cell = { x: 0, y: 0, rows: currentValues(), shared, cellW: 250, cellH: 250 };
+      const spec = compileChartVegaSpec(cell);
+      return { config: spec.config, group: facetGroup(cell, spec) };
+    })()`);
+    const spec = {
+      config, marks: [group],
+      signals: [
+        { name: 'facetWidth', value: width }, { name: 'facetHeight', value: height },
+        { name: 'facetLeft', value: 0 }, { name: 'facetTop', value: 0 }
+      ]
+    };
+    const view = new vega.View(vega.parse(spec), { renderer: 'none' });
+    try {
+      const svg = await view.toSVG();
+      const labels = [...svg.matchAll(/<text[^>]*>(\d+)<\/text>/g)].map(match => Number(match[1]));
+      assert.deepEqual(labels, [0, 2, 4, 6, 8, 10, 0, 2, 4, 6, 8, 10]);
+    } finally {
+      view.finalize();
+    }
+  }
 });
 
 test('facet settings round-trip independently from old projects and style templates', () => {

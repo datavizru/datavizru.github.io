@@ -198,12 +198,10 @@ function facetLayout(grid, width, height) {
 // operations then use local data while the document remains a single Vega view.
 function facetGroup(cell, spec) {
   const { data, axes, scales, marks, style, encode, signals = [] } = spec;
-  // Vega's size-dependent tickCount can silently discard explicit ticks in a small cell.
+  // axisTickLayout already chose the ticks. Marker padding can change the cell
+  // size, so Vega must not sample those values again based on width or height.
   for (const axis of axes || []) {
-    const labels = state.style.axes[axis.scale]?.labels;
-    if (axis.values && (labels?.numericStep || labels?.numericTicks || labels?.timeTicks)) {
-      delete axis.tickCount;
-    }
+    if (Array.isArray(axis.values)) delete axis.tickCount;
   }
   return {
     type: "group", style, data, axes, scales, marks,
