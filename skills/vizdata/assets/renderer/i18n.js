@@ -533,7 +533,7 @@ const I18N_UI = {
   "Диаметр окружности, px": "Head diameter, px",
   "0 — головка скрыта": "0 — head hidden",
   "Толщина линий": "Line width",
-  "Размер точек": "Point size",
+  "Диаметр точки, px": "Point diameter, px",
   "Прозрачность области": "Area opacity",
 
   /* ── Проекции на оси ── */

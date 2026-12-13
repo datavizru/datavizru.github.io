@@ -150,7 +150,7 @@ globalThis.VizdataStarWarsProject = {
         "color": "#000000"
       },
       "strokeWidth": 2,
-      "pointSize": 70,
+      "pointDiameter": 10,
       "lollipopStemWidth": 2,
       "lollipopHeadDiameter": 10,
       "areaOpacity": 0.45,
@@ -515,7 +515,7 @@ globalThis.VizdataStarWarsProject = {
         "left": {
           "label": false,
           "marker": false,
-          "markerSize": 6,
+          "markerSize": 10,
           "markerStroke": false,
           "markerStrokeColor": "#ffffff",
           "markerStrokeWidth": 1,
@@ -524,7 +524,7 @@ globalThis.VizdataStarWarsProject = {
         "right": {
           "label": false,
           "marker": false,
-          "markerSize": 6,
+          "markerSize": 10,
           "markerStroke": false,
           "markerStrokeColor": "#ffffff",
           "markerStrokeWidth": 1,

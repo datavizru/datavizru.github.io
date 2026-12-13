@@ -243,7 +243,7 @@
       axisNumberFormat: { decimal: ",", separator: "auto" },
       markColor: "#ef4e23", backgroundColor: "#ffffff", scheme: DEFAULT_COLOR_SCHEME,
       markStroke: { show: false, width: 1, color: "#000000" },
-      strokeWidth: 2, pointSize: 70, lollipopStemWidth: 2, lollipopHeadDiameter: 10,
+      strokeWidth: 2, pointDiameter: 10, lollipopStemWidth: 2, lollipopHeadDiameter: 10,
       areaOpacity: 0.45, innerRadius: 0,
       showLegend: true, showPoints: false,
       legend: { markerShape: "circle", markerFontSize: LEGEND_LABEL_SIZE },
@@ -356,7 +356,7 @@
              lineHeight: { unit: "percent", value: 120 }, ...over };
   }
   function endSideDefault(){
-    return { label: false, marker: false, markerSize: 6,
+    return { label: false, marker: false, markerSize: 10,
              markerStroke: false, markerStrokeColor: "#ffffff", markerStrokeWidth: 1, markerStrokeOpacity: 1,
              labelOverrides: [] };
   }
@@ -688,6 +688,10 @@
       delete out.axes[ax].labels.step;
     }
     delete out.hideAxisTitles;
+    // В старых проектах pointSize хранит квадрат диаметра символа Vega.
+    const diameter = loaded.pointDiameter ?? Math.sqrt(loaded.pointSize);
+    out.pointDiameter = Number.isFinite(+diameter) && diameter !== "" ? Math.max(0, +diameter) : base.pointDiameter;
+    delete out.pointSize;
     out.lollipopHeadDiameter = normalizeLollipopHeadDiameter(loaded, base.lollipopHeadDiameter ?? 10);
     if (loaded.lollipopHeadDiameter == null && out.lollipopHeadSize != null)
       out.lollipopHeadDiameter = normalizeLollipopHeadDiameter({ lollipopHeadSize: out.lollipopHeadSize }, base.lollipopHeadDiameter ?? 10);
@@ -710,7 +714,7 @@
     const out = mergeStyle(base, {
       markColor: loaded.markColor, backgroundColor: loaded.backgroundColor, scheme: loaded.scheme || base.scheme,
       markStroke: loaded.markStroke,
-      strokeWidth: loaded.strokeWidth, pointSize: loaded.pointSize,
+      strokeWidth: loaded.strokeWidth, pointDiameter: loaded.pointDiameter, pointSize: loaded.pointSize,
       lollipopStemWidth: loaded.lollipopStemWidth,
       lollipopHeadDiameter: loaded.lollipopHeadDiameter, lollipopHeadSize: loaded.lollipopHeadSize,
       areaOpacity: loaded.areaOpacity,
@@ -1150,7 +1154,7 @@
       return withPlotClip(m);
     }
     if (t==="area")  return withPlotClip({ type:"area", ...markStrokeDef(), color:s.markColor, fillOpacity:s.areaOpacity, line:{color:s.markColor, strokeWidth:s.strokeWidth, opacity:mo}, tooltip:true });
-    if (t==="point") return withPlotClip({ type:"point", filled:true, color:s.markColor, size:s.pointSize, ...markStrokeDef(), fillOpacity:mo, tooltip:true });
+    if (t==="point") return withPlotClip({ type:"point", filled:true, color:s.markColor, size:Math.max(0, s.pointDiameter) ** 2, ...markStrokeDef(), fillOpacity:mo, tooltip:true });
     if (isLollipop(t)) return withPlotClip({ type:"point", ...markStrokeDef(), filled:true, color:s.markColor, size: lollipopHeadVegaSize() || lollipopHeadAreaFromDiameter(10), tooltip:true });
     if (isHeatmap(t)) return { type:"rect", ...markStrokeDef(), opacity: mo, tooltip:true };
   }
@@ -1531,7 +1535,7 @@
 
   function pointValueLabelLayers(enc, shift, rows){
     const segs = pointLabelSegments();
-    const ptR = Math.sqrt(Math.max(4, state.style.pointSize || 70) / Math.PI);
+    const ptR = Math.max(0, state.style.pointDiameter) / 2;
     let dy = -(VL_EDGE_GAP + ptR + 2) + shift.dy;
     const data = { values: rows };
     const layers = [];
@@ -2055,9 +2059,9 @@
       const enc = { x: { field: x, type: xType, sort: null }, y: yEndEnc };
       let r = 0;
       if (cfg.marker) {
-        const d = cfg.markerSize || 6; r = d / 2;
+        const d = Math.max(0, cfg.markerSize ?? 10); r = d / 2;
         const mEnc = { ...enc };
-        const m = { type: "point", filled: true, size: Math.PI * r * r, fillOpacity: state.style.markOpacity };
+        const m = { type: "point", filled: true, size: d ** 2, fillOpacity: state.style.markOpacity };
         if (series) mEnc.color = { field: series, type: "nominal", scale: seriesScale(series), legend: null };
         else m.color = state.style.markColor;
         if (cfg.markerStroke) { m.stroke = withAlpha(cfg.markerStrokeColor, cfg.markerStrokeOpacity); m.strokeWidth = cfg.markerStrokeWidth; }
@@ -4547,7 +4551,7 @@
     ["markColor","style.markColor","text"],["bgColor","style.backgroundColor","text"],
     ["scheme","style.scheme","text"],["colorMode","style.colorMode","text"],
     ["strokeWidth","style.strokeWidth","num"],
-    ["pointSize","style.pointSize","num"],
+    ["pointSize","style.pointDiameter","num"],
     ["lollipopStemWidth","style.lollipopStemWidth","num"],
     ["lollipopHeadDiameter","style.lollipopHeadDiameter","num"],
     ["areaOpacity","style.areaOpacity","num"],

@@ -49,7 +49,7 @@ window.__CHART_TEMPLATES_MANIFEST__ = {
           "color": "#000000"
         },
         "strokeWidth": 2,
-        "pointSize": 70,
+        "pointDiameter": 10,
         "lollipopStemWidth": 2,
         "lollipopHeadDiameter": 10,
         "areaOpacity": 0.45,
@@ -400,7 +400,7 @@ window.__CHART_TEMPLATES_MANIFEST__ = {
           "left": {
             "label": false,
             "marker": false,
-            "markerSize": 6,
+            "markerSize": 10,
             "markerStroke": false,
             "markerStrokeColor": "#ffffff",
             "markerStrokeWidth": 1,
@@ -409,7 +409,7 @@ window.__CHART_TEMPLATES_MANIFEST__ = {
           "right": {
             "label": false,
             "marker": false,
-            "markerSize": 6,
+            "markerSize": 10,
             "markerStroke": false,
             "markerStrokeColor": "#ffffff",
             "markerStrokeWidth": 1,
@@ -574,7 +574,7 @@ window.__CHART_TEMPLATES_MANIFEST__ = {
         "backgroundColor": "#ffffff",
         "scheme": "viridis",
         "strokeWidth": 2,
-        "pointSize": 70,
+        "pointDiameter": 10,
         "lollipopStemWidth": 2,
         "lollipopHeadDiameter": 10,
         "areaOpacity": 0.45,
@@ -924,7 +924,7 @@ window.__CHART_TEMPLATES_MANIFEST__ = {
           "left": {
             "show": false,
             "marker": false,
-            "markerSize": 6,
+            "markerSize": 10,
             "markerStroke": false,
             "markerStrokeColor": "#ffffff",
             "markerStrokeWidth": 1,
@@ -933,7 +933,7 @@ window.__CHART_TEMPLATES_MANIFEST__ = {
           "right": {
             "show": false,
             "marker": false,
-            "markerSize": 6,
+            "markerSize": 10,
             "markerStroke": false,
             "markerStrokeColor": "#ffffff",
             "markerStrokeWidth": 1,

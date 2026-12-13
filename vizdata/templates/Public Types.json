@@ -30,7 +30,7 @@
     "backgroundColor": "#ffffff",
     "scheme": "viridis",
     "strokeWidth": 2,
-    "pointSize": 70,
+    "pointDiameter": 10,
     "lollipopStemWidth": 2,
     "lollipopHeadDiameter": 10,
     "areaOpacity": 0.45,
@@ -380,7 +380,7 @@
       "left": {
         "show": false,
         "marker": false,
-        "markerSize": 6,
+        "markerSize": 10,
         "markerStroke": false,
         "markerStrokeColor": "#ffffff",
         "markerStrokeWidth": 1,
@@ -389,7 +389,7 @@
       "right": {
         "show": false,
         "marker": false,
-        "markerSize": 6,
+        "markerSize": 10,
         "markerStroke": false,
         "markerStrokeColor": "#ffffff",
         "markerStrokeWidth": 1,

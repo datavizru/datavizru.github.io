@@ -157,6 +157,37 @@ test('facet settings round-trip independently from old projects and style templa
   assert.deepEqual(loaded, [['Start','Year 2017'], 3, 'off', 'shared', 'shared', 16]);
 });
 
+test('scatter points and both line ends render at the specified pixel diameter', async () => {
+  for (const type of ['point', 'line']) {
+    const run = withData({ browserRenderer: true });
+    run(`state.chartType = "${type}"`);
+    for (const side of ['left', 'right']) run(`state.style.endMarkers.${side}.marker = true`);
+    for (const diameter of [10, 7]) {
+      if (diameter !== 10) {
+        run(`state.style.pointDiameter = ${diameter}`);
+        for (const side of ['left', 'right']) run(`state.style.endMarkers.${side}.markerSize = ${diameter}`);
+      }
+      const view = new vega.View(vega.parse(run('compileChartVegaSpec()')), { renderer: 'none' });
+      try {
+        const svg = await view.toSVG();
+        const radii = [...svg.matchAll(/<path[^>]* d="M([\d.]+),0A/g)].map(match => Number(match[1]));
+        assert.deepEqual(radii, Array(type === 'point' ? 3 : 2).fill(diameter / 2));
+      } finally {
+        view.finalize();
+      }
+    }
+  }
+});
+
+test('legacy point sizes convert to pixel diameters only once', () => {
+  const run = editor();
+  const style = run('projectState({style:{pointSize:70}}).style');
+  assert.equal(style.pointDiameter, Math.sqrt(70));
+  assert.ok(!('pointSize' in style));
+  assert.equal(run(`projectState({style:${JSON.stringify(style)}}).style.pointDiameter`), style.pointDiameter);
+  assert.equal(run('mergeStyle(defaultState().style, {pointDiameter:11, pointSize:70}).pointDiameter'), 11);
+});
+
 test('the built-in Antiqua style matches the standalone template', () => {
   const run = editor();
   const template = JSON.parse(readFileSync(new URL('templates/antiqua.json', skillAssets), 'utf8'));
