@@ -4563,7 +4563,6 @@
 
   /* ── Локальные шрифты (папка Fonts/) ── */
   const LOCAL_FONT_LABELS = {
-    "TT Norms Tochka Extended": "TT Norms Tochka",
     "pt root ui": "PT Root UI",
     "pt root ui vf": "PT Root UI Variable",
     "PermianSansTypeface": "Permian Sans",
@@ -5991,7 +5990,7 @@
   }
 
   /* ── Шаблоны оформления ── */
-  function applyTemplate(tpl){
+  function setTemplateState(tpl){
     tpl = tpl || {};
     const styleObj = tpl.style || tpl;          // допускаем «голый» объект стиля
     const sz = tpl.size || {};
@@ -6006,6 +6005,9 @@
     if (tpl.docGrid) {
       state.docGrid = { ...state.docGrid, ...tpl.docGrid };
     }
+  }
+  function applyTemplate(tpl){
+    setTemplateState(tpl);
     plotW = plotH = 0; textShiftX = 0;
     applyStateToControls();
     ensureChartFontsLoaded().then(() => render({ fontRefresh: true }));
@@ -6089,6 +6091,13 @@
     return m;
   }
 
+  function defaultTemplateEntry(){
+    const manifest = embeddedTemplatesManifest();
+    const item = manifest?.templates.find(({ file }) => manifest.data?.[file]?.default === true);
+    if (item) return { value: `f:${item.file}`, template: manifest.data[item.file] };
+    return { value: "b:standard", template: BUILTIN_TEMPLATES.standard };
+  }
+
   let lastTemplateFileItems = null;   // для повторной сборки списка при смене языка
   function renderTemplateOptions(fileItems){
     lastTemplateFileItems = fileItems;
@@ -6109,7 +6118,7 @@
       html += `</optgroup>`;
     }
     sel.innerHTML = html;
-    sel.value = keep || "b:standard";
+    sel.value = keep || defaultTemplateEntry().value;
   }
 
   async function loadTemplatesManifest(){
@@ -6160,8 +6169,9 @@
   }
   // Сброс оформления к значениям по умолчанию.
   function resetTemplate(){
-    applyTemplate(BUILTIN_TEMPLATES.standard);
-    $("#templateSelect").value = "b:standard";
+    const { value, template } = defaultTemplateEntry();
+    applyTemplate(template);
+    $("#templateSelect").value = value;
     setStatus(L("Оформление сброшено"));
   }
   function bindTemplateUI(){
@@ -7077,6 +7087,8 @@
   }
   async function init(){
     state = starterProjectState();
+    const { value, template } = defaultTemplateEntry();
+    if (value !== "b:standard") setTemplateState(template);
     void ensureBundledFontCss("Inter");
     void ensureBundledFontCss("JetBrains Mono");
     buildSchemeSelect();
