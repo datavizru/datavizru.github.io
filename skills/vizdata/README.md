@@ -33,7 +33,7 @@ mkdir -p "$skill_dir" && cp -R skills/vizdata/. "$skill_dir/"
 
 Если навык уже установлен в Codex, его можно вызвать по имени `$vizdata`. Укажите тип диаграммы или оставьте выбор по данным. Доступны **Стандартный**, **Гротеск**, **Антиква**, **Golos** и **Public Types**. Можно приложить собственный JSON-шаблон Vizdata.
 
-По умолчанию навык использует «Стандартный», холст **640×640 px**, масштаб **1×** и PNG. Размер холста определяет компоновку. Масштаб экспорта увеличивает готовую диаграмму целиком. При 640×640 и 4× оба файла имеют размер **2560×2560 px**, а система координат SVG остаётся 640×640.
+По умолчанию навык использует «Стандартный», холст **640 × 640 px** и экспорт PNG в масштабе **4×**. Размер PNG составит **2560 × 2560 px**. SVG по умолчанию сохраняется в масштабе 1×. Явный `exportScale` меняет масштаб обоих форматов, сохраняя компоновку и размер холста проекта.
 
 Заголовок называет тему или вывод. Подзаголовок уточняет показатель и период, если они ещё не указаны. После правки навык возвращает файл и одну строку об изменении. При экспорте генератор связывает служебные слова и междометия со следующим словом в заголовке, подзаголовке, комментарии и футере.
 
@@ -166,7 +166,7 @@ Open the project and attach a CSV, an Excel workbook, a pasted table or a brief.
 
 If the skill is already installed in Codex, invoke it as `$vizdata`. Specify a chart type or let Codex choose one based on the data. Available presets are **Standard**, **Grotesk**, **Antiqua**, **Golos** and **Public Types**. You can also attach a custom Vizdata JSON template.
 
-The chat defaults are Standard, a **640×640 px** canvas, **1×** export and PNG. Canvas size determines the layout. Export scale magnifies the entire chart. A 640×640 canvas exported at 4× produces **2560×2560 px** files and preserves the 640×640 coordinate system in the SVG.
+The skill defaults to the Standard template, a **640 × 640 px** canvas and **4×** PNG export. The resulting PNG is **2560 × 2560 px**. SVG defaults to 1×. An explicit `exportScale` applies to both formats and preserves the layout and project canvas size.
 
 The headline states the topic or finding. The subtitle supplies the measure and period when needed. After a revision, the skill returns the file and one line describing the change. During export, the generator inserts nonbreaking spaces after common prepositions, conjunctions and interjections in the headline, subtitle, comment and footer.
 
@@ -302,7 +302,6 @@ For line and step charts, `"lineMissingValues": "gap"` leaves breaks at blank va
   "lang": "en",
   "dataLocale": "en-US",
   "size": { "width": 640, "height": 640 },
-  "exportScale": 4,
   "rows": [
     { "Department": "Box office", "Visitors": 34 },
     { "Department": "Fitting room", "Visitors": 18 }

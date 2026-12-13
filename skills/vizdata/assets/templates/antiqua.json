@@ -513,7 +513,8 @@
         "position": "left",
         "title": {
           "show": true,
-          "gap": 9
+          "gap": 9,
+          "align": "center"
         },
         "line": {
           "show": true,

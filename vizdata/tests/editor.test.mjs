@@ -722,6 +722,51 @@ test('time formats and axis titles survive a style round trip and field updates'
   assert.equal(run('axisLabelsShow("y")'), false);
 });
 
+test('Y titles stay inside the selected edge on either side of numeric and category scales', () => {
+  const run = withData({ browserRenderer: true });
+  run('state.texts.axisTitleY = "Y title"');
+  for (const type of ['bar', 'barh']) {
+    for (const side of ['left', 'right']) {
+      for (const align of ['top', 'center', 'bottom']) {
+        run(`(state.chartType = "${type}", state.style.axes.y.position = "${side}", state.style.axes.y.title.align = "${align}")`);
+        const view = new vega.View(vega.parse(run('compileChartVegaSpec()')), { renderer: 'none' });
+        try {
+          view.run();
+          const axes = view.scenegraph().root.items[0].items.filter(mark => mark.role === 'axis');
+          const title = axes.flatMap(axis => axis.items[0].items)
+            .find(mark => mark.role === 'axis-title' && mark.items[0].text === 'Y title');
+          const { y1, y2 } = title.bounds;
+          const height = view.signal('height');
+          const offset = align === 'top' ? y1 : align === 'bottom' ? height - y2 : (height - y1 - y2) / 2;
+          assert.ok(Math.abs(offset) < 0.01, `${type} ${side} ${align}: ${offset}`);
+        } finally {
+          view.finalize();
+        }
+      }
+    }
+  }
+});
+
+test('shared Y titles respect saved alignment and default to centered in older projects', () => {
+  const run = withData();
+  assert.equal(run('projectState({style:{text:{}, axes:{y:{title:{gap:8}}}}}).style.axes.y.title.align'), 'center');
+  const positions = run(`(() => {
+    _measureCtx.measureText = text => ({ width: text.length * 8 });
+    state.texts.axisTitleY = "Y title";
+    state.facets = { ...facetDefaults(), mode: "wrap", column: "Год" };
+    Object.assign(state.style.facets, { yTitle: "shared", showTitles: false });
+    state.style.axes.y.position = "right";
+    const grid = facetGrid(currentValues(), state.facets, state.style.facets);
+    return ["top", "center", "bottom"].map(align => {
+      state.style.axes.y.title.align = align;
+      state.style = projectState(cloneState(state)).style;
+      const { y, align: anchor } = facetLayout(grid, 420, 310).headings[0].encode.update;
+      return [y.value, anchor.value];
+    });
+  })()`);
+  assert.deepEqual(positions, [[0, 'right'], [155, 'center'], [310, 'left']]);
+});
+
 test('resetting axis titles uses the fields plotted on the visual axes', () => {
   const run = withData();
   run(`(() => {

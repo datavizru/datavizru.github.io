@@ -92,7 +92,9 @@ async function generate(specFile) {
     throw Error('lineMissingValues must be "gap" or "connect"');
   }
   const size = job.size ?? {width:640,height:640};
-  const scale = job.exportScale ?? 1;
+  const pngScale = job.exportScale ?? 4;
+  const svgScale = job.exportScale ?? 1;
+  const scale = job.outputs?.png != null ? pngScale : svgScale;
   if (!Number.isSafeInteger(scale) || scale < 1) throw Error('exportScale must be a positive integer');
   if (![size.width,size.height].every(v=>Number.isSafeInteger(v) && v>0)) throw Error('Invalid canvas dimensions');
   const formats=Object.keys(job.outputs || {});
@@ -194,14 +196,14 @@ async function generate(specFile) {
               (_,attr,value)=>attr+'="'+(Number(value)*scale)+'"'));
           }
           return injectPlotSvgFontStyles(injectSvgEmbeddedFonts(svg,css),css);
-        },{css:fonts.css,scale}));
+        },{css:fonts.css,scale:svgScale}));
       } else {
         bytes=Buffer.from(await page.evaluate(async scale=>{
           const {canvas}=await rasterizeChartToPng(scale);
           const png=canvas.toDataURL('image/png');
           if (!png.startsWith('data:image/png;base64,')) throw Error('Canvas is too large for PNG export');
           return png.split(',')[1];
-        },scale),'base64');
+        },pngScale),'base64');
       }
       const final=destinations[index];
       fs.mkdirSync(path.dirname(final),{recursive:true});
@@ -210,7 +212,13 @@ async function generate(specFile) {
       fs.writeFileSync(tmp,bytes);
     }
     for (const {tmp,final} of staged) fs.renameSync(tmp,final);
-    return {size,exportScale:scale,outputSize:{width:size.width*scale,height:size.height*scale},outputs:destinations,systemFonts:fonts.system};
+    // The summary describes the PNG when present. Mixed exports also report each image size.
+    const scaledSize = factor => ({width:size.width*factor,height:size.height*factor});
+    const result = {size,exportScale:scale,outputSize:scaledSize(scale),outputs:destinations,systemFonts:fonts.system};
+    if (formats.includes('png') && formats.includes('svg')) {
+      result.outputSizes = {png:scaledSize(pngScale),svg:scaledSize(svgScale)};
+    }
+    return result;
   } finally {
     for (const {tmp} of staged) fs.rmSync(tmp,{force:true});
     await browser.close();
