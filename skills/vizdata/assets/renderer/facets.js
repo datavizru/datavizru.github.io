@@ -116,8 +116,9 @@ function facetLayout(grid, width, height) {
     if (!label) continue;
     const horizontal = axis === "x";
     const side = axisOrient(axis);
-    const style = { ...text[key], align: horizontal ? axisTitleAlignX() : "center" };
-    const title = facetHeading(label, style, horizontal ? width : height, 0, 0, horizontal ? 0 : -90);
+    const angle = horizontal ? 0 : -90;
+    const style = { ...text[key], align: axisTitleAlign(axis, angle) };
+    const title = facetHeading(label, style, horizontal ? width : height, 0, 0, angle);
     const gap = axisTitleGap(axis);
     if (side === "bottom") bottom -= title.height + gap;
     if (side === "right") right -= title.height + gap;

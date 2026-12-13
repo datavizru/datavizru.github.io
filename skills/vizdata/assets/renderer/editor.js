@@ -395,7 +395,7 @@
   function axisDefault(which){
     return {
       position: which === "y" ? "left" : "bottom",
-      title:  { show: true, gap: 9, ...(which === "x" ? { align: "center" } : {}) },
+      title:  { show: true, gap: 9, align: "center" },
       line:   { show: true,  color: "#000000", width: 1, opacity: 1 },
       ticks:  { show: true,  width: 1, length: 5, step: null },
       labels: { show: true, padding: 5, skip: 0, divisions: 5, anchor: "last", numericStep: null, numericTicks: "", timeTicks: "", angle: 0, timeFormat: "auto", customTimeFormat: "", numberFormat: numberDisplayDefault() },
@@ -1716,8 +1716,7 @@
     mergeQuantAxisFormat(enc, "y", valChNorm === "y");
     for (const ch of ["x", "y"]) {
       if (!enc[ch]) continue;
-      const axis = { ...(enc[ch].axis || {}), orient: axisOrient(ch) };
-      if (ch === "x") Object.assign(axis, axisTitlePlacementX());
+      const axis = { ...(enc[ch].axis || {}), orient: axisOrient(ch), ...axisTitlePlacement(ch) };
       if (cell) {
         const labels = s.facets[ch + "Labels"];
         if (labels === "none" || (labels === "edge" && !cell.edge[axis.orient])) axis.labels = false;
@@ -2411,19 +2410,27 @@
     const g = state.style.axes[which]?.title?.gap;
     return g != null && g !== "" && !isNaN(+g) ? Math.max(0, +g) : 6;
   }
-  function axisTitleAlignX(){
-    const raw = state.style.axes.x?.title?.align;
-    return raw === "left" || raw === "right" ? raw : "center";
+  function axisTitleAlign(which, angle){
+    const raw = state.style.axes[which]?.title?.align;
+    if (which === "x") return raw === "left" || raw === "right" ? raw : "center";
+    if (raw === "top") return angle < 0 ? "right" : "left";
+    if (raw === "bottom") return angle < 0 ? "left" : "right";
+    return "center";
   }
-  // Позиция заголовка оси X (выравнивание по шкале).
-  function axisTitlePlacementX(){
+  function axisTitlePlacement(which){
+    if (which === "y") {
+      const titleAlign = axisTitleAlign("y", axisOrient("y") === "left" ? -90 : 90);
+      if (titleAlign === "center") return {};
+      // Направление шкалы зависит от типа данных, поэтому привязываемся к краям области построения.
+      const titleY = state.style.axes.y.title.align === "top" ? 0 : { expr: "height" };
+      return { titleAlign, titleY };
+    }
     const ttl = state.style.text.axisTitleX;
     const gap = axisTitleGap("x");
     const fs = ttl?.size || 12;
     const pos = state.style.axes.x?.position;
-    const a = axisTitleAlignX();
-    const anchor = a === "left" ? "start" : a === "right" ? "end" : "middle";
-    const align = a === "left" ? "left" : a === "right" ? "right" : "center";
+    const align = axisTitleAlign("x", 0);
+    const anchor = align === "left" ? "start" : align === "right" ? "end" : "middle";
     const base = { titleAngle: 0, titleAlign: align, titleAnchor: anchor };
     if (pos === "top") return { ...base, titleBaseline: "bottom", titleY: -(fs + gap) };
     return base;
@@ -2448,8 +2455,8 @@
       labelFontWeight: tw(lab), labelFontStyle: fs(lab.italic),
       titleColor: withAlpha(ttl.color, ttl.opacity), titleFont: chartFontFamily(ttl.font), titleFontSize: ttl.size,
       titleFontWeight: tw(ttl), titleFontStyle: fs(ttl.italic),
-      // Ось Y: titlePadding — единственная правка к стандарту Vega (угол и центр — по умолчанию).
-      titlePadding: axisTitleGap(which)
+      titlePadding: axisTitleGap(which),
+      ...axisTitlePlacement(which)
     };
     return cfg;
   }
@@ -2626,7 +2633,7 @@
       background: "transparent",
       locale: { number: numLocale, time: dataFormats().time },
       view: { stroke:null },
-      axisX: { ...axisConfig("x"), ...axisTitlePlacementX() },
+      axisX: axisConfig("x"),
       axisY: axisConfig("y"),
       legend: { disable: true }
     };
@@ -5312,12 +5319,13 @@
       ${posFld}
       ${sub("Заголовок оси")}
       <div class="row"><label for="axisTitleShow-${which}">Показывать заголовок оси</label>${sw(a+".title.show", `axisTitleShow-${which}`)}</div>
-      ${which === "x" ? `<div class="field"><label>Выравнивание</label>
-            <select data-path="${a}.title.align" data-type="text">
-              <option value="center">По центру</option>
-              <option value="left">Слева</option>
-              <option value="right">Справа</option>
-            </select></div>` : ""}
+      <div class="field"><label for="axisTitleAlign-${which}">Выравнивание</label>
+        <select id="axisTitleAlign-${which}" data-path="${a}.title.align" data-type="text">
+          <option value="center">По центру</option>
+          ${which === "x"
+            ? `<option value="left">Слева</option><option value="right">Справа</option>`
+            : `<option value="top">Сверху</option><option value="bottom">Снизу</option>`}
+        </select></div>
       <div class="row"><label>До подписей засечек, px</label><input type="number" data-path="${a}.title.gap" data-type="num" min="0" max="120" step="1" /></div>
       <p class="panel-sub">Линия оси</p>
       <div class="row"><label>Показывать</label>${sw(a+".line.show")}</div>
