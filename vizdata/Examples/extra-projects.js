@@ -13,11 +13,13 @@
     const englishFields = Object.fromEntries(Object.entries(state.fields)
       .map(([key, value]) => [key, translate(value)]));
     if (englishPointLabel) englishFields.pointLabel = englishPointLabel;
+    const englishFacets = state.facets && Object.fromEntries(Object.entries(state.facets)
+      .map(([key, value]) => [key, translate(value)]));
     return {
       terms,
       ru: { name: names.ru, state: { ...state, csvValues: rows } },
       en: { name: names.en, state: {
-        ...state, dataLocale: "en-US", fields: englishFields, texts: englishTexts, style, csvValues: englishRows
+        ...state, dataLocale: "en-US", facets: englishFacets, fields: englishFields, texts: englishTexts, style, csvValues: englishRows
       } }
     };
   }
@@ -158,7 +160,7 @@
         "color": "#ffffff"
       },
       "strokeWidth": 2,
-      "pointSize": 70,
+      "pointDiameter": 10,
       "lollipopStemWidth": 2,
       "lollipopHeadDiameter": 10,
       "areaOpacity": 0.45,
@@ -531,7 +533,7 @@
         "left": {
           "label": false,
           "marker": false,
-          "markerSize": 6,
+          "markerSize": 10,
           "markerStroke": false,
           "markerStrokeColor": "#ffffff",
           "markerStrokeWidth": 1,
@@ -541,7 +543,7 @@
         "right": {
           "label": false,
           "marker": false,
-          "markerSize": 6,
+          "markerSize": 10,
           "markerStroke": false,
           "markerStrokeColor": "#ffffff",
           "markerStrokeWidth": 1,
@@ -784,7 +786,7 @@
           "color": "#000000"
         },
         "strokeWidth": 2,
-        "pointSize": 70,
+        "pointDiameter": 10,
         "lollipopStemWidth": 2,
         "lollipopHeadDiameter": 10,
         "areaOpacity": 0.45,
@@ -1157,7 +1159,7 @@
           "left": {
             "label": false,
             "marker": false,
-            "markerSize": 6,
+            "markerSize": 10,
             "markerStroke": false,
             "markerStrokeColor": "#ffffff",
             "markerStrokeWidth": 1,
@@ -1167,7 +1169,7 @@
           "right": {
             "label": false,
             "marker": false,
-            "markerSize": 6,
+            "markerSize": 10,
             "markerStroke": false,
             "markerStrokeColor": "#ffffff",
             "markerStrokeWidth": 1,
@@ -1406,7 +1408,7 @@
           "color": "#000000"
         },
         "strokeWidth": 1.5,
-        "pointSize": 70,
+        "pointDiameter": 10,
         "lollipopStemWidth": 2,
         "lollipopHeadDiameter": 10,
         "areaOpacity": 0.45,
@@ -1779,7 +1781,7 @@
           "left": {
             "label": false,
             "marker": false,
-            "markerSize": 6,
+            "markerSize": 10,
             "markerStroke": false,
             "markerStrokeColor": "#ffffff",
             "markerStrokeWidth": 1,
@@ -1789,7 +1791,7 @@
           "right": {
             "label": false,
             "marker": false,
-            "markerSize": 6,
+            "markerSize": 10,
             "markerStroke": false,
             "markerStrokeColor": "#ffffff",
             "markerStrokeWidth": 1,
@@ -2047,7 +2049,7 @@
           "width": 1,
           "color": "#000000"
         },
-        "pointSize": 100,
+        "pointDiameter": 10,
         "legend": {
           ...gameOfThronesRating.style.legend,
           "markerFontSize": 20,
@@ -2260,13 +2262,6 @@
             }
           ],
         },
-        "endMarkers": {
-          ...gameOfThronesRating.style.endMarkers,
-          "right": {
-            ...gameOfThronesRating.style.endMarkers.right,
-            "markerSize": 7,
-          },
-        },
         "axes": {
           "x": {
             "position": "bottom",
@@ -2405,6 +2400,41 @@
     },
     englishPointLabel: "title_en"
   }),
+  gameOfThrones5: example({
+    names: { ru: "Игра престолов 5", en: "Game of Thrones 5" },
+    state: {
+      ...gameOfThronesRating,
+      chartType: "line",
+      fields: { ...gameOfThronesRating.fields, series: "" },
+      facets: { mode: "wrap", column: "season", columnFormat: "Сезон {value}" },
+      texts: {
+        ...gameOfThronesRating.texts,
+        axisTitleX: "Номер серии",
+        axisTitleY: "Рейтинг IMDb"
+      },
+      style: {
+        ...gameOfThronesRating.style,
+        facets: {
+          columns: 3, align: "left", columnGap: 20, rowGap: 24,
+          showTitles: true, position: "top", titleTop: 0, titleBottom: 8,
+          xScale: "shared", yScale: "shared",
+          xTitle: "shared", yTitle: "shared", xLabels: "edge", yLabels: "edge"
+        },
+        endMarkers: {
+          ...gameOfThronesRating.style.endMarkers,
+          right: { ...gameOfThronesRating.style.endMarkers.right, marker: true }
+        }
+      }
+    },
+    rows: gameOfThronesRows,
+    terms: { "Сезон {value}": "Season {value}" },
+    englishTexts: {
+      ...gameOfThronesEnglish,
+      axisTitleX: "Episode number",
+      axisTitleY: "IMDb rating"
+    },
+    englishPointLabel: "title_en"
+  }),
   russiaInflation: example({
     names: {"ru":"Инфляция в России","en":"Russia Inflation"},
     state: {
@@ -2457,7 +2487,7 @@
           "color": "#000000"
         },
         "strokeWidth": 2,
-        "pointSize": 70,
+        "pointDiameter": 10,
         "lollipopStemWidth": 2,
         "lollipopHeadDiameter": 10,
         "areaOpacity": 0.45,
@@ -2830,7 +2860,7 @@
           "left": {
             "label": false,
             "marker": false,
-            "markerSize": 6,
+            "markerSize": 10,
             "markerStroke": false,
             "markerStrokeColor": "#ffffff",
             "markerStrokeWidth": 1,
@@ -3206,7 +3236,7 @@
           "color": "#000000"
         },
         "strokeWidth": 2,
-        "pointSize": 70,
+        "pointDiameter": 10,
         "lollipopStemWidth": 2,
         "lollipopHeadDiameter": 10,
         "areaOpacity": 0.45,
@@ -3579,7 +3609,7 @@
           "left": {
             "label": false,
             "marker": false,
-            "markerSize": 6,
+            "markerSize": 10,
             "markerStroke": false,
             "markerStrokeColor": "#ffffff",
             "markerStrokeWidth": 1,
@@ -4253,7 +4283,7 @@
           "color": "#000000"
         },
         "strokeWidth": 2,
-        "pointSize": 70,
+        "pointDiameter": 10,
         "lollipopStemWidth": 2,
         "lollipopHeadDiameter": 10,
         "areaOpacity": 0.45,
@@ -4626,7 +4656,7 @@
           "left": {
             "label": false,
             "marker": false,
-            "markerSize": 6,
+            "markerSize": 10,
             "markerStroke": false,
             "markerStrokeColor": "#ffffff",
             "markerStrokeWidth": 1,

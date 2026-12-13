@@ -63,7 +63,7 @@ Then open `http://localhost:8080/vizdata/`.
 - **Download CSV** in the CSV file section exports all rows and columns of the current data set, including data restored from a project. It uses the selected separators and UTF-8.
 - Column mapping to X, Y and series; a separate point-label field and axis swap for scatter plots.
 - **Missing line values** in the Data section controls whether blank cells break a line or connect adjacent points. Numeric zero is plotted.
-- The **Examples** list contains **Star Wars 1–3**, **Game of Thrones 1–4**, **Russia Inflation**, **U.S. Trade Deficit** and **Larry Ellison**. The Game of Thrones examples show episode ratings, vote counts, the relationship between the two, and ratings by air date. **Star Wars 1** opens at startup.
+- The **Examples** list contains **Star Wars 1–3**, **Game of Thrones 1–5**, **Russia Inflation**, **U.S. Trade Deficit** and **Larry Ellison**. The Game of Thrones examples show episode ratings, vote counts, the relationship between the two, ratings by air date, and episode ratings grouped by season. **Star Wars 1** opens at startup.
 
 **Chart types**
 
@@ -78,6 +78,10 @@ Then open `http://localhost:8080/vizdata/`.
 | `area` | Stacked area |
 | `point` | Scatter |
 | `heatmap` | Heatmap |
+
+**Small multiples**
+
+Under **Data → Field mapping → Faceting**, choose one field to wrap charts across columns or select two fields to build a row-by-column matrix. Each group appears in first-seen order. Empty combinations keep their axes. Set column count and last-row alignment for wrapped charts, gaps and axes under **Small multiples**. Shared scales and a single palette make comparisons consistent. Edit the titles under **Text** using `{value}`, and style them under **Text styles → Facet title**. If the plots have no space, increase the document size or reduce the gaps.
 
 **Document layout**
 - File width and height in pixels; chart margins; separate plot-area insets; per-block text spacing (title, legend, comment, footer).
@@ -173,7 +177,7 @@ It compares SVG content and PNG pixels for bar, line and heatmap charts, includi
 
 
 Run `node --test` (Node.js 18+) to check CSV import, numeric categories, bar sizing, number formatting and project compatibility. No dependencies need to be installed.
-Styles live in `css/editor.css`; application logic lives in `js/editor.js`.
+Styles live in `css/editor.css`; application logic lives in `js/editor.js`, with grid layout and Vega groups in `js/facets.js`.
 `js/csv.js` exposes `CsvParser.create({ read, translate })`: the editor supplies Vega's
 reader and a translator, then passes the current CSV settings to `parse(text, options)`.
 The parser falls back to its built-in reader if Vega cannot read the input.
@@ -197,7 +201,7 @@ Asset paths for fonts and templates remain relative to `index.html`.
 
 ## License and feedback
 
-[MIT License](LICENSE). Author: **Alexey Novichkov**. Current version: **0.1.7** (beta).
+[MIT License](LICENSE). Author: **Alexey Novichkov**. Current version: **0.1.8** (beta).
 
 Font sources and licenses are listed in [assets/webfonts/](assets/webfonts/). Files in `Fonts/` are governed by their own licenses.
 
@@ -259,7 +263,7 @@ npx --yes serve -p 8080
 - Кнопка **Скачать CSV** в подразделе **Файл CSV** выгружает все строки и столбцы текущего набора, в том числе данные из открытого проекта. Файл сохраняется в UTF-8 с выбранными разделителями.
 - Сопоставление столбцов с осями X, Y и рядом; отдельное поле подписи точки и обмен осей для точечной диаграммы.
 - В поле **Пропуски в линии** можно разрывать линию на пустых ячейках или соединять соседние точки. Числовой ноль остаётся точкой на графике.
-- В списке **Примеры** доступны **«Звёздные войны 1–3»**, **«Игра престолов 1–4»**, **«Инфляция в России»**, **«Торговый дефицит США»** и **«Ларри Эллисон»**. Примеры «Игры престолов» показывают рейтинг эпизодов, число голосов, связь между этими показателями и рейтинги по датам выхода. При запуске открываются **«Звёздные войны 1»**.
+- В списке **Примеры** доступны **«Звёздные войны 1–3»**, **«Игра престолов 1–5»**, **«Инфляция в России»**, **«Торговый дефицит США»** и **«Ларри Эллисон»**. Примеры «Игры престолов» показывают рейтинг эпизодов, число голосов, связь между этими показателями, рейтинги по датам выхода и по сезонам. При запуске открываются **«Звёздные войны 1»**.
 
 **Типы диаграмм**
 
@@ -274,6 +278,12 @@ npx --yes serve -p 8080
 | `area` | Площадная с накоплением |
 | `point` | Точечная |
 | `heatmap` | Тепловая карта |
+
+**Фасеты**
+
+В разделе **Данные → Сопоставление полей → Фасетирование** выберите режим. Для одного поля задайте количество столбцов и выравнивание последнего ряда в разделе **Фасеты** справа. Для двух полей выберите столбцы и строки матрицы. Порядок задаётся первым появлением значений в таблице. Для отсутствующих сочетаний сохраняются пустые фасеты с осями и сеткой.
+
+Шкалы по умолчанию общие. Для каждой оси можно выбрать индивидуальный диапазон, задать расположение заголовка и подписей делений. В разделе **Текст** укажите формат, например `Сезон {value}`, или переименуйте отдельные фасеты. Оформление задаётся в **Надписи → Заголовок фасета** и **Отступы текстов**. Если места для графиков не осталось, увеличьте документ или уменьшите интервалы.
 
 **Макет документа**
 - Ширина и высота файла в пикселях; поля диаграммы; отдельные отступы области построения; отступы каждого текстового блока (заголовок, легенда, комментарий, футер).
@@ -351,6 +361,8 @@ python3 gen-templates-manifest.py    # или: node gen-templates-manifest.mjs
 
 Затем обновите страницу с очисткой кэша (<kbd>Cmd/Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>). Node-скриптам нужен **Node.js 18+**; они нужны только для генерации файлов, самому редактору устанавливать ничего не требуется.
 
+Чтобы выбрать свой шаблон при первом открытии редактора и при сбросе оформления, добавьте `"default": true` в корень его JSON и пересоздайте манифест шаблонов. Достаточно пометить один шаблон. «Стандартный» доступен в списке встроенных шаблонов.
+
 Примеры данных и задания пересоздаются так же:
 
 ```bash
@@ -396,7 +408,7 @@ node gen-tasks-examples.mjs    # → Examples/Tasks/ (готовый набор 
 
 ## Лицензия и обратная связь
 
-[MIT License](LICENSE). Автор: **Алексей Новичков**. Текущая версия: **0.1.7** (beta).
+[MIT License](LICENSE). Автор: **Алексей Новичков**. Текущая версия: **0.1.8** (beta).
 
 Источники и лицензии шрифтов перечислены в [assets/webfonts/](assets/webfonts/). Для файлов в `Fonts/` действуют их собственные лицензии.
 

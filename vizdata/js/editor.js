@@ -1,4 +1,4 @@
-  const APP_VERSION = "0.1.7";
+  const APP_VERSION = "0.1.8";
   const APP_GITHUB_URL = "https://github.com/datavizru/datavizru.github.io";
   const APP_ISSUES_URL = APP_GITHUB_URL + "/issues";
   i18nSetLang(i18nStoredLang() || I18N_DEFAULT_LANG);
@@ -223,6 +223,7 @@
     csvFileName: "",
     dataLocale: DATA_LOCALES[i18nLang()],
     lineMissingValues: "gap",
+    facets: facetDefaults(),
     csv: { delimiter: ",", decimal: "" },
     fields: { x: sampleFieldName("Месяц"), y: sampleFieldName("Продажи"), series:"", pointLabel:"", pointSwapAxes: false },
     texts: {
@@ -238,10 +239,11 @@
     workspaceBg: { color: "#e8e8e6", opacity: 1 },
     docGrid: { show: false, color: "#c8c8c3", opacity: 0.45, cellSize: DEFAULT_GRID_CELL_SIZE },
     style: {
+      facets: facetStyleDefaults(),
       axisNumberFormat: { decimal: ",", separator: "auto" },
       markColor: "#ef4e23", backgroundColor: "#ffffff", scheme: DEFAULT_COLOR_SCHEME,
       markStroke: { show: false, width: 1, color: "#000000" },
-      strokeWidth: 2, pointSize: 70, lollipopStemWidth: 2, lollipopHeadDiameter: 10,
+      strokeWidth: 2, pointDiameter: 10, lollipopStemWidth: 2, lollipopHeadDiameter: 10,
       areaOpacity: 0.45, innerRadius: 0,
       showLegend: true, showPoints: false,
       legend: { markerShape: "circle", markerFontSize: LEGEND_LABEL_SIZE },
@@ -249,6 +251,7 @@
       text: {
         title:      textDefault({ size: 30, weight: 700, bold: true, lineHeight: { unit: "percent", value: 100 } }),
         subtitle:   textDefault({ size: CHROME_SUBTITLE_SIZE, lineHeight: { unit: "px", value: 20 } }),
+        facetTitle: textDefault({ size: 16, weight: 700, bold: true }),
         axisTitleX: textDefault({ size: 15 }),
         axisTitleY: textDefault({ size: 15 }),
         axisLabelX: textDefault({ size: 12 }),
@@ -324,10 +327,11 @@
   const DEFAULT_CHART_FONT = "'PT Sans', sans-serif";
 
   // Список всех настраиваемых надписей (для генерации правой панели).
-  const CHROME_ALIGN_TEXT_KEYS = new Set(["title","subtitle","legendTitle","legendLabel","comment","footer"]);
+  const CHROME_ALIGN_TEXT_KEYS = new Set(["facetTitle","title","subtitle","legendTitle","legendLabel","comment","footer"]);
   const TEXTS = [
     { key: "title",      label: "Заголовок" },
     { key: "subtitle",   label: "Подзаголовок" },
+    { key: "facetTitle", label: "Заголовок фасета" },
     { key: "axisTitleX", label: "Заголовок оси X" },
     { key: "axisTitleY", label: "Заголовок оси Y" },
     { key: "axisLabelX", label: "Подписи засечек оси X" },
@@ -352,7 +356,7 @@
              lineHeight: { unit: "percent", value: 120 }, ...over };
   }
   function endSideDefault(){
-    return { label: false, marker: false, markerSize: 6,
+    return { label: false, marker: false, markerSize: 10,
              markerStroke: false, markerStrokeColor: "#ffffff", markerStrokeWidth: 1, markerStrokeOpacity: 1,
              labelOverrides: [] };
   }
@@ -571,6 +575,7 @@
   function mergeStyle(base, loaded){
     loaded = loaded || {};
     const out = { ...base, ...loaded };
+    out.facets = facetStyle({ ...base.facets, ...loaded.facets });
     out.markStroke = { ...base.markStroke, ...(loaded.markStroke || {}) };
     out.padding = mergePadding(base.padding, loaded.padding);
     out.valueLabels = { ...base.valueLabels, ...(loaded.valueLabels || {}) };
@@ -628,6 +633,7 @@
     for (const k in base.text) {
       const lk = loaded.text?.[k] ?? loaded.text?.[REFERENCE_LABEL_TEXT_FALLBACK[k]] ?? {};
       const merged = { ...base.text[k], ...lk };
+      if (k === "facetTitle" && !lk.font && loaded.text?.title?.font) merged.font = loaded.text.title.font;
       // Жирность: weight + italic из списка начертаний семейства; bold — кнопка «Ж».
       if (lk.weight == null && lk.bold != null)
         merged.weight = lk.bold ? boldWeightFor(merged.font) : regularWeightFor(merged.font);
@@ -682,6 +688,10 @@
       delete out.axes[ax].labels.step;
     }
     delete out.hideAxisTitles;
+    // В старых проектах pointSize хранит квадрат диаметра символа Vega.
+    const diameter = loaded.pointDiameter ?? Math.sqrt(loaded.pointSize);
+    out.pointDiameter = Number.isFinite(+diameter) && diameter !== "" ? Math.max(0, +diameter) : base.pointDiameter;
+    delete out.pointSize;
     out.lollipopHeadDiameter = normalizeLollipopHeadDiameter(loaded, base.lollipopHeadDiameter ?? 10);
     if (loaded.lollipopHeadDiameter == null && out.lollipopHeadSize != null)
       out.lollipopHeadDiameter = normalizeLollipopHeadDiameter({ lollipopHeadSize: out.lollipopHeadSize }, base.lollipopHeadDiameter ?? 10);
@@ -704,7 +714,7 @@
     const out = mergeStyle(base, {
       markColor: loaded.markColor, backgroundColor: loaded.backgroundColor, scheme: loaded.scheme || base.scheme,
       markStroke: loaded.markStroke,
-      strokeWidth: loaded.strokeWidth, pointSize: loaded.pointSize,
+      strokeWidth: loaded.strokeWidth, pointDiameter: loaded.pointDiameter, pointSize: loaded.pointSize,
       lollipopStemWidth: loaded.lollipopStemWidth,
       lollipopHeadDiameter: loaded.lollipopHeadDiameter, lollipopHeadSize: loaded.lollipopHeadSize,
       areaOpacity: loaded.areaOpacity,
@@ -799,8 +809,7 @@
   function currentValues(){
     return state.dataset === "__csv__" ? (state.csvValues||[]) : SAMPLES[state.dataset].values;
   }
-  function plotValues(){
-    const rows = currentValues();
+  function plotValues(rows = currentValues()){
     if (!isLineFamily(state.chartType)) return rows;
     const { x, y } = state.fields;
     const blank = value => value == null || (typeof value === "string" && value.trim() === "");
@@ -1087,7 +1096,7 @@
     if (!isHeatmap(state.chartType)) return;
     if (seriesField()) return;
     const cols = columns(), x = state.fields.x, val = heatmapValueField();
-    const auto = cols.find(c => c !== x && c !== val && !isQuantitative(c));
+    const auto = cols.find(c => c !== x && c !== val && !facetFields().includes(c) && !isQuantitative(c));
     if (!auto) return;
     state.fields.series = auto;
     const fs = document.getElementById("fieldSeries");
@@ -1106,7 +1115,7 @@
     }
     const { min, max } = heatmapScaleExtent(valField);
     const sc = { scheme: hm.scheme || state.style.scheme || "viridis" };
-    if (min !== max) { sc.domain = [min, max]; }
+    if (min !== max || facetsEnabled()) { sc.domain = [min, max]; }
     return sc;
   }
 
@@ -1145,7 +1154,7 @@
       return withPlotClip(m);
     }
     if (t==="area")  return withPlotClip({ type:"area", ...markStrokeDef(), color:s.markColor, fillOpacity:s.areaOpacity, line:{color:s.markColor, strokeWidth:s.strokeWidth, opacity:mo}, tooltip:true });
-    if (t==="point") return withPlotClip({ type:"point", filled:true, color:s.markColor, size:s.pointSize, ...markStrokeDef(), fillOpacity:mo, tooltip:true });
+    if (t==="point") return withPlotClip({ type:"point", filled:true, color:s.markColor, size:Math.max(0, s.pointDiameter) ** 2, ...markStrokeDef(), fillOpacity:mo, tooltip:true });
     if (isLollipop(t)) return withPlotClip({ type:"point", ...markStrokeDef(), filled:true, color:s.markColor, size: lollipopHeadVegaSize() || lollipopHeadAreaFromDiameter(10), tooltip:true });
     if (isHeatmap(t)) return { type:"rect", ...markStrokeDef(), opacity: mo, tooltip:true };
   }
@@ -1396,6 +1405,7 @@
   // Поле серии (цвет/группировка), если задано и отличается от осей.
   function seriesField(){
     const s = state.fields.series, x = state.fields.x, y = state.fields.y;
+    if (!isHeatmap(state.chartType) && facetFields().includes(s)) return null;
     return (s && s !== x && s !== y && columns().includes(s)) ? s : null;
   }
   function vegaDatumRef(field){
@@ -1404,6 +1414,7 @@
   function ensurePointSeriesField(){
     if (state.chartType !== "point" || seriesField() || pointLabelField()) return;
     const cols = columns(), x = state.fields.x, y = state.fields.y;
+    if (facetsEnabled()) return;
     const nominals = cols.filter(c => c !== x && c !== y && !isQuantitative(c));
     if (nominals.length !== 1) return;
     state.fields.series = nominals[0];
@@ -1432,7 +1443,7 @@
   function ensureStackedBarSeries(){
     if (!isBarStack(state.chartType) || seriesField()) return;
     const cols = columns(), x = state.fields.x, y = state.fields.y;
-    const auto = cols.find(c => c !== x && c !== y && !isQuantitative(c));
+    const auto = cols.find(c => c !== x && c !== y && !facetFields().includes(c) && !isQuantitative(c));
     if (!auto) return;
     state.fields.series = auto;
     const fs = document.getElementById("fieldSeries");
@@ -1522,11 +1533,11 @@
     return layers;
   }
 
-  function pointValueLabelLayers(enc, shift){
+  function pointValueLabelLayers(enc, shift, rows){
     const segs = pointLabelSegments();
-    const ptR = Math.sqrt(Math.max(4, state.style.pointSize || 70) / Math.PI);
+    const ptR = Math.max(0, state.style.pointDiameter) / 2;
     let dy = -(VL_EDGE_GAP + ptR + 2) + shift.dy;
-    const data = { values: currentValues() };
+    const data = { values: rows };
     const layers = [];
     for (const seg of segs) {
       const T = state.style.text[seg.key] || state.style.text.valueLabel;
@@ -1619,20 +1630,23 @@
     const w = +bg.fixedWidth;
     return isNaN(w) || w < 1 ? null : Math.min(200, w);
   }
-  function barPaddingInner(){
+  function barPaddingInner(cell){
     const bg = state.style.barGap;
     if (!bg || bg.mode === "fixed") return null;
     const clamp = v => Math.min(0.95, Math.max(0, v));
     if (bg.unit === "percent") return clamp((bg.value || 0) / 100);
     const t = state.chartType;
-    const count = Math.max(1, axisCategories(state.fields.x).length);
-    const range = (isBarH(t) || isLollipopH(t))
+    const horizontal = isBarH(t) || isLollipopH(t);
+    const independent = cell && state.style.facets[horizontal ? "yScale" : "xScale"] === "independent";
+    const count = Math.max(1, axisCategories(state.fields.x, independent ? cell.rows : undefined).length);
+    const range = horizontal
       ? (plotH > 0 ? plotH : Math.max(MIN_CHART_HEIGHT, 200))
       : (plotW > 0 ? plotW : frameContentW);
-    return clamp(((bg.value || 0) * count) / Math.max(1, range));
+    const span = cell ? (horizontal ? cell.cellH : cell.cellW) : range;
+    return clamp(((bg.value || 0) * count) / Math.max(1, span));
   }
 
-  function encodingDef(){
+  function encodingDef(cell){
     const s = state.style, t = state.chartType;
     if (isBarStack(t)) ensureStackedBarSeries();
     const series = seriesField();
@@ -1683,7 +1697,7 @@
     }
     // Зазор между столбиками/линейками (paddingInner) или фиксированная ширина (mark.width).
     if (isBarChart(t) && !isLollipop(t)) {
-      const pad = barPaddingInner();
+      const pad = barPaddingInner(cell);
       const chan = isBarH(t) ? "y" : "x";
       if (pad != null && enc[chan] && enc[chan].type === "nominal") {
         enc[chan] = { ...enc[chan], scale: { ...(enc[chan].scale || {}), paddingInner: pad, paddingOuter: pad / 2 } };
@@ -1692,7 +1706,8 @@
     // Один набор позиций управляет подписями, засечками и линиями сетки.
     for (const ch of ["x", "y"]) {
       if (!enc[ch]) continue;
-      const layout = axisTickLayout(ch);
+      const independent = cell && s.facets[ch + "Scale"] === "independent" && cell.rows.length;
+      const layout = cell && !independent ? cell.shared[ch] : axisTickLayout(ch, cell?.rows);
       if (layout.scale) enc[ch].scale = { ...(enc[ch].scale || {}), ...layout.scale };
       enc[ch].axis = { ...(enc[ch].axis || {}), ...layout.axis };
     }
@@ -1703,6 +1718,13 @@
       if (!enc[ch]) continue;
       const axis = { ...(enc[ch].axis || {}), orient: axisOrient(ch) };
       if (ch === "x") Object.assign(axis, axisTitlePlacementX());
+      if (cell) {
+        const labels = s.facets[ch + "Labels"];
+        if (labels === "none" || (labels === "edge" && !cell.edge[axis.orient])) axis.labels = false;
+        if (s.facets[ch + "Title"] !== "each") enc[ch].title = null;
+        const offset = enc[ch + "Offset"];
+        if (offset) offset.scale = { domain: seriesOrder(series) };
+      }
       enc[ch] = { ...enc[ch], axis, ...(!s.axes[ch].title.show ? { title: null } : {}) };
     }
     return enc;
@@ -1809,7 +1831,7 @@
   }
 
   // Слои подписей значений (текст + при необходимости круглый маркер).
-  function valueLabelLayers(){
+  function valueLabelLayers(rows = currentValues()){
     const vl = state.style.valueLabels;
     if (!vl) return [];
     const t = state.chartType;
@@ -1973,7 +1995,7 @@
       if (!showLabels) return layers;
       ensurePointSeriesField();
       const enc = pointChartXYEnc();
-      layers.push(...pointValueLabelLayers(enc, shift));
+      layers.push(...pointValueLabelLayers(enc, shift, rows));
     }
     return layers;
   }
@@ -2037,9 +2059,9 @@
       const enc = { x: { field: x, type: xType, sort: null }, y: yEndEnc };
       let r = 0;
       if (cfg.marker) {
-        const d = cfg.markerSize || 6; r = d / 2;
+        const d = Math.max(0, cfg.markerSize ?? 10); r = d / 2;
         const mEnc = { ...enc };
-        const m = { type: "point", filled: true, size: Math.PI * r * r, fillOpacity: state.style.markOpacity };
+        const m = { type: "point", filled: true, size: d ** 2, fillOpacity: state.style.markOpacity };
         if (series) mEnc.color = { field: series, type: "nominal", scale: seriesScale(series), legend: null };
         else m.color = state.style.markColor;
         if (cfg.markerStroke) { m.stroke = withAlpha(cfg.markerStrokeColor, cfg.markerStrokeOpacity); m.strokeWidth = cfg.markerStrokeWidth; }
@@ -2166,20 +2188,22 @@
     return { field, type, quant: type === "quantitative" };
   }
 
-  function axisCategories(field){
-    return [...new Set(currentValues().map(r => r[field]).filter(v => v != null && v !== ""))];
+  function axisCategories(field, rows = currentValues()){
+    return [...new Set(rows.map(r => r[field]).filter(v => v != null && v !== ""))];
   }
-  function numericAxisExtent(which, field){
+  function numericAxisExtent(which, field, rows = currentValues()){
     let lo = 0, hi = 0;
     const stacked = which === valueAxisChannel() &&
       (isBarStack(state.chartType) || (state.chartType === "area" && seriesField()));
     if (stacked && isBarStackNorm(state.chartType)) return [0, 1];
     const groups = new Map();
-    for (const row of currentValues()) {
+    const dimensions = stacked ? facetFields() : [];
+    for (const row of rows) {
       const value = Number(row[field]);
       if (row[field] == null || row[field] === "" || !Number.isFinite(value)) continue;
       if (stacked) {
-        const key = row[state.fields.x];
+        const category = row[state.fields.x];
+        const key = dimensions.length ? JSON.stringify([category, ...dimensions.map(dim => row[dim])]) : category;
         const pair = groups.get(key) || [0, 0];
         pair[value < 0 ? 0 : 1] += value;
         groups.set(key, pair);
@@ -2282,8 +2306,8 @@
     if (hasTime) return step < 1000 ? "%x %H:%M:%S.%L" : "%x %H:%M:%S";
     return "%x";
   }
-  function timeAxisTickLayout(which, field, labels){
-    const categories = axisCategories(field);
+  function timeAxisTickLayout(which, field, labels, rows){
+    const categories = axisCategories(field, rows);
     const dates = categories.map(v => Date.parse(v)).filter(Number.isFinite).sort((a,b) => a-b);
     if (!dates.length) return { axis: { values: [] } };
     const range = state.style.axes[which].range;
@@ -2317,24 +2341,24 @@
     return { axis: { values, format: axisTimeFormat(labels, hasTime, step) },
       scale: { type: "utc", domain: [first, last], nice: false } };
   }
-  function axisTickLayout(which){
+  function axisTickLayout(which, rows = currentValues()){
     const af = axisField(which);
     if (!af) return { axis: {} };
     const labels = state.style.axes[which].labels;
     if (af.type === "nominal") {
       const skip = Number.isFinite(+labels.skip) ? Math.max(0, Math.floor(+labels.skip)) : 0;
-      const categories = axisCategories(af.field);
+      const categories = axisCategories(af.field, rows);
       const axis = { values: categories.filter((_, i) => i % (skip + 1) === 0) };
       if (axisHasDates(af)) {
         const format = JSON.stringify(axisTimeFormat(labels, categories.some(axisDateHasTime)));
         axis.labelExpr = `utcFormat(toDate(datum.value), ${format})`;
       }
-      return { axis };
+      return facetsEnabled() ? { axis, scale: { domain: categories } } : { axis };
     }
-    if (af.type === "temporal") return timeAxisTickLayout(which, af.field, labels);
+    if (af.type === "temporal") return timeAxisTickLayout(which, af.field, labels, rows);
     // Нормированная диаграмма: шаг задаётся в процентных пунктах (0…100).
     const factor = isBarStackNorm(state.chartType) && which === valueAxisChannel() ? 100 : 1;
-    let [lo, hi] = numericAxisExtent(which, af.field).map(v => v * factor);
+    let [lo, hi] = numericAxisExtent(which, af.field, rows).map(v => v * factor);
     const range = state.style.axes[which].range;
     const hasMin = range.min != null && range.min !== "" && Number.isFinite(+range.min);
     const hasMax = range.max != null && range.max !== "" && Number.isFinite(+range.max);
@@ -2436,10 +2460,10 @@
     ["min", "Минимум", "Мин."], ["max", "Максимум", "Макс."],
     ["mean", "Среднее", "Сред."], ["median", "Медиана", "Мед."], ["zero", "Ноль", ""]
   ];
-  function axisReferenceValues(axis, percent){
+  function axisReferenceValues(axis, percent, rows){
     const observations = [];
     const totals = new Map();
-    for (const row of currentValues()) {
+    for (const row of rows) {
       const raw = row[axis.field];
       if (raw == null || String(raw).trim() === "") continue;
       const value = axis.type === "temporal" ? Date.parse(raw) : Number(raw);
@@ -2452,10 +2476,10 @@
       percent ? Math.abs(value) / (totals.get(category) || 1) : value
     );
   }
-  function axisReferenceData(which, axis, domain, percent){
+  function axisReferenceData(which, axis, domain, percent, rows = currentValues()){
     const selected = state.style.axes[which].referenceLines;
     const active = REFERENCE_STATISTICS.filter(([key]) => selected[key] && (key !== "zero" || axis.quant));
-    const values = active.some(([key]) => key !== "zero") ? axisReferenceValues(axis, percent).sort((a, b) => a - b) : [];
+    const values = active.some(([key]) => key !== "zero") ? axisReferenceValues(axis, percent, rows).sort((a, b) => a - b) : [];
     const middle = Math.floor(values.length / 2);
     const statistics = {
       min: values[0],
@@ -2529,7 +2553,7 @@
       y: vertical ? { value: verticalY } : position
     };
   }
-  function referenceLineLayers(chartEncoding){
+  function referenceLineLayers(chartEncoding, rows){
     const rules = [], labels = [];
     for (const which of ["x", "y"]) {
       const axis = axisField(which);
@@ -2539,7 +2563,7 @@
       const channel = chartEncoding[which];
       if (!channel?.scale?.domain) continue;
       const percent = isBarStackNorm(state.chartType) && which === valueAxisChannel();
-      const values = axisReferenceData(which, axis, channel.scale.domain, percent);
+      const values = axisReferenceData(which, axis, channel.scale.domain, percent, rows);
       if (!values.length) continue;
       const data = { values };
       const vertical = which === "x";
@@ -2936,6 +2960,8 @@
       total: title + subtitle + legend + comment + footer };
   }
   function renderChartChrome(){
+    // Measure the legend against this frame before it determines the plot height.
+    frameContentW = frameInnerSize().innerW;
     const p = ensurePadding(), tx = state.texts, T = state.style.text;
     const titleTxt = renderText(tx.title).trim();
     const subtitleTxt = renderText(tx.subtitle).trim();
@@ -3010,7 +3036,7 @@
     return legH;
   }
 
-  function buildSpec(){
+  function buildSpec(cell){
     if (plotW <= 0 || plotH <= 0) {
       const m = measurePlotAreaSize();
       plotW = m.plotW;
@@ -3021,18 +3047,18 @@
     const series = seriesField();
     const stackOn = series && (isBarStack(state.chartType) || state.chartType === "area");
     const projLayers = pointProjectionLayers();
-    const labelLayers = valueLabelLayers();
+    const labelLayers = valueLabelLayers(cell?.rows);
     const chartLayer = {
-      width: Math.max(MIN_CHART_WIDTH, plotW),
-      height: Math.max(MIN_CHART_HEIGHT, plotH),
-      data: { values: plotValues() }
+      width: cell?.cellW ?? Math.max(MIN_CHART_WIDTH, plotW),
+      height: cell?.cellH ?? Math.max(MIN_CHART_HEIGHT, plotH),
+      data: { values: plotValues(cell?.rows) }
     };
     if (stackOn) chartLayer.transform = [seriesOrderIndexTransform(series)];
-    const chartEncoding = encodingDef();
+    const chartEncoding = encodingDef(cell);
     const chartMarks = isLollipop(state.chartType)
       ? lollipopChartLayers(chartEncoding)
       : [{ mark: markDef(), encoding: chartEncoding }];
-    const references = referenceLineLayers(chartEncoding);
+    const references = referenceLineLayers(chartEncoding, cell?.rows);
     const borderPad = plotBorderPadding();
     const vlPad = outerValueLabelChartPadding();
     if (borderPad || vlPad) {
@@ -3075,8 +3101,8 @@
       else if (ax.grid === false) ax.zindex = 1;
     }
   }
-  function compileChartVegaSpec(){
-    const vlSpec = buildSpec();
+  function compileChartVegaSpec(cell){
+    const vlSpec = buildSpec(cell);
     if (typeof vegaLite === "undefined" || !vegaLite.compile) return vlSpec;
     const out = vegaLite.compile(vlSpec);
     patchVegaAxesAboveMarks(out.spec);
@@ -3103,7 +3129,7 @@
     }
   }
   async function fitPlotViewToSlot(){
-    if (!currentView) return false;
+    if (!currentView || facetsEnabled()) return false;
     const size = measurePlotVizSize();
     if (!size) return false;
     const { w, h } = size;
@@ -3123,6 +3149,8 @@
       const box = entries[0]?.contentRect;
       if (!box || !currentView) return;
       const w = Math.round(box.width), h = Math.round(box.height);
+      // The fixed-size facet grid is laid out together with the document on render.
+      if (facetsEnabled()) return;
       if (w < MIN_CHART_WIDTH || h < MIN_CHART_HEIGHT) return;
       if (Math.abs(w - plotW) <= 1 && Math.abs(h - plotH) <= 1) return;
       plotW = w;
@@ -3133,13 +3161,23 @@
     plotResizeObserver.observe(viz);
   }
   async function embedOnce(){
-    if (currentView) { currentView.finalize(); currentView = null; }
     const host = document.getElementById("viz");
-    if (host) host.innerHTML = "";
     if (typeof vegaEmbed !== "function") {
       throw new Error(L("Не удалось загрузить Vega. Проверьте папку vendor рядом с index.html."));
     }
     await waitPlotSlotStable();
+    if (currentView) currentView.finalize();
+    currentView = null;
+    host.replaceChildren();
+    if (facetsEnabled()) {
+      const { chart } = ensurePadding();
+      const inset = plotInsetPx();
+      const availableWidth = state.size.width - chart.left - chart.right - inset.left - inset.right;
+      plotW = Math.min(host.clientWidth, availableWidth);
+      plotH = host.clientHeight;
+      currentView = createFacetView(host, plotW, plotH);
+      return currentView;
+    }
     const m = measurePlotAreaSize();
     plotW = m.plotW;
     plotH = m.plotH;
@@ -3287,7 +3325,7 @@
         applyDocGrid();
         await ensureSpecFonts();
         if (gen !== renderGen) return;
-        if (fontRefresh) {
+        if (fontRefresh && !facetsEnabled()) {
           await embedOnce();
           if (gen !== renderGen) return;
           await ensureSpecFonts();
@@ -3299,7 +3337,12 @@
         renderChartChrome();
         await nextFrames(2);
         forceChartFrameReflow();
+        if (gen !== renderGen) return;
         await embedOnce();
+        if (!currentView) {
+          setStatus(L("Недостаточно места для фасетов"));
+          return;
+        }
         // Финальная раскладка обвязки может изменить высоту слота — подгоняем view под него.
         renderChartChrome();
         if (gen !== renderGen) return;
@@ -3665,16 +3708,17 @@
     const plotInner = plotChartSlot(plotOuter);
     plotW = Math.round(plotInner.w);
     plotH = Math.round(plotInner.h);
-    await embedOnce();
     await ensureSpecFonts();
-    layout.plotChart = plotInner;
+    layout.view = await embedOnce();
+    if (!layout.view) throw new Error(L("Недостаточно места для фасетов"));
+    layout.plotChart = facetsEnabled() ? { ...plotInner, w: plotW, h: plotH } : plotInner;
     return layout;
   }
   async function buildExportFrameSvg(existingLayout){
     const layout = existingLayout || await prepareExportLayout();
     const plotSlot = layout.plotChart || plotChartSlot(layout.blocks.plot);
     const { w, h } = docFrameSize();
-    const chartSvg = await currentView.toSVG();
+    const chartSvg = await (layout.view || currentView).toSVG();
     const chromeTop = buildExportChromeTextSvg("top", layout);
     const chromeBottom = buildExportChromeTextSvg("bottom", layout);
     const plotPart = vegaPlotSvgFragment(chartSvg, plotSlot);
@@ -3837,10 +3881,11 @@
         return { canvas, note: embedded.note };
       } finally { URL.revokeObjectURL(url); }
     }
-    if (typeof currentView.toImageURL !== "function") {
+    const view = layout.view || currentView;
+    if (typeof view.toImageURL !== "function") {
       throw new Error(L("экспорт графика недоступен"));
     }
-    const plotUrl = await currentView.toImageURL("png", scale);
+    const plotUrl = await view.toImageURL("png", scale);
     const plotImg = await loadImageFromUrl(plotUrl);
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(layout.W * scale);
@@ -4054,6 +4099,7 @@
     return {
       dataset: src.dataset,
       fields: src.fields,
+      facets: src.facets,
       lineMissingValues: src.lineMissingValues,
       csv: src.csv,
       csvFileName: src.csvFileName || "",
@@ -4119,6 +4165,7 @@
       chartType: loaded.chartType ?? base.chartType,
       dataset: loaded.dataset ?? base.dataset,
       fields: { ...base.fields, ...loaded.fields },
+      facets: { ...base.facets, ...loaded.facets },
       texts: { ...base.texts, ...loaded.texts },
       size: { ...base.size, ...loaded.size },
       workspaceBg: { ...base.workspaceBg, ...loaded.workspaceBg },
@@ -4214,6 +4261,7 @@
     refreshDatasetSelect();
     const cols = Object.keys(rows[0] || {});
     if (!opts.keepFields && cols.length) {
+      state.facets = facetDefaults();
       state.fields = opts.fields ?? autoMapFields(cols);
       syncAxisTitlesFromFields(false);
     }
@@ -4503,7 +4551,7 @@
     ["markColor","style.markColor","text"],["bgColor","style.backgroundColor","text"],
     ["scheme","style.scheme","text"],["colorMode","style.colorMode","text"],
     ["strokeWidth","style.strokeWidth","num"],
-    ["pointSize","style.pointSize","num"],
+    ["pointSize","style.pointDiameter","num"],
     ["lollipopStemWidth","style.lollipopStemWidth","num"],
     ["lollipopHeadDiameter","style.lollipopHeadDiameter","num"],
     ["areaOpacity","style.areaOpacity","num"],
@@ -4515,7 +4563,6 @@
 
   /* ── Локальные шрифты (папка Fonts/) ── */
   const LOCAL_FONT_LABELS = {
-    "TT Norms Tochka Extended": "TT Norms Tochka",
     "pt root ui": "PT Root UI",
     "pt root ui vf": "PT Root UI Variable",
     "PermianSansTypeface": "Permian Sans",
@@ -5874,6 +5921,11 @@
           }
         }
         setPath(state, path, v);
+        if (path.startsWith("style.facets.")) {
+          state.style.facets = facetStyle(state.style.facets);
+          if (type === "num") el.value = getPath(state, path);
+          syncFacetLayoutUI();
+        }
         if (/^style\.axes\.[xy]\.labels\.timeFormat$/.test(path)) syncAxisTickControls();
         if (path === "style.markStroke.show") syncMarkStrokeUI();
         if (formatPath || path.startsWith("style.axisNumberFormat.") || path.startsWith("style.valueLabels.numberFormat.")) syncNumberFormatControls();
@@ -5938,7 +5990,7 @@
   }
 
   /* ── Шаблоны оформления ── */
-  function applyTemplate(tpl){
+  function setTemplateState(tpl){
     tpl = tpl || {};
     const styleObj = tpl.style || tpl;          // допускаем «голый» объект стиля
     const sz = tpl.size || {};
@@ -5953,6 +6005,9 @@
     if (tpl.docGrid) {
       state.docGrid = { ...state.docGrid, ...tpl.docGrid };
     }
+  }
+  function applyTemplate(tpl){
+    setTemplateState(tpl);
     plotW = plotH = 0; textShiftX = 0;
     applyStateToControls();
     ensureChartFontsLoaded().then(() => render({ fontRefresh: true }));
@@ -5977,7 +6032,7 @@
   const FONT_GOLOS = "'Golos Text', sans-serif";
   const FONT_PLAYFAIR = "'Playfair', serif";
   const TEMPLATE_TEXT_COLOR = "#000000";
-  const TEMPLATE_TEXT_KEYS = ["title","subtitle","legendTitle","axisTitleX","axisTitleY","axisLabelX","axisLabelY","referenceLabelX","referenceLabelY","legendLabel",
+  const TEMPLATE_TEXT_KEYS = ["facetTitle","title","subtitle","legendTitle","axisTitleX","axisTitleY","axisLabelX","axisLabelY","referenceLabelX","referenceLabelY","legendLabel",
     "comment","footer","valueLabel","pointLabelName","pointLabelSeries","pointLabelX","pointLabelY","endName","endValue"];
   function interTextStyle(){
     const text = {};
@@ -5987,7 +6042,7 @@
     }
     return text;
   }
-  const ANTIQUA_CENTER_ALIGN_KEYS = new Set(["title","subtitle","legendTitle","legendLabel","comment","footer"]);
+  const ANTIQUA_CENTER_ALIGN_KEYS = new Set(["facetTitle","title","subtitle","legendTitle","legendLabel","comment","footer"]);
   function antiquaTextStyle(){
     const text = {};
     const standardText = defaultState().style.text;
@@ -6036,6 +6091,13 @@
     return m;
   }
 
+  function defaultTemplateEntry(){
+    const manifest = embeddedTemplatesManifest();
+    const item = manifest?.templates.find(({ file }) => manifest.data?.[file]?.default === true);
+    if (item) return { value: `f:${item.file}`, template: manifest.data[item.file] };
+    return { value: "b:standard", template: BUILTIN_TEMPLATES.standard };
+  }
+
   let lastTemplateFileItems = null;   // для повторной сборки списка при смене языка
   function renderTemplateOptions(fileItems){
     lastTemplateFileItems = fileItems;
@@ -6056,7 +6118,7 @@
       html += `</optgroup>`;
     }
     sel.innerHTML = html;
-    sel.value = keep || "b:standard";
+    sel.value = keep || defaultTemplateEntry().value;
   }
 
   async function loadTemplatesManifest(){
@@ -6107,8 +6169,9 @@
   }
   // Сброс оформления к значениям по умолчанию.
   function resetTemplate(){
-    applyTemplate(BUILTIN_TEMPLATES.standard);
-    $("#templateSelect").value = "b:standard";
+    const { value, template } = defaultTemplateEntry();
+    applyTemplate(template);
+    $("#templateSelect").value = value;
     setStatus(L("Оформление сброшено"));
   }
   function bindTemplateUI(){
@@ -6374,6 +6437,7 @@
       else el.value = val ?? "";
     }
     syncColorUI();
+    syncFacetFields();
     refreshDatasetSelect();
     updateCsvNameLabel();
     applyWorkspaceBg();
@@ -6542,10 +6606,146 @@
       if (state.fields.pointLabel && !cols.includes(state.fields.pointLabel)) state.fields.pointLabel = "";
       fpl.value = state.fields.pointLabel || "";
     }
+    syncFacetFields();
     syncPointChartUI();
   }
 
+  function syncFacetLayoutUI(){
+    const s = state.style.facets;
+    const f = state.facets;
+    const matrix = f.mode === "matrix";
+    const active = facetsEnabled();
+    $("#rightSec-facets").hidden = !active;
+    $("#facetTexts").hidden = !active;
+    $("#facetWrap").hidden = matrix;
+    $("#facetRowFormatField").hidden = !matrix;
+    $("#facetColumnFormatLabel").textContent = L(matrix ? "Формат заголовка столбца" : "Формат заголовка фасета");
+    $("#facetPosition").disabled = !s.showTitles;
+    refreshRightPanelJump();
+    if (!active) return;
+    const grid = facetGrid(currentValues(), f, s);
+    $("#facetDimensions").textContent = L("Столбцов {cols} · рядов {rows}", { cols: grid.count, rows: grid.height });
+    if (matrix) return;
+    const presets = $("#facetPresets");
+    presets.replaceChildren();
+    for (let count = 1; count <= Math.min(4, grid.columns.length); count++) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "btn";
+      button.setAttribute("aria-pressed", String(count === grid.count));
+      button.setAttribute("aria-label", L("Столбцов {n}", { n: count }));
+      const icon = document.createElement("span");
+      icon.style.gridTemplateColumns = "repeat(" + count + ", 5px)";
+      for (let i = 0; i < Math.min(grid.columns.length, count * 2); i++) {
+        icon.append(document.createElement("i"));
+      }
+      button.append(icon, String(count));
+      button.addEventListener("click", () => {
+        $("#facetColumns").value = count;
+        $("#facetColumns").dispatchEvent(new Event("change"));
+        presets.children[count - 1]?.focus();
+      });
+      presets.append(button);
+    }
+  }
+
+  function syncFacetFields(){
+    const f = state.facets;
+    const cols = columns();
+    const matrix = f.mode === "matrix";
+    $("#facetMode").value = f.mode;
+    $("#facetFields").hidden = f.mode === "off";
+    $("#facetMatrixFields").hidden = !matrix;
+    $("#facetColumnLabel").textContent = L(matrix ? "Фасеты по столбцам" : "Поле фасетирования");
+    for (const [dim, id] of [["column", "#facetColumn"], ["row", "#facetRow"]]) {
+      const select = $(id);
+      if (!cols.includes(f[dim])) {
+        f[dim] = "";
+        f[dim + "Titles"] = {};
+      }
+      const other = dim === "column" ? f.row : f.column;
+      select.replaceChildren(new Option(L("— Выберите поле —"), ""));
+      for (const col of cols) {
+        const option = new Option(col, col);
+        option.disabled = matrix && col === other;
+        select.add(option);
+      }
+      select.value = f[dim];
+    }
+    $("#facetSwap").disabled = !facetsEnabled();
+    syncFacetLayoutUI();
+  }
+
+  function editFacetTitles(){
+    const dialog = $("#facetDialog");
+    const fields = $("#facetTitleFields");
+    fields.replaceChildren();
+    const f = state.facets;
+    const entries = [];
+    for (const dim of f.mode === "matrix" ? ["column", "row"] : ["column"]) {
+      const header = document.createElement("h3");
+      header.textContent = f[dim];
+      fields.append(header);
+      for (const key of facetKeys(currentValues(), f[dim])) {
+        const label = document.createElement("label");
+        const input = document.createElement("input");
+        input.type = "text";
+        input.placeholder = facetTitle({ ...f, [dim + "Titles"]: {} }, dim, key);
+        const titles = f[dim + "Titles"];
+        input.value = Object.hasOwn(titles, key) ? titles[key] : "";
+        label.append(String(key) || L("Пустое значение"), input);
+        fields.append(label);
+        entries.push({ dim, key, input });
+      }
+    }
+    dialog.onclose = () => {
+      if (dialog.returnValue !== "apply") return;
+      for (const dim of f.mode === "matrix" ? ["column", "row"] : ["column"]) {
+        f[dim + "Titles"] = Object.fromEntries(entries
+          .filter(entry => entry.dim === dim && entry.input.value)
+          .map(({ key, input }) => [key, input.value]));
+      }
+      render();
+    };
+    dialog.returnValue = "";
+    dialog.showModal();
+  }
+
+  function bindFacetControls(){
+    function updateFields(){
+      syncFacetFields();
+      syncColorUI();
+      render();
+    }
+    $("#facetMode").addEventListener("change", e => {
+      state.facets.mode = e.target.value;
+      if (state.facets.row === state.facets.column) state.facets.row = "";
+      updateFields();
+    });
+    for (const [dim, id] of [["column", "#facetColumn"], ["row", "#facetRow"]]) {
+      $(id).addEventListener("change", e => {
+        state.facets[dim] = e.target.value;
+        state.facets[dim + "Titles"] = {};
+        updateFields();
+      });
+    }
+    $("#facetSwap").addEventListener("click", () => {
+      const f = state.facets;
+      for (const suffix of ["", "Titles", "Format"]) {
+        const a = "column" + suffix, b = "row" + suffix;
+        [f[a], f[b]] = [f[b], f[a]];
+      }
+      $("#facetColumnFormat").value = f.columnFormat;
+      $("#facetRowFormat").value = f.rowFormat;
+      syncFacetFields();
+      render();
+    });
+    $("#facetEdit").addEventListener("click", editFacetTitles);
+  }
+
+
   function bindDataControls(){
+    bindFacetControls();
     $("#dataset").addEventListener("change", async e => {
       const id = e.target.value;
       if (!Object.hasOwn(EXAMPLE_PROJECTS, id)) return;
@@ -6745,6 +6945,15 @@
     f.x = map(f.x);
     f.y = map(f.y);
     if (f.series) f.series = map(f.series);
+    for (const dim of ["row", "column"]) {
+      const facets = state.facets;
+      if (!facets[dim]) continue;
+      facets[dim] = map(facets[dim]);
+      const format = dim + "Format";
+      if (Object.hasOwn(terms, facets[format])) facets[format] = terms[facets[format]];
+      const titles = Object.entries(facets[dim + "Titles"] || {});
+      facets[dim + "Titles"] = Object.fromEntries(titles.map(([key, title]) => [map(key), title]));
+    }
     if (f.pointLabel) f.pointLabel = map(f.pointLabel);
     for (const key of ["axisTitleX", "axisTitleY"]) {
       if (state.texts[key]) state.texts[key] = map(state.texts[key]);
@@ -6878,6 +7087,8 @@
   }
   async function init(){
     state = starterProjectState();
+    const { value, template } = defaultTemplateEntry();
+    if (value !== "b:standard") setTemplateState(template);
     void ensureBundledFontCss("Inter");
     void ensureBundledFontCss("JetBrains Mono");
     buildSchemeSelect();

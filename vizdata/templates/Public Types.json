@@ -10,11 +10,27 @@
     "cellSize": 10
   },
   "style": {
+    "facets": {
+      "columns": 2,
+      "align": "left",
+      "columnGap": 20,
+      "rowGap": 24,
+      "showTitles": true,
+      "position": "top",
+      "titleTop": 0,
+      "titleBottom": 8,
+      "xScale": "shared",
+      "yScale": "shared",
+      "xTitle": "each",
+      "yTitle": "each",
+      "xLabels": "each",
+      "yLabels": "each"
+    },
     "markColor": "#7DAED3",
     "backgroundColor": "#ffffff",
     "scheme": "viridis",
     "strokeWidth": 2,
-    "pointSize": 70,
+    "pointDiameter": 10,
     "lollipopStemWidth": 2,
     "lollipopHeadDiameter": 10,
     "areaOpacity": 0.45,
@@ -52,6 +68,20 @@
         "lineHeight": {
           "unit": "percent",
           "value": 100
+        }
+      },
+      "facetTitle": {
+        "font": "'PT Serif', serif",
+        "size": 16,
+        "color": "#000000",
+        "opacity": 1,
+        "weight": 400,
+        "bold": false,
+        "italic": false,
+        "align": "left",
+        "lineHeight": {
+          "unit": "percent",
+          "value": 120
         }
       },
       "axisTitleX": {
@@ -350,7 +380,7 @@
       "left": {
         "show": false,
         "marker": false,
-        "markerSize": 6,
+        "markerSize": 10,
         "markerStroke": false,
         "markerStrokeColor": "#ffffff",
         "markerStrokeWidth": 1,
@@ -359,7 +389,7 @@
       "right": {
         "show": false,
         "marker": false,
-        "markerSize": 6,
+        "markerSize": 10,
         "markerStroke": false,
         "markerStrokeColor": "#ffffff",
         "markerStrokeWidth": 1,

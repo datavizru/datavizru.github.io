@@ -1,12 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import vega from '../../skills/vizdata/assets/renderer/vega.min.js';
+import vega from '../vendor/vega.min.js';
+
+const skillAssets = new URL(existsSync(new URL('../skills/TochkaVisdata/assets/', import.meta.url))
+  ? '../skills/TochkaVisdata/assets/' : '../../skills/vizdata/assets/', import.meta.url);
 
 const vegaLiteRuntime = { vega, console, structuredClone };
 vm.runInNewContext(
-  readFileSync(new URL('../../skills/vizdata/assets/renderer/vega-lite.min.js', import.meta.url), 'utf8'),
+  readFileSync(new URL('../vendor/vega-lite.min.js', import.meta.url), 'utf8'),
   vegaLiteRuntime
 );
 const { vegaLite } = vegaLiteRuntime;
@@ -14,14 +17,14 @@ const { vegaLite } = vegaLiteRuntime;
 function editor({ browserRenderer = false } = {}) {
   const context = vm.createContext({
     console,
-    ...(browserRenderer ? { vega } : {}),
+    ...(browserRenderer ? { vega, vegaLite } : {}),
     document: {
       getElementById: () => null,
       createElement: () => ({ getContext: () => ({}) }),
       addEventListener() {}
     }
   });
-  for (const file of ['i18n.js', 'js/csv.js', 'Examples/star-wars-project.js', 'Examples/extra-projects.js', 'js/editor.js']) {
+  for (const file of ['i18n.js', 'js/csv.js', 'js/facets.js', 'Examples/star-wars-project.js', 'Examples/extra-projects.js', 'js/editor.js']) {
     vm.runInContext(readFileSync(new URL('../' + file, import.meta.url), 'utf8'), context, { filename: file });
   }
   const run = expression => JSON.parse(vm.runInContext(`JSON.stringify(${expression})`, context));
@@ -42,9 +45,152 @@ function withData(options) {
   return run;
 }
 
+test('wrap preserves observation order, aligns the last row and rejects impossible geometry', () => {
+  const run = withData();
+  const result = run(`(() => {
+    state.facets = { ...facetDefaults(), mode: "wrap", column: "Год" };
+    const s = state.style.facets;
+    Object.assign(s, { showTitles: false, columns: 2, align: "center", columnGap: 20, rowGap: 10 });
+    const grid = facetGrid(currentValues(), state.facets, s);
+    const layout = facetLayout(grid, 420, 310);
+    const positions = layout.cells.map(c => [c.x, c.y, c.rows[0]["Год"]]);
+    s.align = "right";
+    const right = facetLayout(grid, 420, 310).cells;
+    return { positions, right: right[2].x, edges: right.map(c => c.edge.bottom),
+      noWidth: facetLayout(grid, 20, 310), noHeight: facetLayout(grid, 420, 9) };
+  })()`);
+  assert.deepEqual(result.positions, [[0, 0, 2016], [220, 0, 2017], [110, 160, 2025]]);
+  assert.equal(result.right, 220);
+  assert.deepEqual(result.edges, [true, false, true]);
+  assert.equal(result.noWidth, null);
+  assert.equal(result.noHeight, null);
+});
+
+test('matrix keeps missing cells and computes shared stacked domains within each facet', () => {
+  const run = withData();
+  const result = run(`(() => {
+    state.chartType = "barStack";
+    state.fields = { x: "period", y: "amount", series: "brand" };
+    state.csvValues = [
+      {period:"Q1", amount:6, brand:"A", place:"Z", year:2026},
+      {period:"Q1", amount:4, brand:"B", place:"Z", year:2026},
+      {period:"Q1", amount:8, brand:"B", place:"A", year:2026},
+      {period:"Q2", amount:2, brand:"A", place:"Z", year:2025}
+    ];
+    state.facets = { ...facetDefaults(), mode:"matrix", column:"year", row:"place" };
+    Object.assign(state.style.facets, { showTitles:false, xLabels:"edge", yTitle:"shared" });
+    const grid = facetGrid(currentValues(), state.facets, state.style.facets);
+    const layout = facetLayout(grid, 620, 420);
+    const shared = { x:axisTickLayout("x"), y:axisTickLayout("y") };
+    const cells = layout.cells.map(c => ({...c,shared,cellW:300,cellH:198}));
+    const first = encodingDef(cells[0]);
+    const empty = buildSpec(cells[3]);
+    state.style.facets.yScale = "independent";
+    return { count:grid.count, height:grid.height, columns:grid.columns, rows:grid.rowKeys,
+      extent:numericAxisExtent("y", "amount"), shared:first.y.scale.domain, title:first.y.title,
+      labels:first.x.axis.labels, categories:first.x.scale.domain,
+      independent:encodingDef(cells[1]).y.scale.domain, empty:empty.data.values,
+      fallback:encodingDef(cells[3]).y.scale.domain, series:encodingDef(cells[2]).color.scale.domain };
+  })()`);
+  assert.deepEqual(result.columns, [2026, 2025]);
+  assert.deepEqual(result.rows, ['Z', 'A']);
+  assert.deepEqual([result.count, result.height], [2, 2]);
+  assert.deepEqual(result.extent, [0, 10]);
+  assert.deepEqual(result.shared, [0, 10]);
+  assert.equal(result.title, null);
+  assert.equal(result.labels, false);
+  assert.deepEqual(result.categories, ['Q1', 'Q2']);
+  assert.deepEqual(result.independent, [0, 5]);
+  assert.deepEqual(result.empty, []);
+  assert.deepEqual(result.fallback, result.shared);
+  assert.deepEqual(result.series, ['A', 'B']);
+});
+
+test('end markers cannot thin automatic facet ticks when the plot shrinks below 200 px', async () => {
+  const run = withData({ browserRenderer: true });
+  run(`(() => {
+    state.chartType = "line";
+    state.fields = { x: "x", y: "y", series: "" };
+    state.csvValues = [{ x: 0, y: 0, group: "A" }, { x: 10, y: 10, group: "A" }];
+    Object.assign(state.facets, { mode: "wrap", column: "group" });
+    return true;
+  })()`);
+  // A marker touching the top right corner takes space from both axes.
+  for (const [marker, width, height] of [[false, 201, 201], [true, 195, 199]]) {
+    const { config, group } = run(`(() => {
+      Object.assign(state.style.endMarkers.right, { marker: ${marker}, markerSize: 16 });
+      const shared = { x: axisTickLayout("x"), y: axisTickLayout("y") };
+      const cell = { x: 0, y: 0, rows: currentValues(), shared, cellW: 250, cellH: 250 };
+      const spec = compileChartVegaSpec(cell);
+      return { config: spec.config, group: facetGroup(cell, spec) };
+    })()`);
+    const spec = {
+      config, marks: [group],
+      signals: [
+        { name: 'facetWidth', value: width }, { name: 'facetHeight', value: height },
+        { name: 'facetLeft', value: 0 }, { name: 'facetTop', value: 0 }
+      ]
+    };
+    const view = new vega.View(vega.parse(spec), { renderer: 'none' });
+    try {
+      const svg = await view.toSVG();
+      const labels = [...svg.matchAll(/<text[^>]*>(\d+)<\/text>/g)].map(match => Number(match[1]));
+      assert.deepEqual(labels, [0, 2, 4, 6, 8, 10, 0, 2, 4, 6, 8, 10]);
+    } finally {
+      view.finalize();
+    }
+  }
+});
+
+test('facet settings round-trip independently from old projects and style templates', () => {
+  const run = withData();
+  const loaded = run(`(() => {
+    state.facets = { ...facetDefaults(), mode:"wrap", column:"Год", columnFormat:"Year {value}",
+      columnTitles:{2016:"Start"} };
+    state.style.facets.columns = 3;
+    const project = projectState(JSON.parse(JSON.stringify(state)));
+    const names = [2016,2017].map(v => facetTitle(project.facets, "column", v));
+    const legacy = projectState({fields:state.fields});
+    return [names, project.style.facets.columns, legacy.facets.mode, legacy.style.facets.xScale,
+      legacy.style.facets.yScale, project.style.text.facetTitle.size];
+  })()`);
+  assert.deepEqual(loaded, [['Start','Year 2017'], 3, 'off', 'shared', 'shared', 16]);
+});
+
+test('scatter points and both line ends render at the specified pixel diameter', async () => {
+  for (const type of ['point', 'line']) {
+    const run = withData({ browserRenderer: true });
+    run(`state.chartType = "${type}"`);
+    for (const side of ['left', 'right']) run(`state.style.endMarkers.${side}.marker = true`);
+    for (const diameter of [10, 7]) {
+      if (diameter !== 10) {
+        run(`state.style.pointDiameter = ${diameter}`);
+        for (const side of ['left', 'right']) run(`state.style.endMarkers.${side}.markerSize = ${diameter}`);
+      }
+      const view = new vega.View(vega.parse(run('compileChartVegaSpec()')), { renderer: 'none' });
+      try {
+        const svg = await view.toSVG();
+        const radii = [...svg.matchAll(/<path[^>]* d="M([\d.]+),0A/g)].map(match => Number(match[1]));
+        assert.deepEqual(radii, Array(type === 'point' ? 3 : 2).fill(diameter / 2));
+      } finally {
+        view.finalize();
+      }
+    }
+  }
+});
+
+test('legacy point sizes convert to pixel diameters only once', () => {
+  const run = editor();
+  const style = run('projectState({style:{pointSize:70}}).style');
+  assert.equal(style.pointDiameter, Math.sqrt(70));
+  assert.ok(!('pointSize' in style));
+  assert.equal(run(`projectState({style:${JSON.stringify(style)}}).style.pointDiameter`), style.pointDiameter);
+  assert.equal(run('mergeStyle(defaultState().style, {pointDiameter:11, pointSize:70}).pointDiameter'), 11);
+});
+
 test('the built-in Antiqua style matches the standalone template', () => {
   const run = editor();
-  const template = JSON.parse(readFileSync(new URL('../../skills/vizdata/assets/templates/antiqua.json', import.meta.url), 'utf8'));
+  const template = JSON.parse(readFileSync(new URL('templates/antiqua.json', skillAssets), 'utf8'));
   assert.deepEqual(run('normalizeStyleFonts(mergeStyle(defaultState().style, BUILTIN_TEMPLATES.antiqua.style))'), template.style);
 });
 
@@ -280,13 +426,14 @@ test('Star Wars 3 localizes the trilogies and keeps its date range in both langu
 
 test('Game of Thrones examples follow Star Wars and localize episode labels', () => {
   const run = editor();
-  assert.deepEqual(run('Object.keys(EXAMPLE_PROJECTS)').slice(2, 7),
-    ['starWars3', 'gameOfThrones1', 'gameOfThrones2', 'gameOfThrones3', 'gameOfThrones4']);
+  assert.deepEqual(run('Object.keys(EXAMPLE_PROJECTS)').slice(2, 8),
+    ['starWars3', 'gameOfThrones1', 'gameOfThrones2', 'gameOfThrones3', 'gameOfThrones4', 'gameOfThrones5']);
   for (const [number, chartType, x, y] of [
     [1, 'heatmap', 'episode', 'rating'],
     [2, 'heatmap', 'episode', 'votes'],
     [3, 'point', 'votes', 'rating'],
-    [4, 'line', 'air_date', 'rating']
+    [4, 'line', 'air_date', 'rating'],
+    [5, 'line', 'episode', 'rating']
   ]) {
     const { ru, en } = run(`EXAMPLE_PROJECTS.gameOfThrones${number}`);
     assert.deepEqual([ru.name, en.name], [`Игра престолов ${number}`, `Game of Thrones ${number}`]);
@@ -306,6 +453,25 @@ test('Game of Thrones examples follow Star Wars and localize episode labels', ()
     });
     assert.deepEqual(run('encodingDef().x.axis.values'),
       Array.from({ length: 10 }, (_, index) => Date.UTC(2011 + index, 0, 1)));
+  }
+});
+
+test('Game of Thrones 5 groups all episodes by season and translates untouched facet titles', () => {
+  const run = editor();
+  for (const [lang, other, title, translated, axis] of [
+    ['ru', 'en', 'Сезон 8', 'Season 8', 'Номер серии'],
+    ['en', 'ru', 'Season 8', 'Сезон 8', 'Episode number']
+  ]) {
+    const project = run(`(i18nSetLang("${lang}"), SAMPLES = SAMPLES_BY_LANG.${lang}, state = exampleProjectState("gameOfThrones5"))`);
+    assert.equal(project.texts.axisTitleX, axis);
+    assert.equal(project.style.facets.columns, 3);
+    assert.equal(project.style.endMarkers.right.marker, true);
+    assert.deepEqual(run('Array.from(facetGrid(currentValues(), state.facets, state.style.facets).groups.values(), rows => rows.length)'),
+      [10, 10, 10, 10, 10, 10, 7, 6]);
+    assert.equal(run('facetTitle(state.facets, "column", 8)'), title);
+    const remap = `remapSampleTermsInState("${other}", EXAMPLE_PROJECTS.gameOfThrones5.terms)`;
+    assert.equal(run(`(${remap}, facetTitle(state.facets, "column", 8))`), translated);
+    assert.equal(run(`(state.facets.columnFormat = "S{value}", ${remap}, facetTitle(state.facets, "column", 8))`), 'S8');
   }
 });
 

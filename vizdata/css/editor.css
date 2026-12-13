@@ -360,6 +360,16 @@
     .btn.icon { flex:none; width:var(--ctrl-h); padding:0; font-size:16px; line-height:1; }
 
     .csv-matrix-button { margin-top:8px; }
+    #rightSec-facets[hidden], #facetRowFormatField[hidden] { display:none; }
+    .facet-presets { display:flex; gap:6px; margin:4px 0 12px; }
+    .facet-presets .btn { flex:1; height:48px; display:grid; justify-items:center; gap:4px; padding:6px; }
+    .facet-presets .btn[aria-pressed=true] { border-color:var(--accent); background:var(--accent-weak); color:var(--accent); }
+    .facet-presets span { display:grid; gap:2px; height:12px; align-content:center; }
+    .facet-presets i { height:5px; background:currentColor; border-radius:1px; }
+    #facetDialog { width:min(480px, 90vw); }
+    #facetTitleFields { max-height:60vh; overflow:auto; padding:4px; }
+    #facetTitleFields label { display:grid; grid-template-columns:1fr 2fr; gap:12px; align-items:center;
+      overflow-wrap:anywhere; margin:6px 0; font-size:var(--ui-label-size); }
     .csv-matrix-dialog {
       width:min(620px, calc(100vw - 32px)); max-height:calc(100dvh - 32px); padding:20px;
       border:1px solid var(--border); border-radius:var(--radius);

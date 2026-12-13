@@ -1,4 +1,4 @@
-/* Автогенерация: python3 gen-templates-manifest.py — не редактировать вручную */
+/* Автогенерация: node gen-templates-manifest.mjs — не редактировать вручную */
 window.__CHART_TEMPLATES_MANIFEST__ = {
   "templates": [
     {
@@ -20,6 +20,22 @@ window.__CHART_TEMPLATES_MANIFEST__ = {
         "height": 640
       },
       "style": {
+        "facets": {
+          "columns": 2,
+          "align": "left",
+          "columnGap": 20,
+          "rowGap": 24,
+          "showTitles": true,
+          "position": "top",
+          "titleTop": 0,
+          "titleBottom": 8,
+          "xScale": "shared",
+          "yScale": "shared",
+          "xTitle": "each",
+          "yTitle": "each",
+          "xLabels": "each",
+          "yLabels": "each"
+        },
         "axisNumberFormat": {
           "decimal": ",",
           "separator": "auto"
@@ -33,7 +49,7 @@ window.__CHART_TEMPLATES_MANIFEST__ = {
           "color": "#000000"
         },
         "strokeWidth": 2,
-        "pointSize": 70,
+        "pointDiameter": 10,
         "lollipopStemWidth": 2,
         "lollipopHeadDiameter": 10,
         "areaOpacity": 0.45,
@@ -71,6 +87,20 @@ window.__CHART_TEMPLATES_MANIFEST__ = {
             "lineHeight": {
               "unit": "px",
               "value": 20
+            }
+          },
+          "facetTitle": {
+            "font": "'Golos Text', sans-serif",
+            "size": 16,
+            "color": "#000000",
+            "opacity": 1,
+            "weight": 600,
+            "bold": false,
+            "italic": false,
+            "align": "left",
+            "lineHeight": {
+              "unit": "percent",
+              "value": 120
             }
           },
           "axisTitleX": {
@@ -370,7 +400,7 @@ window.__CHART_TEMPLATES_MANIFEST__ = {
           "left": {
             "label": false,
             "marker": false,
-            "markerSize": 6,
+            "markerSize": 10,
             "markerStroke": false,
             "markerStrokeColor": "#ffffff",
             "markerStrokeWidth": 1,
@@ -379,7 +409,7 @@ window.__CHART_TEMPLATES_MANIFEST__ = {
           "right": {
             "label": false,
             "marker": false,
-            "markerSize": 6,
+            "markerSize": 10,
             "markerStroke": false,
             "markerStrokeColor": "#ffffff",
             "markerStrokeWidth": 1,
@@ -524,11 +554,27 @@ window.__CHART_TEMPLATES_MANIFEST__ = {
         "cellSize": 10
       },
       "style": {
+        "facets": {
+          "columns": 2,
+          "align": "left",
+          "columnGap": 20,
+          "rowGap": 24,
+          "showTitles": true,
+          "position": "top",
+          "titleTop": 0,
+          "titleBottom": 8,
+          "xScale": "shared",
+          "yScale": "shared",
+          "xTitle": "each",
+          "yTitle": "each",
+          "xLabels": "each",
+          "yLabels": "each"
+        },
         "markColor": "#7DAED3",
         "backgroundColor": "#ffffff",
         "scheme": "viridis",
         "strokeWidth": 2,
-        "pointSize": 70,
+        "pointDiameter": 10,
         "lollipopStemWidth": 2,
         "lollipopHeadDiameter": 10,
         "areaOpacity": 0.45,
@@ -566,6 +612,20 @@ window.__CHART_TEMPLATES_MANIFEST__ = {
             "lineHeight": {
               "unit": "percent",
               "value": 100
+            }
+          },
+          "facetTitle": {
+            "font": "'PT Serif', serif",
+            "size": 16,
+            "color": "#000000",
+            "opacity": 1,
+            "weight": 400,
+            "bold": false,
+            "italic": false,
+            "align": "left",
+            "lineHeight": {
+              "unit": "percent",
+              "value": 120
             }
           },
           "axisTitleX": {
@@ -864,7 +924,7 @@ window.__CHART_TEMPLATES_MANIFEST__ = {
           "left": {
             "show": false,
             "marker": false,
-            "markerSize": 6,
+            "markerSize": 10,
             "markerStroke": false,
             "markerStrokeColor": "#ffffff",
             "markerStrokeWidth": 1,
@@ -873,7 +933,7 @@ window.__CHART_TEMPLATES_MANIFEST__ = {
           "right": {
             "show": false,
             "marker": false,
-            "markerSize": 6,
+            "markerSize": 10,
             "markerStroke": false,
             "markerStrokeColor": "#ffffff",
             "markerStrokeWidth": 1,

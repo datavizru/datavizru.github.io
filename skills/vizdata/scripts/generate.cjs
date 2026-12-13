@@ -8,8 +8,13 @@ const { captionSpacing } = require('./caption-spacing.cjs');
 const assets = path.join(__dirname, '../assets');
 const engine = path.join(assets, 'renderer');
 const read = file => fs.readFileSync(file, 'utf8');
+const configFile = path.join(assets, 'generator.json');
+const config = fs.existsSync(configFile) ? JSON.parse(read(configFile)) : {};
 const templates = { 'стандартный':'standard', 'гротеск':'grotesk', 'антиква':'antiqua',
-  default:'standard', standard:'standard', grotesk:'grotesk', antiqua:'antiqua', golos:'Golos', 'public types':'Public Types' };
+  default:'standard', standard:'standard', grotesk:'grotesk', antiqua:'antiqua', golos:'Golos', 'public types':'Public Types',
+  ...config.templateAliases };
+const fontStylesheets = {'Playfair':'playfair','PT Sans':'pt-sans','PT Serif':'pt-serif','Golos Text':'golos-text',
+  ...config.fontStylesheets };
 const types = new Set(['bar','barh','barStack','barhStack','barStackNorm','barhStackNorm','lollipop','lollipopH',
   'line','lineStepBefore','lineStepAfter','area','point','heatmap']);
 
@@ -67,7 +72,7 @@ function fontRules(families, extra, root) {
       }
       continue;
     }
-    const filename = {'Playfair':'playfair','PT Sans':'pt-sans','PT Serif':'pt-serif','Golos Text':'golos-text'}[family];
+    const filename = Object.hasOwn(fontStylesheets, family) ? fontStylesheets[family] : undefined;
     if (!filename) { system.push(family); continue; }
     const source = read(path.join(dir,filename+'.css'));
     css.push(source.replace(/url\(([^)]+)\)/g, (_,f) => 'url('+fontUri(path.join(dir,f))+')'));
@@ -77,8 +82,10 @@ function fontRules(families, extra, root) {
 async function generate(specFile) {
   const root = path.dirname(path.resolve(specFile));
   const job = JSON.parse(read(specFile));
-  const preset = templates[String(job.template).toLowerCase()];
-  const tpl = JSON.parse(read(preset ? path.join(assets,'templates',preset+'.json') : path.resolve(root,job.template)));
+  const requested = job.template ?? config.defaultTemplate ?? 'standard';
+  const key = String(requested).toLowerCase();
+  const preset = Object.hasOwn(templates, key) ? templates[key] : undefined;
+  const tpl = JSON.parse(read(preset ? path.join(assets,'templates',preset+'.json') : path.resolve(root,requested)));
   if (!tpl.style || (tpl.app && tpl.app !== 'make-your-chart-template')) throw Error('Expected a Vizdata template JSON with style.');
   if (!types.has(job.chartType)) throw Error('Unknown chartType: '+job.chartType);
   if (job.lineMissingValues != null && !['gap', 'connect'].includes(job.lineMissingValues)) {
@@ -101,7 +108,7 @@ async function generate(specFile) {
     await page.route(/^https?:/, route=>route.abort());
     await page.setContent(read(path.join(engine,'frame.html')));
     await page.addStyleTag({path:path.join(engine,'editor.css')});
-    for (const file of ['vega.min.js','vega-lite.min.js','vega-embed.min.js','i18n.js','csv.js','editor.js']) {
+    for (const file of ['vega.min.js','vega-lite.min.js','vega-embed.min.js','i18n.js','csv.js','facets.js','editor.js']) {
       await page.addScriptTag({path:path.join(engine,file)});
     }
     const texts = {...tpl.texts, ...job.texts};
@@ -139,6 +146,18 @@ async function generate(specFile) {
       }
       if (!state.csvValues.length) throw Error('Dataset has no rows');
       state.fields={...state.fields,...autoMapFields(columns()),...job.fields};
+      if (job.facets) {
+        const { layout, ...facets } = job.facets;
+        state.facets = { ...facetDefaults(), ...facets };
+        state.style.facets = facetStyle({ ...state.style.facets, ...layout });
+        if (state.facets.mode !== 'off' && !facetsEnabled()) {
+          throw Error('Expected wrap with column or matrix with distinct column and row');
+        }
+        for (const field of facetFields()) {
+          if (!columns().includes(field)) throw Error('Unknown facet field: ' + field);
+        }
+        if (!job.fields?.series && facetFields().includes(state.fields.series)) state.fields.series = '';
+      }
       for (const key of ['x','y','series','pointLabel']) {
         if (state.fields[key] && !columns().includes(state.fields[key])) throw Error('Unknown field: '+state.fields[key]);
       }

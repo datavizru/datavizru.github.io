@@ -9,18 +9,18 @@
   <script src="./assets/webfonts/manifest.js?v=1"></script>
 
   <!-- Локализация интерфейса (словари RU→EN) -->
-  <script src="./i18n.js?v=0.1.7.1"></script>
+  <script src="./i18n.js?v=0.1.8"></script>
   <!-- Локальные шрифты из папки Fonts/ (см. gen-fonts-manifest.mjs) -->
   <script src="./Fonts/fonts-manifest.js"></script>
   <!-- Шаблоны из папки templates/ (см. gen-templates-manifest.mjs) -->
-  <script src="./templates/templates-manifest.js?v=0.1.5"></script>
+  <script src="./templates/templates-manifest.js?v=0.1.8"></script>
 
   <!-- Vega -->
   <script src="./vendor/vega.min.js"></script>
   <script src="./vendor/vega-lite.min.js"></script>
   <script src="./vendor/vega-embed.min.js"></script>
 
-  <link rel="stylesheet" href="./css/editor.css?v=0.1.7" />
+  <link rel="stylesheet" href="./css/editor.css?v=0.1.8" />
   <link rel="stylesheet" href="./css/language-switch.css">
 </head>
 <body>
@@ -108,6 +108,27 @@
           <label id="fieldSeriesLabel">Ряд / серия (цвет)</label>
           <select id="fieldSeries"></select>
         </div>
+        <div class="field">
+          <label for="facetMode">Фасетирование</label>
+          <select id="facetMode">
+            <option value="off">Отключено</option>
+            <option value="wrap">Одномерное</option>
+            <option value="matrix">Двумерное</option>
+          </select>
+        </div>
+        <div id="facetFields" hidden>
+          <div class="field">
+            <label id="facetColumnLabel" for="facetColumn">Поле фасетирования</label>
+            <select id="facetColumn"></select>
+          </div>
+          <div id="facetMatrixFields" hidden>
+            <div class="field">
+              <label for="facetRow">Фасеты по строкам</label>
+              <select id="facetRow"></select>
+            </div>
+            <button type="button" class="btn" id="facetSwap">Поменять местами</button>
+          </div>
+        </div>
         <div class="row" id="pointSwapAxesRow" style="margin-top:8px;display:none;">
           <label>Поменять оси X и Y</label>
           <span class="switch"><input type="checkbox" id="pointSwapAxes" data-path="fields.pointSwapAxes" data-type="bool" /><span class="track"></span></span>
@@ -170,6 +191,15 @@
         <div class="row"><label style="flex:1;">Выравнивание</label><select data-path="style.text.title.align" data-type="text" style="flex:1;"><option value="left">Слева</option><option value="center">По центру</option><option value="right">Справа</option></select></div>
         <div class="field"><label for="subtitle">Подзаголовок</label><textarea id="subtitle" class="text-input" rows="10"></textarea></div>
         <div class="row"><label style="flex:1;">Выравнивание</label><select data-path="style.text.subtitle.align" data-type="text" style="flex:1;"><option value="left">Слева</option><option value="center">По центру</option><option value="right">Справа</option></select></div>
+        <div id="facetTexts" hidden>
+          <div class="field"><label id="facetColumnFormatLabel" for="facetColumnFormat">Формат заголовка фасета</label>
+            <input id="facetColumnFormat" type="text" data-path="facets.columnFormat" data-type="text" />
+          </div>
+          <div class="field" id="facetRowFormatField"><label for="facetRowFormat">Формат заголовка строки</label>
+            <input id="facetRowFormat" type="text" data-path="facets.rowFormat" data-type="text" />
+          </div>
+          <button type="button" class="btn" id="facetEdit" aria-haspopup="dialog">Редактировать заголовки…</button>
+        </div>
         <p class="panel-sub panel-sub--gap">Легенда</p>
         <div class="field"><label for="legendTitle">Заголовок легенды</label><textarea id="legendTitle" class="text-input" rows="10" placeholder="пусто — без заголовка"></textarea></div>
         <p class="panel-sub panel-sub--gap">Заголовки осей</p>
@@ -334,6 +364,81 @@
         <div class="row"><label>Правое, px</label><input type="number" id="padChartRight" min="0" max="200" step="1" /></div>
       </div>
 
+      <div class="section" id="rightSec-facets" hidden>
+        <p class="title">Фасеты</p>
+        <div id="facetWrap">
+          <div class="facet-presets" id="facetPresets"></div>
+          <div class="row"><label for="facetColumns">Столбцы</label>
+            <input id="facetColumns" type="number" min="1" step="1" data-path="style.facets.columns" data-type="num" />
+          </div>
+          <div class="field"><label for="facetAlign">Последний ряд</label>
+            <select id="facetAlign" data-path="style.facets.align" data-type="text">
+              <option value="left">Слева</option>
+              <option value="center">По центру</option>
+              <option value="right">Справа</option>
+            </select>
+          </div>
+        </div>
+        <p class="panel-note" id="facetDimensions"></p>
+        <div class="row"><label for="facetColumnGap">Между столбцами, px</label>
+          <input id="facetColumnGap" type="number" min="0" data-path="style.facets.columnGap" data-type="num" />
+        </div>
+        <div class="row"><label for="facetRowGap">Между рядами, px</label>
+          <input id="facetRowGap" type="number" min="0" data-path="style.facets.rowGap" data-type="num" />
+        </div>
+        <div class="row"><label for="facetTitlesShow">Заголовки фасетов</label>
+          <span class="switch"><input id="facetTitlesShow" type="checkbox" data-path="style.facets.showTitles" data-type="bool" /><span class="track"></span></span>
+        </div>
+        <div class="field"><label for="facetPosition">Расположение заголовков</label>
+          <select id="facetPosition" data-path="style.facets.position" data-type="text">
+            <option value="top">Сверху</option>
+            <option value="bottom">Снизу</option>
+          </select>
+        </div>
+        <p class="panel-sub panel-sub--gap">Ось X</p>
+        <div class="field"><label for="facetxScale">Шкала</label>
+          <select id="facetxScale" data-path="style.facets.xScale" data-type="text">
+            <option value="shared">Общая</option>
+            <option value="independent">Индивидуальная</option>
+          </select>
+        </div>
+        <div class="field"><label for="facetxTitle">Заголовок оси</label>
+          <select id="facetxTitle" data-path="style.facets.xTitle" data-type="text">
+            <option value="each">У каждого фасета</option>
+            <option value="shared">Общий</option>
+            <option value="none">Скрыть</option>
+          </select>
+        </div>
+        <div class="field"><label for="facetxLabels">Подписи делений</label>
+          <select id="facetxLabels" data-path="style.facets.xLabels" data-type="text">
+            <option value="each">У каждого фасета</option>
+            <option value="edge">По внешнему краю</option>
+            <option value="none">Скрыть</option>
+          </select>
+        </div>
+        <p class="panel-sub panel-sub--gap">Ось Y</p>
+        <div class="field"><label for="facetyScale">Шкала</label>
+          <select id="facetyScale" data-path="style.facets.yScale" data-type="text">
+            <option value="shared">Общая</option>
+            <option value="independent">Индивидуальная</option>
+          </select>
+        </div>
+        <div class="field"><label for="facetyTitle">Заголовок оси</label>
+          <select id="facetyTitle" data-path="style.facets.yTitle" data-type="text">
+            <option value="each">У каждого фасета</option>
+            <option value="shared">Общий</option>
+            <option value="none">Скрыть</option>
+          </select>
+        </div>
+        <div class="field"><label for="facetyLabels">Подписи делений</label>
+          <select id="facetyLabels" data-path="style.facets.yLabels" data-type="text">
+            <option value="each">У каждого фасета</option>
+            <option value="edge">По внешнему краю</option>
+            <option value="none">Скрыть</option>
+          </select>
+        </div>
+      </div>
+
       <div class="section" id="rightSec-plot-padding">
         <p class="title">Отступы области построения</p>
         <p class="panel-note">Дополнительно к полям макета и отступам текстов. По умолчанию — 0.</p>
@@ -372,6 +477,9 @@
         <div class="row"><label>Сверху, px</label><input type="number" id="padLegendTop" min="-200" max="200" step="1" /></div>
         <div class="row"><label>Между заголовком и рядом, px</label><input type="number" id="padLegendTitleGap" min="-200" max="200" step="1" /></div>
         <div class="row"><label>Снизу, px</label><input type="number" id="padLegendBottom" min="-200" max="200" step="1" /></div>
+        <p class="panel-sub panel-sub--gap">Заголовок фасета</p>
+        <div class="row"><label for="facetTitleTop">Сверху, px</label><input id="facetTitleTop" type="number" min="0" data-path="style.facets.titleTop" data-type="num" /></div>
+        <div class="row"><label for="facetTitleBottom">Снизу, px</label><input id="facetTitleBottom" type="number" min="0" data-path="style.facets.titleBottom" data-type="num" /></div>
         <p class="panel-sub panel-sub--gap">Комментарий</p>
         <div class="row"><label>Сверху, px</label><input type="number" id="padCommentTop" min="-200" max="200" step="1" /></div>
         <div class="row"><label>Снизу, px</label><input type="number" id="padCommentBottom" min="-200" max="200" step="1" /></div>
@@ -499,7 +607,7 @@
           <div class="row"><label>Цвет обводки</label><input type="color" data-path="style.markStroke.color" data-type="text" aria-label="Цвет обводки" /></div>
         </div>
         <div class="row" id="strokeWidthRow"><label>Толщина линий</label><input type="number" id="strokeWidth" min="0" max="20" step="0.5" /></div>
-        <div class="row" id="pointSizeRow"><label>Размер точек</label><input type="number" id="pointSize" min="4" max="600" step="2" /></div>
+        <div class="row" id="pointSizeRow"><label for="pointSize">Диаметр точки, px</label><input type="number" id="pointSize" min="0" max="40" step="1" /></div>
         <div class="row" id="areaOpacityRow"><label>Прозрачность области</label><input type="number" id="areaOpacity" min="0" max="1" step="0.05" /></div>
       </div>
 
@@ -588,6 +696,15 @@
     </footer>
   </div>
 
+  <dialog class="csv-matrix-dialog" id="facetDialog" aria-labelledby="facetDialogLabel">
+    <h2 id="facetDialogLabel">Заголовки фасетов</h2>
+    <div id="facetTitleFields"></div>
+    <form method="dialog" class="csv-matrix-actions">
+      <button class="btn" value="cancel">Отмена</button>
+      <button class="btn primary" value="apply">Применить</button>
+    </form>
+  </dialog>
+
   <dialog class="csv-matrix-dialog" id="csvMatrixDialog" aria-labelledby="csvMatrixTitle">
     <form>
       <h2 id="csvMatrixTitle">В плоскую таблицу</h2>
@@ -633,9 +750,10 @@
     </form>
   </dialog>
 
-  <script src="./js/csv.js?v=0.1.7"></script>
-  <script src="./Examples/star-wars-project.js?v=0.1.6"></script>
-  <script src="./Examples/extra-projects.js?v=0.1.7.4"></script>
-  <script src="./js/editor.js?v=0.1.7.4"></script>
+  <script src="./js/csv.js?v=0.1.8"></script>
+  <script src="./Examples/star-wars-project.js?v=0.1.8"></script>
+  <script src="./Examples/extra-projects.js?v=0.1.8"></script>
+  <script src="./js/facets.js?v=0.1.8"></script>
+  <script src="./js/editor.js?v=0.1.8"></script>
 </body>
 </html>
