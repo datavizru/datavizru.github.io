@@ -201,7 +201,7 @@ Asset paths for fonts and templates remain relative to `index.html`.
 
 ## License and feedback
 
-[MIT License](LICENSE). Author: **Alexey Novichkov**. Current version: **0.2.0** (beta).
+[MIT License](LICENSE). Author: **Alexey Novichkov**. Current version: **0.1.8** (beta).
 
 Font sources and licenses are listed in [assets/webfonts/](assets/webfonts/). Files in `Fonts/` are governed by their own licenses.
 
@@ -406,7 +406,7 @@ node gen-tasks-examples.mjs    # → Examples/Tasks/ (готовый набор 
 
 ## Лицензия и обратная связь
 
-[MIT License](LICENSE). Автор: **Алексей Новичков**. Текущая версия: **0.2.0** (beta).
+[MIT License](LICENSE). Автор: **Алексей Новичков**. Текущая версия: **0.1.8** (beta).
 
 Источники и лицензии шрифтов перечислены в [assets/webfonts/](assets/webfonts/). Для файлов в `Fonts/` действуют их собственные лицензии.
 

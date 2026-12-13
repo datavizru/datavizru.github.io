@@ -46,6 +46,14 @@ const I18N_UI = {
   "— Выберите поле —": "— Select a field —",
   "Недостаточно места для фасетов": "Not enough room for facets",
   "Применить": "Apply",
+  /* Release 0.1.8 */
+  "13 декабря 2026": "13 December 2026",
+  "vizdata 0.1.8 — фасеты и пять примеров по «Игре престолов»": "vizdata 0.1.8 — small multiples and five Game of Thrones examples",
+  "Как менялись оценки серий от начала к концу каждого сезона? Откройте пример «Игра престолов 5». Восемь графиков показывают оценки всех 73 серий на IMDb. У каждого сезона свой график, а шкалы общие. Точка в конце линии отмечает последнюю серию сезона.": "How did episode ratings change over the course of each season? Open Game of Thrones 5 to see IMDb ratings for all 73 episodes. Each of the eight seasons has its own chart. All charts share the same scales, and a dot marks each season finale.",
+  "Такую сетку можно построить для любого из 14 типов диаграмм. В разделе «Данные» включите «Фасетирование». Выберите одно поле, чтобы разбить данные на группы, и задайте число столбцов. Если выбрать два поля, одно определит строки, другое — столбцы. Для сочетаний без данных в сетке останутся пустые ячейки.": "Small multiples work with all 14 chart types. In the Data panel, turn on Faceting. Choose one field to group the data and set the number of columns. With two fields, one defines the rows and the other defines the columns. Combinations with no data leave empty cells in the grid.",
+  "Для каждой оси можно выбрать общую шкалу или отдельную для каждого графика. Подписи делений можно повторить на всех графиках или оставить только по краям сетки. В шаблоне настраиваются шрифт, цвет и отступы заголовков фасетов.": "For each axis, choose a shared scale or give each chart its own scale. Repeat tick labels on every chart or show them only along the edges of the grid. The template controls the font, color and spacing of facet titles.",
+  "Во всех шаблонах диаметр точек на точечной диаграмме и концевых маркеров линий по умолчанию равен 10 пикселям. Теперь при включении концевых маркеров шаг засечек на осях фасетов сохраняется.": "Scatter points and line end markers now default to a diameter of 10 pixels in every template. Turning on end markers keeps the tick spacing on both axes of the small multiples.",
+  "В примерах «Игра престолов 1–4» те же серии можно сравнить по рейтингу, числу голосов и дате выхода, а на точечной диаграмме — посмотреть, как связаны рейтинг и число голосов.": "Game of Thrones 1–4 let you compare the same episodes by rating, vote count and air date. The scatter plot shows how ratings relate to vote counts.",
   /* Release 0.1.7 */
   "11 декабря 2026": "11 December 2026",
   "vizdata 0.1.7 — плоские таблицы, опорные линии и новые примеры": "vizdata 0.1.7 — unpivot tables, add reference lines, and explore new examples",
