@@ -79,6 +79,10 @@ Then open `http://localhost:8080/vizdata/`.
 | `point` | Scatter |
 | `heatmap` | Heatmap |
 
+**Small multiples**
+
+Under **Data → Field mapping → Faceting**, choose one field to wrap charts across columns or select two fields to build a row-by-column matrix. Each group appears in first-seen order. Empty combinations keep their axes. Set column count and last-row alignment for wrapped charts, gaps and axes under **Small multiples**. Shared scales and a single palette make comparisons consistent. Edit the titles under **Text** using `{value}`, and style them under **Text styles → Facet title**. If the plots have no space, increase the document size or reduce the gaps.
+
 **Document layout**
 - File width and height in pixels; chart margins; separate plot-area insets; per-block text spacing (title, legend, comment, footer).
 - Plot area fill and border; canvas background behind the frame (preview only, not exported); optional document grid with adjustable cell size.
@@ -173,7 +177,7 @@ It compares SVG content and PNG pixels for bar, line and heatmap charts, includi
 
 
 Run `node --test` (Node.js 18+) to check CSV import, numeric categories, bar sizing, number formatting and project compatibility. No dependencies need to be installed.
-Styles live in `css/editor.css`; application logic lives in `js/editor.js`.
+Styles live in `css/editor.css`; application logic lives in `js/editor.js`, with grid layout and Vega groups in `js/facets.js`.
 `js/csv.js` exposes `CsvParser.create({ read, translate })`: the editor supplies Vega's
 reader and a translator, then passes the current CSV settings to `parse(text, options)`.
 The parser falls back to its built-in reader if Vega cannot read the input.
@@ -197,7 +201,7 @@ Asset paths for fonts and templates remain relative to `index.html`.
 
 ## License and feedback
 
-[MIT License](LICENSE). Author: **Alexey Novichkov**. Current version: **0.1.7** (beta).
+[MIT License](LICENSE). Author: **Alexey Novichkov**. Current version: **0.2.0** (beta).
 
 Font sources and licenses are listed in [assets/webfonts/](assets/webfonts/). Files in `Fonts/` are governed by their own licenses.
 
@@ -274,6 +278,12 @@ npx --yes serve -p 8080
 | `area` | Площадная с накоплением |
 | `point` | Точечная |
 | `heatmap` | Тепловая карта |
+
+**Фасеты**
+
+В разделе **Данные → Сопоставление полей → Фасетирование** выберите режим. Для одного поля задайте количество столбцов и выравнивание последнего ряда в разделе **Фасеты** справа. Для двух полей выберите столбцы и строки матрицы. Порядок задаётся первым появлением значений в таблице. Для отсутствующих сочетаний сохраняются пустые фасеты с осями и сеткой.
+
+Шкалы по умолчанию общие. Для каждой оси можно выбрать индивидуальный диапазон, задать расположение заголовка и подписей делений. В разделе **Текст** укажите формат, например `Сезон {value}`, или переименуйте отдельные фасеты. Оформление задаётся в **Надписи → Заголовок фасета** и **Отступы текстов**. Если места для графиков не осталось, увеличьте документ или уменьшите интервалы.
 
 **Макет документа**
 - Ширина и высота файла в пикселях; поля диаграммы; отдельные отступы области построения; отступы каждого текстового блока (заголовок, легенда, комментарий, футер).
@@ -396,7 +406,7 @@ node gen-tasks-examples.mjs    # → Examples/Tasks/ (готовый набор 
 
 ## Лицензия и обратная связь
 
-[MIT License](LICENSE). Автор: **Алексей Новичков**. Текущая версия: **0.1.7** (beta).
+[MIT License](LICENSE). Автор: **Алексей Новичков**. Текущая версия: **0.2.0** (beta).
 
 Источники и лицензии шрифтов перечислены в [assets/webfonts/](assets/webfonts/). Для файлов в `Fonts/` действуют их собственные лицензии.
 

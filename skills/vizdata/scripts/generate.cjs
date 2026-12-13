@@ -101,7 +101,7 @@ async function generate(specFile) {
     await page.route(/^https?:/, route=>route.abort());
     await page.setContent(read(path.join(engine,'frame.html')));
     await page.addStyleTag({path:path.join(engine,'editor.css')});
-    for (const file of ['vega.min.js','vega-lite.min.js','vega-embed.min.js','i18n.js','csv.js','editor.js']) {
+    for (const file of ['vega.min.js','vega-lite.min.js','vega-embed.min.js','i18n.js','csv.js','facets.js','editor.js']) {
       await page.addScriptTag({path:path.join(engine,file)});
     }
     const texts = {...tpl.texts, ...job.texts};
@@ -139,6 +139,18 @@ async function generate(specFile) {
       }
       if (!state.csvValues.length) throw Error('Dataset has no rows');
       state.fields={...state.fields,...autoMapFields(columns()),...job.fields};
+      if (job.facets) {
+        const { layout, ...facets } = job.facets;
+        state.facets = { ...facetDefaults(), ...facets };
+        state.style.facets = facetStyle({ ...state.style.facets, ...layout });
+        if (state.facets.mode !== 'off' && !facetsEnabled()) {
+          throw Error('Expected wrap with column or matrix with distinct column and row');
+        }
+        for (const field of facetFields()) {
+          if (!columns().includes(field)) throw Error('Unknown facet field: ' + field);
+        }
+        if (!job.fields?.series && facetFields().includes(state.fields.series)) state.fields.series = '';
+      }
       for (const key of ['x','y','series','pointLabel']) {
         if (state.fields[key] && !columns().includes(state.fields[key])) throw Error('Unknown field: '+state.fields[key]);
       }

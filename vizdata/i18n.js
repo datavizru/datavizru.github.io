@@ -12,6 +12,40 @@ const I18N_DEFAULT_LANG = "en";
 /* Надписи интерфейса: разметка, генерируемые панели, статусы, подсказки.
    {name} в статусах — подстановка через t(key, vars). */
 const I18N_UI = {
+  "Фасетирование": "Faceting",
+  "Отключено": "Off",
+  "Одномерное": "One-dimensional",
+  "Двумерное": "Two-dimensional",
+  "Поле фасетирования": "Facet field",
+  "Фасеты по строкам": "Facet rows",
+  "Фасеты по столбцам": "Facet columns",
+  "Поменять местами": "Swap rows and columns",
+  "Фасеты": "Small multiples",
+  "Заголовок фасета": "Facet title",
+  "Заголовки фасетов": "Facet titles",
+  "Формат заголовка столбца": "Column title format",
+  "Формат заголовка строки": "Row title format",
+  "Формат заголовка фасета": "Facet title format",
+  "Редактировать заголовки…": "Edit titles…",
+  "Столбцы": "Columns",
+  "Последний ряд": "Last row",
+  "Между столбцами, px": "Column gap, px",
+  "Между рядами, px": "Row gap, px",
+  "Расположение заголовков": "Title position",
+  "Шкала": "Scale",
+  "Общая": "Shared",
+  "Общий": "Shared",
+  "Индивидуальная": "Independent",
+  "У каждого фасета": "Each facet",
+  "По внешнему краю": "Outer edge",
+  "Скрыть": "Hide",
+  "Подписи делений": "Tick labels",
+  "Столбцов {cols} · рядов {rows}": "{cols} columns · {rows} rows",
+  "Столбцов {n}": "Columns: {n}",
+  "Пустое значение": "Empty value",
+  "— Выберите поле —": "— Select a field —",
+  "Недостаточно места для фасетов": "Not enough room for facets",
+  "Применить": "Apply",
   /* Release 0.1.7 */
   "11 декабря 2026": "11 December 2026",
   "vizdata 0.1.7 — плоские таблицы, опорные линии и новые примеры": "vizdata 0.1.7 — unpivot tables, add reference lines, and explore new examples",
@@ -699,7 +733,7 @@ for (const ru in I18N_DATA_TERMS) I18N_DATA_TERMS_INV[I18N_DATA_TERMS[ru]] = ru;
 const I18N_SKIP_TAGS = new Set(["SCRIPT", "STYLE"]);
 // У textarea переводим только placeholder: содержимое — текст пользователя.
 const I18N_ATTRS_ONLY_TAGS = new Set(["TEXTAREA", "INPUT"]);
-const I18N_SKIP_IDS = new Set([
+const I18N_SKIP_IDS = new Set(["facetColumn", "facetRow", "facetTitleFields",
   "chartFrame", "viz", "status", "appMeta",
   "csvName", "localFontsStatus", "tplNote", "heatmapDataRange",
   "dataset", "fieldX", "fieldY", "fieldSeries", "fieldPointLabel"

@@ -1,12 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import vega from '../../skills/vizdata/assets/renderer/vega.min.js';
+import vega from '../vendor/vega.min.js';
+
+const skillAssets = new URL(existsSync(new URL('../skills/TochkaVisdata/assets/', import.meta.url))
+  ? '../skills/TochkaVisdata/assets/' : '../../skills/vizdata/assets/', import.meta.url);
 
 const vegaLiteRuntime = { vega, console, structuredClone };
 vm.runInNewContext(
-  readFileSync(new URL('../../skills/vizdata/assets/renderer/vega-lite.min.js', import.meta.url), 'utf8'),
+  readFileSync(new URL('../vendor/vega-lite.min.js', import.meta.url), 'utf8'),
   vegaLiteRuntime
 );
 const { vegaLite } = vegaLiteRuntime;
@@ -21,7 +24,7 @@ function editor({ browserRenderer = false } = {}) {
       addEventListener() {}
     }
   });
-  for (const file of ['i18n.js', 'js/csv.js', 'Examples/star-wars-project.js', 'Examples/extra-projects.js', 'js/editor.js']) {
+  for (const file of ['i18n.js', 'js/csv.js', 'js/facets.js', 'Examples/star-wars-project.js', 'Examples/extra-projects.js', 'js/editor.js']) {
     vm.runInContext(readFileSync(new URL('../' + file, import.meta.url), 'utf8'), context, { filename: file });
   }
   const run = expression => JSON.parse(vm.runInContext(`JSON.stringify(${expression})`, context));
@@ -42,9 +45,85 @@ function withData(options) {
   return run;
 }
 
+test('wrap preserves observation order, aligns the last row and rejects impossible geometry', () => {
+  const run = withData();
+  const result = run(`(() => {
+    state.facets = { ...facetDefaults(), mode: "wrap", column: "Год" };
+    const s = state.style.facets;
+    Object.assign(s, { showTitles: false, columns: 2, align: "center", columnGap: 20, rowGap: 10 });
+    const grid = facetGrid(currentValues(), state.facets, s);
+    const layout = facetLayout(grid, 420, 310);
+    const positions = layout.cells.map(c => [c.x, c.y, c.rows[0]["Год"]]);
+    s.align = "right";
+    const right = facetLayout(grid, 420, 310).cells;
+    return { positions, right: right[2].x, edges: right.map(c => c.edge.bottom),
+      noWidth: facetLayout(grid, 20, 310), noHeight: facetLayout(grid, 420, 9) };
+  })()`);
+  assert.deepEqual(result.positions, [[0, 0, 2016], [220, 0, 2017], [110, 160, 2025]]);
+  assert.equal(result.right, 220);
+  assert.deepEqual(result.edges, [true, false, true]);
+  assert.equal(result.noWidth, null);
+  assert.equal(result.noHeight, null);
+});
+
+test('matrix keeps missing cells and computes shared stacked domains within each facet', () => {
+  const run = withData();
+  const result = run(`(() => {
+    state.chartType = "barStack";
+    state.fields = { x: "period", y: "amount", series: "brand" };
+    state.csvValues = [
+      {period:"Q1", amount:6, brand:"A", place:"Z", year:2026},
+      {period:"Q1", amount:4, brand:"B", place:"Z", year:2026},
+      {period:"Q1", amount:8, brand:"B", place:"A", year:2026},
+      {period:"Q2", amount:2, brand:"A", place:"Z", year:2025}
+    ];
+    state.facets = { ...facetDefaults(), mode:"matrix", column:"year", row:"place" };
+    Object.assign(state.style.facets, { showTitles:false, xLabels:"edge", yTitle:"shared" });
+    const grid = facetGrid(currentValues(), state.facets, state.style.facets);
+    const layout = facetLayout(grid, 620, 420);
+    const shared = { x:axisTickLayout("x"), y:axisTickLayout("y") };
+    const cells = layout.cells.map(c => ({...c,shared,cellW:300,cellH:198}));
+    const first = encodingDef(cells[0]);
+    const empty = buildSpec(cells[3]);
+    state.style.facets.yScale = "independent";
+    return { count:grid.count, height:grid.height, columns:grid.columns, rows:grid.rowKeys,
+      extent:numericAxisExtent("y", "amount"), shared:first.y.scale.domain, title:first.y.title,
+      labels:first.x.axis.labels, categories:first.x.scale.domain,
+      independent:encodingDef(cells[1]).y.scale.domain, empty:empty.data.values,
+      fallback:encodingDef(cells[3]).y.scale.domain, series:encodingDef(cells[2]).color.scale.domain };
+  })()`);
+  assert.deepEqual(result.columns, [2026, 2025]);
+  assert.deepEqual(result.rows, ['Z', 'A']);
+  assert.deepEqual([result.count, result.height], [2, 2]);
+  assert.deepEqual(result.extent, [0, 10]);
+  assert.deepEqual(result.shared, [0, 10]);
+  assert.equal(result.title, null);
+  assert.equal(result.labels, false);
+  assert.deepEqual(result.categories, ['Q1', 'Q2']);
+  assert.deepEqual(result.independent, [0, 5]);
+  assert.deepEqual(result.empty, []);
+  assert.deepEqual(result.fallback, result.shared);
+  assert.deepEqual(result.series, ['A', 'B']);
+});
+
+test('facet settings round-trip independently from old projects and style templates', () => {
+  const run = withData();
+  const loaded = run(`(() => {
+    state.facets = { ...facetDefaults(), mode:"wrap", column:"Год", columnFormat:"Year {value}",
+      columnTitles:{2016:"Start"} };
+    state.style.facets.columns = 3;
+    const project = projectState(JSON.parse(JSON.stringify(state)));
+    const names = [2016,2017].map(v => facetTitle(project.facets, "column", v));
+    const legacy = projectState({fields:state.fields});
+    return [names, project.style.facets.columns, legacy.facets.mode, legacy.style.facets.xScale,
+      legacy.style.facets.yScale, project.style.text.facetTitle.size];
+  })()`);
+  assert.deepEqual(loaded, [['Start','Year 2017'], 3, 'off', 'shared', 'shared', 16]);
+});
+
 test('the built-in Antiqua style matches the standalone template', () => {
   const run = editor();
-  const template = JSON.parse(readFileSync(new URL('../../skills/vizdata/assets/templates/antiqua.json', import.meta.url), 'utf8'));
+  const template = JSON.parse(readFileSync(new URL('templates/antiqua.json', skillAssets), 'utf8'));
   assert.deepEqual(run('normalizeStyleFonts(mergeStyle(defaultState().style, BUILTIN_TEMPLATES.antiqua.style))'), template.style);
 });
 

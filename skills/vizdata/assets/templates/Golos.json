@@ -7,6 +7,22 @@
     "height": 640
   },
   "style": {
+    "facets": {
+      "columns": 2,
+      "align": "left",
+      "columnGap": 20,
+      "rowGap": 24,
+      "showTitles": true,
+      "position": "top",
+      "titleTop": 0,
+      "titleBottom": 8,
+      "xScale": "shared",
+      "yScale": "shared",
+      "xTitle": "each",
+      "yTitle": "each",
+      "xLabels": "each",
+      "yLabels": "each"
+    },
     "axisNumberFormat": {
       "decimal": ",",
       "separator": "auto"
@@ -58,6 +74,20 @@
         "lineHeight": {
           "unit": "px",
           "value": 20
+        }
+      },
+      "facetTitle": {
+        "font": "'Golos Text', sans-serif",
+        "size": 16,
+        "color": "#000000",
+        "opacity": 1,
+        "weight": 600,
+        "bold": false,
+        "italic": false,
+        "align": "left",
+        "lineHeight": {
+          "unit": "percent",
+          "value": 120
         }
       },
       "axisTitleX": {
