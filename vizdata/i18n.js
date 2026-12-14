@@ -46,6 +46,15 @@ const I18N_UI = {
   "— Выберите поле —": "— Select a field —",
   "Недостаточно места для фасетов": "Not enough room for facets",
   "Применить": "Apply",
+  /* Release 0.1.9 */
+  "14 декабря 2026": "14 December 2026",
+  "vizdata 0.1.9 — упрощённый SVG и компоновка фасетов": "vizdata 0.1.9 — simplified SVG export and facet layout",
+  "Чтобы увеличить графики на том же холсте, в разделе «Фасеты» выберите для подписей делений «По внешнему краю». Редактор поровну распределит освободившееся место между графиками и сохранит заданные интервалы. Сравнить оба варианта можно в примере «Игра престолов 5».": "To make the charts larger on the same canvas, open Small multiples and set Tick labels to Outer edge. The editor shares the extra space equally among the charts and keeps the gaps you set. Try both settings in the Game of Thrones 5 example.",
+  "Заголовки фасетов теперь выравниваются и переносятся по ширине области построения. Даже если длинные названия категорий есть только у первого графика, ширина всех заголовков остаётся одинаковой.": "Facet titles now wrap and align within the plot width. All titles have the same width, even when only the first chart has long category labels.",
+  "Заголовок оси Y можно разместить сверху, по центру или снизу. Эта настройка работает и для общей оси фасетов.": "You can place the Y-axis title at the top, middle or bottom. This also works when all facets share a single axis title.",
+  "Если при импорте в графический редактор диаграмма сдвигается или сетка становится слишком тёмной, включите «Упростить SVG» в разделе «Экспорт». Редактор разместит все элементы на одном холсте и задаст прозрачность сетки отдельно от цвета. Каждая строка текста останется редактируемой.": "If your chart shifts or the grid looks too dark when you import it into a graphics editor, turn on Simplify SVG under Export. All chart elements share a single canvas, and the SVG stores grid opacity separately from its color. You can edit each line of text individually.",
+  "В упрощённый SVG шрифты не встраиваются. Для точного отображения установите их на компьютере, где будете открывать файл. Когда вы выключите упрощение, переключатель «Встраивать шрифты в SVG» снова станет доступен и вернётся в прежнее положение.": "Simplified SVG files do not include embedded fonts. For the best match, install the fonts on the computer where you’ll open the file. When you turn off Simplify SVG, the Embed fonts in SVG switch becomes available again and returns to its previous setting.",
+  "В обычном SVG шрифты по умолчанию встроены. Чтобы уменьшить файл, можно отключить встраивание. Браузер запоминает обе настройки.": "Standard SVG export embeds fonts by default. Turn off font embedding for a smaller file. Your browser remembers both settings.",
   /* Release 0.1.8 */
   "13 декабря 2026": "13 December 2026",
   "vizdata 0.1.8 — фасеты и пять примеров по «Игре престолов»": "vizdata 0.1.8 — small multiples and five Game of Thrones examples",
@@ -301,6 +310,14 @@ const I18N_UI = {
 
   /* ── Экспорт и проект ── */
   "Экспорт": "Export",
+  "Встраивать шрифты в SVG": "Embed fonts in SVG",
+  "Упростить SVG": "Simplify SVG",
+  "Для графических редакторов. Текст остаётся редактируемым. Шрифты не встраиваются, поэтому их нужно установить на компьютере.":
+    "For graphics editors. Text stays editable. Fonts are not embedded, so install them on your computer.",
+  " · упрощённый, без шрифтов": " · simplified, no embedded fonts",
+  "Не удалось упростить SVG": "Could not simplify the SVG",
+  "Без встраивания файл меньше, но для точного отображения нужны установленные шрифты.":
+    "Without embedding, the file is smaller, but the same fonts must be installed to display it correctly.",
   "Проект": "Project",
 
   /* ── Масштаб холста ── */

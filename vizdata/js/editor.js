@@ -1,4 +1,4 @@
-  const APP_VERSION = "0.1.8";
+  const APP_VERSION = "0.1.9";
   const APP_GITHUB_URL = "https://github.com/datavizru/datavizru.github.io";
   const APP_ISSUES_URL = APP_GITHUB_URL + "/issues";
   i18nSetLang(i18nStoredLang() || I18N_DEFAULT_LANG);
@@ -3739,6 +3739,136 @@
       + chromeBottom
       + `</svg>`;
   }
+  // Export our generated SVG without requiring an importer to implement nested
+  // viewports, CSS font loading or rgba() paint. Work on a detached document.
+  function svgPlotPlacement(x, y, width, height, viewBox){
+    const [vx, vy, vw, vh] = viewBox;
+    const scale = Math.min(width / vw, height / vh); // xMidYMid meet
+    return {
+      x: x + (width - vw * scale) / 2 - vx * scale,
+      y: y + (height - vh * scale) / 2 - vy * scale,
+      scale
+    };
+  }
+  function simplifySvgPaint(el, attr){
+    const value = el.getAttribute(attr);
+    if (!value) return;
+    const rgba = value === "transparent" ? [0, 0, 0, 0]
+      : value.match(/^rgba?\(([^)]+)\)$/i)?.[1].split(",").map(Number);
+    if (!rgba || rgba.length < 3 || !rgba.every(Number.isFinite)) return;
+    const [r, g, b, alpha = 1] = rgba;
+    const hex = [r, g, b].map(v => Math.round(v).toString(16).padStart(2, "0")).join("");
+    el.setAttribute(attr, "#" + hex);
+    if (alpha < 1) {
+      const key = attr === "stop-color" ? "stop-opacity" : attr + "-opacity";
+      el.setAttribute(key, alpha * Number(el.getAttribute(key) ?? 1));
+    }
+  }
+  function simplifySvgLines(text){
+    // Both Vega and the document header/footer use one tspan per line.
+    let x = Number(text.getAttribute("x")), y = Number(text.getAttribute("y"));
+    for (const span of text.children) {
+      if (span.hasAttribute("x")) x = Number(span.getAttribute("x"));
+      if (span.hasAttribute("y")) y = Number(span.getAttribute("y"));
+      x += Number(span.getAttribute("dx"));
+      y += Number(span.getAttribute("dy"));
+      const line = text.cloneNode(false);
+      line.setAttribute("x", x);
+      line.setAttribute("y", y);
+      line.textContent = span.textContent;
+      text.before(line);
+    }
+    text.remove();
+  }
+  function simplifyExportSvg(svg){
+    const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
+    const root = doc.documentElement;
+    const plot = root.querySelector("svg.chart-export-plot");
+    if (!plot || doc.querySelector("parsererror")) throw new Error(L("Не удалось упростить SVG"));
+    const make = tag => doc.createElementNS(root.namespaceURI, tag);
+    const [x, y, w, h] = ["x","y","width","height"].map(key => Number(plot.getAttribute(key)));
+    const box = plot.getAttribute("viewBox").trim().split(/[\s,]+/).map(Number);
+    const pos = svgPlotPlacement(x, y, w, h, box);
+    const frame = make("g");
+    frame.id = "chart-plot";
+    if (plot.getAttribute("overflow") === "hidden") {
+      const defs = make("defs"), clip = make("clipPath"), rect = make("rect");
+      clip.id = "chart-plot-clip";
+      for (const key of ["x","y","width","height"]) rect.setAttribute(key, plot.getAttribute(key));
+      clip.append(rect);
+      defs.append(clip);
+      root.prepend(defs);
+      frame.setAttribute("clip-path", "url(#chart-plot-clip)");
+    }
+    frame.append(...plot.childNodes);
+    plot.replaceWith(frame);
+    for (const text of root.querySelectorAll("text")) {
+      if (text.firstElementChild?.localName === "tspan") simplifySvgLines(text);
+    }
+    for (const stop of root.querySelectorAll("stop")) simplifySvgPaint(stop, "stop-color");
+
+    const identity = new DOMMatrix();
+    const plotMatrix = identity.translate(pos.x, pos.y).scale(pos.scale);
+    const inherited = ["fill", "stroke", "stroke-width", "stroke-miterlimit", "text-anchor",
+      "font-family", "font-size", "font-style", "font-weight"];
+    let facet = 0;
+    function visit(el, parentMatrix){
+      const tag = el.localName;
+      if (tag === "defs") return;
+      if (el.getAttribute("display") === "none" || (tag === "path" && !el.getAttribute("d"))) {
+        el.remove();
+        return;
+      }
+      const transform = el.transform?.baseVal.consolidate();
+      const m = transform ? parentMatrix.multiply(transform.matrix) : parentMatrix;
+      el.removeAttribute("transform");
+      if (el.classList.contains("role-scope")) el.id = "chart-facet-" + (++facet);
+      for (const attr of ["class", "role", "aria-roledescription", "aria-hidden", "pointer-events"]) {
+        el.removeAttribute(attr);
+      }
+      const group = tag === "g";
+      // Clip paths use the local coordinates of the element referencing them.
+      const keepTransform = el.hasAttribute("clip-path");
+      if (group) {
+        for (const name of inherited) {
+          if (!el.hasAttribute(name)) continue;
+          for (const child of el.children) {
+            if (child.localName !== "defs" && !child.hasAttribute(name)) child.setAttribute(name, el.getAttribute(name));
+          }
+          el.removeAttribute(name);
+        }
+        const next = el === frame ? plotMatrix : keepTransform ? identity : m;
+        for (const child of [...el.children]) visit(child, next);
+        if (!el.childElementCount) { el.remove(); return; }
+        if (!el.hasAttributes() && el.childElementCount === 1) el.replaceWith(el.firstElementChild);
+        if (!keepTransform) return;
+      } else {
+        if (tag === "path" && el.getAttribute("fill") === "none" && !el.hasAttribute("stroke")) {
+          el.remove();
+          return;
+        }
+        simplifySvgPaint(el, "fill");
+        simplifySvgPaint(el, "stroke");
+      }
+      if (m.isIdentity) return;
+      if (m.a === 1 && m.b === 0 && m.c === 0 && m.d === 1) {
+        const shift = (key, delta) => el.setAttribute(key, Number(el.getAttribute(key)) + delta);
+        if (!keepTransform && tag === "line") {
+          shift("x1", m.e); shift("y1", m.f); shift("x2", m.e); shift("y2", m.f);
+        } else if (!keepTransform && (tag === "text" || tag === "rect")) {
+          shift("x", m.e); shift("y", m.f);
+        } else if (!keepTransform && tag === "circle") {
+          shift("cx", m.e); shift("cy", m.f);
+        } else {
+          el.setAttribute("transform", `translate(${m.e} ${m.f})`);
+        }
+      } else {
+        el.setAttribute("transform", `matrix(${[m.a,m.b,m.c,m.d,m.e,m.f].join(" ")})`);
+      }
+    }
+    for (const child of [...root.children]) visit(child, identity);
+    return new XMLSerializer().serializeToString(root);
+  }
   function loadImageFromUrl(url){
     return new Promise((resolve, reject) => {
       const img = new Image();
@@ -3993,7 +4123,8 @@
     const blocks = [];
     for (const face of faces) {
       try {
-        const data = await fetchAsDataUri(resolveFontAssetUrl(face.url));
+        // Use the URL registered for the preview. Its path is already encoded.
+        const data = await fetchAsDataUri(face.url);
         blocks.push(`@font-face{font-family:${JSON.stringify(face.family)};src:url(${JSON.stringify(data)}) format(${JSON.stringify(face.format)});font-weight:${face.weight};font-style:${face.style};}`);
       } catch (e) { console.warn("SVG font:", face.url, e); }
     }
@@ -4062,11 +4193,12 @@
     setStatus(L("Экспорт SVG…"));
     try {
       const layout = await prepareExportLayout();
-      let svg = await buildExportFrameSvg(layout);
-      const emb = await embedFontsInExportSvg(svg, opts);
-      svg = emb.svg;
-      downloadBlob(svg, "chart.svg", "image/svg+xml");
-      setStatus(L("Сохранено: SVG") + emb.note);
+      const svg = await buildExportFrameSvg(layout);
+      const result = opts.simplify
+        ? { svg: simplifyExportSvg(svg), note: L(" · упрощённый, без шрифтов") }
+        : await embedFontsInExportSvg(svg, opts);
+      downloadBlob(result.svg, "chart.svg", "image/svg+xml");
+      setStatus(L("Сохранено: SVG") + result.note);
     } finally {
       render({ immediate: true });
     }
@@ -6782,7 +6914,30 @@
   function bindActions(){
     $("#png2").addEventListener("click", () => exportPNG(2));
     $("#png4").addEventListener("click", () => exportPNG(4));
-    $("#svg").addEventListener("click", exportSVG);
+    const simplify = $("#svgSimplify"), fonts = $("#svgEmbedFonts");
+    // Keep the normal SVG preference even while simplified export disables it.
+    let embedFonts = true;
+    simplify.checked = false;
+    try {
+      embedFonts = localStorage.getItem("vizSvgEmbedFonts") !== "false";
+      simplify.checked = localStorage.getItem("vizSvgSimplify") === "true";
+    } catch {}
+    function syncSvgOptions(){
+      fonts.disabled = simplify.checked;
+      fonts.checked = !simplify.checked && embedFonts;
+      $("#svgEmbedFontsHint").hidden = simplify.checked;
+      $("#svgSimplifyHint").hidden = !simplify.checked;
+    }
+    syncSvgOptions();
+    fonts.addEventListener("change", () => {
+      embedFonts = fonts.checked;
+      try { localStorage.setItem("vizSvgEmbedFonts", String(embedFonts)); } catch {}
+    });
+    simplify.addEventListener("change", () => {
+      syncSvgOptions();
+      try { localStorage.setItem("vizSvgSimplify", String(simplify.checked)); } catch {}
+    });
+    $("#svg").addEventListener("click", () => exportSVG({ simplify: simplify.checked, skipEmbedFonts: !fonts.checked }));
     $("#saveJson").addEventListener("click", saveProject);
     $("#loadBtn").addEventListener("click", () => $("#loadJson").click());
     $("#loadJson").addEventListener("change", e => { if (e.target.files[0]) loadProject(e.target.files[0]); e.target.value=""; });

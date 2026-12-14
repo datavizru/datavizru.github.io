@@ -9,18 +9,18 @@
   <script src="./assets/webfonts/manifest.js?v=1"></script>
 
   <!-- Локализация интерфейса (словари RU→EN) -->
-  <script src="./i18n.js?v=0.1.8"></script>
+  <script src="./i18n.js?v=0.1.9"></script>
   <!-- Локальные шрифты из папки Fonts/ (см. gen-fonts-manifest.mjs) -->
   <script src="./Fonts/fonts-manifest.js"></script>
   <!-- Шаблоны из папки templates/ (см. gen-templates-manifest.mjs) -->
-  <script src="./templates/templates-manifest.js?v=0.1.8"></script>
+  <script src="./templates/templates-manifest.js?v=0.1.9"></script>
 
   <!-- Vega -->
   <script src="./vendor/vega.min.js"></script>
   <script src="./vendor/vega-lite.min.js"></script>
   <script src="./vendor/vega-embed.min.js"></script>
 
-  <link rel="stylesheet" href="./css/editor.css?v=0.1.8" />
+  <link rel="stylesheet" href="./css/editor.css?v=0.1.9" />
   <link rel="stylesheet" href="./css/language-switch.css">
 </head>
 <body>
@@ -262,6 +262,16 @@
           <button class="btn" id="png4">PNG 4×</button>
           <button class="btn" id="svg">SVG</button>
         </div>
+        <div class="row">
+          <label for="svgSimplify">Упростить SVG</label>
+          <span class="switch"><input type="checkbox" id="svgSimplify" aria-describedby="svgSimplifyHint" /><span class="track"></span></span>
+        </div>
+        <div class="row">
+          <label for="svgEmbedFonts">Встраивать шрифты в SVG</label>
+          <span class="switch"><input type="checkbox" id="svgEmbedFonts" aria-describedby="svgEmbedFontsHint" checked /><span class="track"></span></span>
+        </div>
+        <p class="panel-note" id="svgEmbedFontsHint">Без встраивания файл меньше, но для точного отображения нужны установленные шрифты.</p>
+        <p class="panel-note" id="svgSimplifyHint" hidden>Для графических редакторов. Текст остаётся редактируемым. Шрифты не встраиваются, поэтому их нужно установить на компьютере.</p>
       </div>
 
       <div class="section" id="leftSec-project">
@@ -750,10 +760,10 @@
     </form>
   </dialog>
 
-  <script src="./js/csv.js?v=0.1.8"></script>
-  <script src="./Examples/star-wars-project.js?v=0.1.8"></script>
-  <script src="./Examples/extra-projects.js?v=0.1.8"></script>
-  <script src="./js/facets.js?v=0.1.8"></script>
-  <script src="./js/editor.js?v=0.1.8"></script>
+  <script src="./js/csv.js?v=0.1.9"></script>
+  <script src="./Examples/star-wars-project.js?v=0.1.9"></script>
+  <script src="./Examples/extra-projects.js?v=0.1.9"></script>
+  <script src="./js/facets.js?v=0.1.9"></script>
+  <script src="./js/editor.js?v=0.1.9"></script>
 </body>
 </html>

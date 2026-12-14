@@ -106,6 +106,125 @@ test('matrix keeps missing cells and computes shared stacked domains within each
   assert.deepEqual(result.series, ['A', 'B']);
 });
 
+// Run the same measurement and SVG serialization as the editor, without a DOM.
+function facetRenderer() {
+  const run = withData({ browserRenderer: true });
+  run(`(() => {
+    _measureCtx.measureText = text => ({ width: text.length * 8 });
+    state.chartType = "line";
+    state.fields = { x: "x", y: "y", series: "" };
+    state.csvValues = Array.from({ length: 9 }, (_, i) =>
+      [0, 10].map(x => ({ x, y: x * 1000, group: i, col: i % 3, row: Math.floor(i / 3) }))).flat();
+    Object.assign(state.facets, { mode: "wrap", column: "group" });
+    Object.assign(state.style.facets, {
+      columns: 3, showTitles: false, xTitle: "none", yTitle: "none", xLabels: "edge", yLabels: "edge"
+    });
+    return true;
+  })()`);
+  return (setup = "") => run.async(`(async () => {
+    ${setup}
+    const view = createFacetView(null, 640, 640);
+    if (!view) return null;
+    try {
+      const marks = view.scenegraph().root.items[0].items;
+      const groups = marks.filter(mark => mark.marktype === "group");
+      const cells = groups.map(({ bounds, items: [{ x, y, width, height }] }) =>
+        ({ x, y, width, height, ...bounds }));
+      const headings = marks.filter(mark => mark.marktype === "text")
+        .map(({ items: [{ x, text }] }) => ({ x, text }));
+      return { cells, headings, svg: await view.toSVG() };
+    } finally {
+      view.finalize();
+    }
+  })()`);
+}
+
+test('edge labels reclaim space on each axis while keeping equal plots and vector text', async () => {
+  const render = facetRenderer();
+  const edge = await render();
+  const xOnly = await render('state.style.facets.yLabels = "each";');
+  const each = await render('state.style.facets.xLabels = "each";');
+  const first = edge.cells[0];
+  assert.ok(first.width > xOnly.cells[0].width);
+  assert.equal(first.height, xOnly.cells[0].height);
+  assert.equal(xOnly.cells[0].width, each.cells[0].width);
+  assert.ok(xOnly.cells[0].height > each.cells[0].height);
+  assert.equal(edge.cells.length, 9);
+  for (const [i, cell] of edge.cells.entries()) {
+    assert.equal(cell.width, first.width);
+    assert.equal(cell.height, first.height);
+    assert.equal(cell.x, edge.cells[i % 3].x);
+    assert.equal(cell.y, edge.cells[i - i % 3].y);
+    if (i % 3) assert.ok(cell.x1 - edge.cells[i - 1].x2 >= 20 - 1e-6);
+    if (i >= 3) assert.ok(cell.y1 - edge.cells[i - 3].y2 >= 24 - 1e-6);
+  }
+  assert.match(edge.svg, /viewBox="0 0 640 640"/);
+  assert.doesNotMatch(edge.svg, /<image\b/);
+  assert.equal(edge.svg.match(/<text\b/g).length * 3, each.svg.match(/<text\b/g).length);
+});
+
+test('edge labels respect incomplete rows, reversed axes and missing matrix cells', async () => {
+  const render = facetRenderer();
+  const { cells } = await render(`
+    state.csvValues = state.csvValues.slice(0, -2);
+    Object.assign(state.style.facets, { align: "center", showTitles: true, position: "bottom" });
+    state.style.axes.y.position = "right";
+  `);
+  assert.equal(cells.length, 8);
+  assert.ok(Math.abs(cells[6].x - (cells[0].x + cells[1].x) / 2) < 1e-6);
+  assert.ok(cells[3].y2 - cells[3].y > cells[4].y2 - cells[4].y);
+  assert.ok(cells[6].y1 - cells[3].y2 >= 24 - 1e-6);
+  const matrix = await render(`
+    state.style.axes.x.position = "top";
+    Object.assign(state.facets, { mode: "matrix", row: "row", column: "col" });
+  `);
+  assert.equal(matrix.cells.length, 9);
+  const [first, , right, below] = matrix.cells;
+  assert.ok(first.y - first.y1 > below.y - below.y1);
+  assert.ok(right.x2 - right.x > first.x2 - first.x);
+  assert.equal(matrix.cells[8].width, first.width);
+  assert.equal(matrix.cells[8].height, first.height);
+});
+
+test('facet headings wrap and align within the plot regardless of the Y axis gutter', async () => {
+  const render = facetRenderer();
+  for (const [align, fraction] of [['left', 0], ['center', 0.5], ['right', 1]]) {
+    const { cells, headings } = await render(`
+      state.chartType = "barh";
+      state.csvValues = [0, 1].flatMap(group => ["Оплата труда сотрудников", "Аренда"].map(
+        (x, i) => ({ x, y: 10 + i, group })));
+      state.facets.columnFormat = "Какие расходы ваша компания планирует сократить в первую очередь?";
+      Object.assign(state.style.facets, { columns: 2, showTitles: true });
+      state.style.axes.y.position = "${align === 'right' ? 'right' : 'left'}";
+      state.style.text.facetTitle.align = "${align}";
+    `);
+    assert.equal(headings.length, 2);
+    assert.deepEqual(headings[0].text, headings[1].text);
+    assert.ok(headings[0].text.length > 1);
+    for (const [i, { x, width }] of cells.entries()) {
+      assert.ok(Math.abs(headings[i].x - (x + fraction * width)) < 1e-6);
+      assert.ok(headings[i].text.every(line => line.length * 8 <= width));
+    }
+  }
+});
+
+test('category labels still fit after narrowing facet bands', async () => {
+  const render = facetRenderer();
+  const bars = labels => render(`
+    state.chartType = "bar";
+    state.csvValues = Array.from({ length: 9 }, (_, group) =>
+      ${JSON.stringify(labels)}.map((x, i) => ({ x, y: i * 2500, group }))).flat();
+  `);
+  for (const labels of [['January', 'March', 'April', 'May', 'December'], ['A'.repeat(18), 'B'.repeat(18)]]) {
+    const { cells } = await bars(labels);
+    for (const cell of cells) {
+      assert.ok(cell.x1 >= -1e-6 && cell.x2 <= 640 + 1e-6);
+      assert.ok(cell.y1 >= -1e-6 && cell.y2 <= 640 + 1e-6);
+    }
+  }
+  assert.equal(await bars(['A'.repeat(21)]), null);
+});
+
 test('end markers cannot thin automatic facet ticks when the plot shrinks below 200 px', async () => {
   const run = withData({ browserRenderer: true });
   run(`(() => {
@@ -122,13 +241,13 @@ test('end markers cannot thin automatic facet ticks when the plot shrinks below 
       const shared = { x: axisTickLayout("x"), y: axisTickLayout("y") };
       const cell = { x: 0, y: 0, rows: currentValues(), shared, cellW: 250, cellH: 250 };
       const spec = compileChartVegaSpec(cell);
-      return { config: spec.config, group: facetGroup(cell, spec) };
+      return { config: spec.config, group: facetGroup(0, spec) };
     })()`);
     const spec = {
       config, marks: [group],
       signals: [
         { name: 'facetWidth', value: width }, { name: 'facetHeight', value: height },
-        { name: 'facetLeft', value: 0 }, { name: 'facetTop', value: 0 }
+        { name: 'facetPositions', value: [{ x: 0, y: 0 }] }
       ]
     };
     const view = new vega.View(vega.parse(spec), { renderer: 'none' });
@@ -1052,6 +1171,96 @@ test('SVG end labels overflow the plot viewport and keep the document boundary',
   assert.match(svg, /Very long end label/);
   run('(state.style.endMarkers.right.label = false)');
   assert.match(run('vegaPlotSvgFragment("<svg></svg>", {x:0,y:0,w:400,h:300}).markup'), /overflow="hidden"/);
+});
+
+test('SVG embedding uses the same encoded font path as the preview', async () => {
+  const run = withData();
+  const result = await run.async(`(async () => {
+    const [font] = normalizeManifest([{ family: "Local Font", file: "Local Font Bold.otf" }]);
+    LOCAL_FONT_FACE_LIST.push({ family: font.family, ...font.faces[0], format: "opentype" });
+    let requested;
+    fetchAsDataUri = async url => { requested = url; return "data:font/otf;base64,QQ=="; };
+    const css = await localFontFaceCssForExport("'Local Font', sans-serif");
+    return { requested, css };
+  })()`);
+  assert.equal(result.requested, './Fonts/Local%20Font%20Bold.otf');
+  assert.match(result.css, /data:font\/otf;base64,QQ==/);
+});
+
+test('simplified SVG maps the plot viewBox to the slot and separates paint opacity', () => {
+  const run = withData();
+  assert.deepEqual(run('svgPlotPlacement(30, 111, 580, 452, [0, 0, 580, 452])'), { x: 30, y: 111, scale: 1 });
+  assert.deepEqual(run('svgPlotPlacement(30, 100, 400, 180, [10, 5, 100, 60])'), { x: 50, y: 85, scale: 3 });
+  assert.deepEqual(run('svgPlotPlacement(10, 20, 200, 200, [0, 0, 400, 200])'), { x: 10, y: 70, scale: 0.5 });
+  const paints = run(`(() => {
+    const attrs = { stroke: 'rgba(0,0,0,0.1)', fill: 'rgba(251, 20, 0, 0.5)', 'fill-opacity': '0.5',
+      'stop-color': 'transparent', opacity: '0.7' };
+    const el = { getAttribute: name => attrs[name], setAttribute: (name, value) => attrs[name] = String(value) };
+    for (const attr of ['stroke', 'fill', 'stop-color']) simplifySvgPaint(el, attr);
+    return attrs;
+  })()`);
+  assert.deepEqual(paints, { stroke: '#000000', 'stroke-opacity': '0.1', fill: '#fb1400', 'fill-opacity': '0.25',
+    'stop-color': '#000000', 'stop-opacity': '0', opacity: '0.7' });
+});
+
+test('SVG export remembers font embedding and preserves editable text when disabled', async () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /<input\b(?=[^>]*\bid="svgEmbedFonts")(?=[^>]*\bchecked\b)[^>]*>/);
+  assert.match(html, /<input\b(?=[^>]*\bid="svgSimplify")(?![^>]*\bchecked\b)[^>]*>/);
+  const run = withData();
+  const source = '<svg><text font-family="Example">Название</text></svg>';
+  const result = await run.async(`(async () => {
+    const saved = new Map(), downloads = [], states = [];
+    globalThis.localStorage = {
+      getItem: key => saved.get(key) ?? null,
+      setItem: (key, value) => saved.set(key, String(value))
+    };
+    const controls = {};
+    document.querySelector = id => controls[id] ??= {
+      checked: true, addEventListener(event, listener) { this[event] = listener; }
+    };
+    currentView = {};
+    prepareExportLayout = async () => ({});
+    buildExportFrameSvg = async () => ${JSON.stringify(source)};
+    simplifyExportSvg = svg => svg.replace('<svg>', '<svg id="simple">');
+    ensureSpecFonts = async () => {};
+    buildSvgEmbeddedFontCss = async () => '@font-face{font-family:Example;src:url(data:font/woff2;base64,QQ==)}';
+    downloadBlob = svg => downloads.push(svg);
+    render = () => {};
+    bindActions();
+    await $('#svg').click();
+    const toggle = $('#svgEmbedFonts');
+    const simple = $('#svgSimplify');
+    const record = () => states.push([simple.checked, toggle.checked, toggle.disabled]);
+    record();
+    simple.checked = true;
+    simple.change();
+    record();
+    await $('#svg').click();
+    bindActions();
+    record();
+    simple.checked = false;
+    simple.change();
+    record();
+    toggle.checked = false;
+    toggle.change({ target: toggle });
+    simple.checked = true;
+    simple.change();
+    simple.checked = false;
+    simple.change();
+    record();
+    toggle.checked = true;
+    bindActions();
+    await $('#svg').click();
+    return { checked: toggle.checked, downloads, states };
+  })()`);
+  assert.deepEqual(result.states, [
+    [false, true, false], [true, false, true], [true, false, true], [false, true, false], [false, false, false]
+  ]);
+  assert.match(result.downloads[0], /@font-face/);
+  assert.equal(result.checked, false);
+  assert.equal(result.downloads[1], source.replace('<svg>', '<svg id="simple">'));
+  assert.equal(result.downloads[2], source);
 });
 
 test('PNG with end labels rasterizes the full document at 2× and 4× and releases its image URL', async () => {

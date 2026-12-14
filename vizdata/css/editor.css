@@ -332,6 +332,9 @@
     }
     .switch input:checked + .track { background:var(--accent); }
     .switch input:checked + .track::after { transform:translateX(14px); }
+    .switch input:disabled { cursor:not-allowed; }
+    .switch input:disabled + .track { opacity:.45; }
+    .row:has(#svgEmbedFonts:disabled) label { color:var(--muted); cursor:not-allowed; }
 
     /* мини-тогглы жирность/наклон */
     .tgl {

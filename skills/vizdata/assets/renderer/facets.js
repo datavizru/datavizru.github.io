@@ -102,7 +102,51 @@ function facetHeading(text, style, width, x, y, angle = 0) {
   return { mark, height, lineHeight };
 }
 
-function facetLayout(grid, width, height) {
+// Reserve the space actually occupied by axes, titles, markers and other marks.
+// Keep the original uniform margins on axes without edge labels.
+function facetGutters(grid) {
+  const s = state.style.facets;
+  const splitX = s.xLabels === "edge" && axisLabelsShow("x");
+  const splitY = s.yLabels === "edge" && axisLabelsShow("y");
+  const column = { left: 0, right: 0 };
+  const row = { top: 0, bottom: 0 };
+  const columns = Array.from({ length: grid.count }, () => splitY ? { ...column } : column);
+  const rows = Array.from({ length: grid.height }, () => splitX ? { ...row } : row);
+
+  // The incomplete row can start half a column in. Keep a uniform pitch
+  // between plots in that case, with outer labels reserved once per row.
+  const uniformGaps = splitY && !grid.matrix && grid.columns.length % grid.count !== 0;
+  const inner = { left: 0, right: 0 };
+  function measure(layout, groups) {
+    let changed = false;
+    function reserve(track, side, extent) {
+      // Ignore floating point noise from subtracting fractional cell positions.
+      if (extent <= track[side] + 1e-6) return;
+      track[side] = Math.ceil(extent);
+      changed = true;
+    }
+    layout.cells.forEach(({ x, y, edge }, i) => {
+      const b = groups[i].bounds;
+      const col = columns[i % grid.count];
+      const row = rows[Math.floor(i / grid.count)];
+      const end = edge.right ? columns.at(-1) : col;
+      reserve(uniformGaps && !edge.left ? inner : col, "left", x - b.x1);
+      reserve(uniformGaps && !edge.right ? inner : end, "right", b.x2 - x - layout.cellW);
+      reserve(row, "top", y - b.y1);
+      reserve(row, "bottom", b.y2 - y - layout.cellH);
+    });
+    if (uniformGaps) {
+      for (let i = 1; i < columns.length; i++) {
+        columns[i].left = inner.left;
+        columns[i - 1].right = inner.right;
+      }
+    }
+    return changed;
+  }
+  return { columns, rows, measure };
+}
+
+function facetLayout(grid, width, height, gutters) {
   const s = state.style.facets;
   const { count, height: rows, matrix, columns, rowKeys } = grid;
   const headings = [];
@@ -143,61 +187,88 @@ function facetLayout(grid, width, height) {
     rowTitleWidth = Math.min(Math.ceil(rowTitleWidth), (right - left) / 4);
     if (rowTitleWidth) left += rowTitleWidth + s.titleBottom;
   }
-  const cellW = (right - left - (count - 1) * s.columnGap) / count;
+  const horizontal = gutters?.columns.reduce((sum, col) => sum + col.left + col.right, 0) || 0;
+  const cellW = (right - left - horizontal - (count - 1) * s.columnGap) / count;
   if (cellW <= 0) return null;
-  const titles = s.showTitles ? columns.map(value =>
-    facetHeading(facetTitle(state.facets, "column", value), titleStyle, cellW, 0, 0)) : [];
-  let band = 0;
-  for (const title of titles) band = Math.max(band, title.height);
-  if (band) band += s.titleTop + s.titleBottom;
-  const cellH = (bottom - top - (rows - 1) * s.rowGap - band * (matrix ? 1 : rows)) / rows;
-  if (cellH <= 0) return null;
-  for (const axis of ["x", "y"]) {
-    const { ticks, title } = state.style.axes[axis];
-    const label = "axisTitle" + axis.toUpperCase();
-    const titleSpace = title.show && s[axis + "Title"] === "each" && axisTitle(label)
-      ? text[label].size + axisTitleGap(axis) : 0;
-    if ((axis === "x" ? cellH : cellW) <= titleSpace + (ticks.show ? ticks.length : 0)) return null;
-  }
-  const above = s.position === "top";
-  const cells = [];
   const length = matrix ? count * rows : columns.length;
   const empty = count * rows - length;
   const lastOffset = s.align === "right" ? empty : s.align === "center" ? empty / 2 : 0;
+  const cells = [];
+  const titles = [];
+  let band = 0, x = left;
+  const pitch = cellW + s.columnGap + (gutters?.columns[0].right || 0) + (gutters?.columns[1]?.left || 0);
   for (let i = 0; i < length; i++) {
     const col = i % count, row = Math.floor(i / count);
     const last = row === rows - 1;
-    const offset = last ? lastOffset : 0;
     const aboveGap = row === rows - 2 && (col < lastOffset || col >= count - empty + lastOffset);
-    const x = left + (col + offset) * (cellW + s.columnGap);
-    const y = top + row * (cellH + s.rowGap + (matrix ? 0 : band)) + (above ? band : 0);
-    const title = titles[i];
-    if (title?.height) {
-      const pos = title.mark.encode.update;
-      pos.x.value += x;
-      pos.y.value += (above ? y - band : matrix ? bottom - band : y + cellH) + s.titleTop + title.lineHeight / 2;
-      headings.push(title.mark);
+    const edge = { top: row === 0, bottom: last || aboveGap, left: col === 0, right: col === count - 1 || i === length - 1 };
+    if (edge.left) x = left + (last ? lastOffset * pitch : 0);
+    const before = gutters?.columns[col].left || 0;
+    const after = gutters?.columns[edge.right ? count - 1 : col].right || 0;
+    const columnWidth = before + cellW + after;
+    const plotX = x + before;
+    cells.push({ x: plotX, rows: grid.groups.get(i) || [], edge });
+    if (s.showTitles && i < columns.length) {
+      const title = facetHeading(facetTitle(state.facets, "column", columns[i]), titleStyle, cellW, plotX, 0);
+      titles.push(title);
+      band = Math.max(band, title.height);
     }
-    if (col === 0 && rowTitleWidth) {
+    x += columnWidth + s.columnGap;
+  }
+  if (band) band += s.titleTop + s.titleBottom;
+  const vertical = gutters?.rows.reduce((sum, row) => sum + row.top + row.bottom, 0) || 0;
+  const cellH = (bottom - top - vertical - (rows - 1) * s.rowGap - band * (matrix ? 1 : rows)) / rows;
+  if (cellH <= 0) return null;
+  if (!gutters) {
+    for (const axis of ["x", "y"]) {
+      const { ticks, title } = state.style.axes[axis];
+      const label = "axisTitle" + axis.toUpperCase();
+      const titleSpace = title.show && s[axis + "Title"] === "each" && axisTitle(label)
+        ? text[label].size + axisTitleGap(axis) : 0;
+      if ((axis === "x" ? cellH : cellW) <= titleSpace + (ticks.show ? ticks.length : 0)) return null;
+    }
+  }
+  const above = s.position === "top";
+  let y = top + (above ? band : 0);
+  for (let row = 0; row < rows; row++) {
+    const inset = gutters?.rows[row] || { top: 0, bottom: 0 };
+    const rowHeight = inset.top + cellH + inset.bottom;
+    for (let i = row * count; i < Math.min(length, (row + 1) * count); i++) {
+      cells[i].y = y + inset.top;
+      const title = titles[i];
+      if (title?.height) {
+        const titleY = above ? y - band : matrix ? bottom - band : y + rowHeight;
+        title.mark.encode.update.y.value = titleY + s.titleTop + title.lineHeight / 2;
+        headings.push(title.mark);
+      }
+    }
+    if (rowTitleWidth) {
       const rowTitle = facetHeading(facetTitle(state.facets, "row", rowKeys[row]), titleStyle,
-        rowTitleWidth, left - rowTitleWidth - s.titleBottom, y + cellH / 2);
-      if (rowTitle.height > cellH) return null;
+        rowTitleWidth, left - rowTitleWidth - s.titleBottom, y + rowHeight / 2);
+      if (rowTitle.height > rowHeight) return null;
       if (rowTitle.height) {
         rowTitle.mark.encode.update.y.value -= (rowTitle.height - rowTitle.lineHeight) / 2;
         headings.push(rowTitle.mark);
       }
     }
-    cells.push({
-      x, y, rows: grid.groups.get(i) || [],
-      edge: { top: row === 0, bottom: last || aboveGap, left: col === 0, right: col === count - 1 || i === length - 1 }
-    });
+    y += rowHeight + s.rowGap + (matrix ? 0 : band);
   }
   return { cellW, cellH, cells, headings };
 }
 
+// One signal moves the groups and their headings together after measurement.
+function facetPositions({ cells, headings }) {
+  const positions = cells.map(({ x, y }) => ({ x, y }));
+  for (const heading of headings) {
+    const { x, y, text } = heading.encode.update;
+    positions.push({ x: x.value, y: y.value, text: text.value });
+  }
+  return positions;
+}
+
 // Compile each chart in its own Vega scope. Scales, stack transforms and window
 // operations then use local data while the document remains a single Vega view.
-function facetGroup(cell, spec) {
+function facetGroup(index, spec) {
   const { data, axes, scales, marks, style, encode, signals = [] } = spec;
   // axisTickLayout already chose the ticks. Marker padding can change the cell
   // size, so Vega must not sample those values again based on width or height.
@@ -212,7 +283,7 @@ function facetGroup(cell, spec) {
     ],
     encode: { update: {
       ...encode?.update,
-      x: { signal: "facetLeft", offset: cell.x }, y: { signal: "facetTop", offset: cell.y },
+      x: { signal: `facetPositions[${index}].x` }, y: { signal: `facetPositions[${index}].y` },
       width: { signal: "facetWidth" }, height: { signal: "facetHeight" }
     } }
   };
@@ -232,44 +303,48 @@ function createFacetView(host, width, height) {
   for (const cell of cells) {
     const spec = compileChartVegaSpec({ ...cell, shared, cellW, cellH });
     config = spec.config;
-    marks.push(facetGroup(cell, spec));
+    marks.push(facetGroup(marks.length, spec));
   }
   // A single color domain also supplies the document legend.
   const scales = marks[0].scales?.filter(scale => scale.name === "color" && Array.isArray(scale.domain)) || [];
   if (scales.length) {
     for (const group of marks) group.scales = group.scales.filter(scale => scale.name !== "color");
   }
+  const positions = facetPositions(layout);
+  for (const heading of headings) {
+    for (const key of ["x", "y", "text"]) {
+      heading.encode.update[key] = { signal: `facetPositions[${marks.length}].${key}` };
+    }
+    marks.push(heading);
+  }
   const spec = {
     width, height, padding: 0, autosize: "none", config, scales,
     signals: [
-      { name: "facetLeft", value: 0 }, { name: "facetTop", value: 0 },
+      { name: "facetPositions", value: positions },
       { name: "facetWidth", value: cellW }, { name: "facetHeight", value: cellH }
     ],
-    marks: [...marks, ...headings]
+    marks
   };
   const view = new vega.View(vega.parse(spec), { renderer: "none" });
   try {
-    // Reserve identical axis gutters throughout the grid, measured in actual fonts.
-    view.run();
-    let left = 0, top = 0, right = 0, bottom = 0;
-    for (const [i, group] of view.scenegraph().root.items[0].items.entries()) {
-      if (i >= cells.length) break;
-      const { x, y } = cells[i];
-      const b = group.bounds;
-      left = Math.max(left, x - b.x1);
-      top = Math.max(top, y - b.y1);
-      right = Math.max(right, b.x2 - x - cellW);
-      bottom = Math.max(bottom, b.y2 - y - cellH);
+    const gutters = facetGutters(grid);
+    let fitted = layout;
+    // Narrowing a band scale moves the first and last labels towards the
+    // edges. Recheck the fitted bounds without recompiling the Vega groups.
+    // Stop immediately once the marks fit. Limit retries for labels wider
+    // than their entire column, which cannot fit at any plot size.
+    for (let pass = 0; pass < 12; pass++) {
+      view.run();
+      if (!gutters.measure(fitted, view.scenegraph().root.items[0].items)) {
+        return view.renderer("svg").initialize(host).run();
+      }
+      fitted = facetLayout(grid, width, height, gutters);
+      if (!fitted) break;
+      view.signal("facetPositions", facetPositions(fitted))
+        .signal("facetWidth", fitted.cellW).signal("facetHeight", fitted.cellH);
     }
-    const w = cellW - Math.ceil(left) - Math.ceil(right);
-    const h = cellH - Math.ceil(top) - Math.ceil(bottom);
-    if (w <= 0 || h <= 0) {
-      view.finalize();
-      return null;
-    }
-    view.signal("facetLeft", Math.ceil(left)).signal("facetTop", Math.ceil(top))
-      .signal("facetWidth", w).signal("facetHeight", h);
-    return view.renderer("svg").initialize(host).run();
+    view.finalize();
+    return null;
   } catch (error) {
     view.finalize();
     throw error;

@@ -94,6 +94,9 @@ async function generate(specFile) {
   const size = job.size ?? {width:640,height:640};
   const pngScale = job.exportScale ?? 4;
   const svgScale = job.exportScale ?? 1;
+  const { svgEmbedFonts = true, svgSimplify = false } = job;
+  if (typeof svgEmbedFonts !== 'boolean') throw Error('svgEmbedFonts must be a boolean');
+  if (typeof svgSimplify !== 'boolean') throw Error('svgSimplify must be a boolean');
   const scale = job.outputs?.png != null ? pngScale : svgScale;
   if (!Number.isSafeInteger(scale) || scale < 1) throw Error('exportScale must be a positive integer');
   if (![size.width,size.height].every(v=>Number.isSafeInteger(v) && v>0)) throw Error('Invalid canvas dimensions');
@@ -187,7 +190,7 @@ async function generate(specFile) {
         const project=await page.evaluate(()=>buildProjectPayload());
         bytes=Buffer.from(JSON.stringify(project,null,2)+'\n');
       } else if (format==='svg') {
-        bytes=Buffer.from(await page.evaluate(async ({css,scale})=>{
+        bytes=Buffer.from(await page.evaluate(async ({css,scale,simplify})=>{
           const layout=await prepareExportLayout();
           let svg=await buildExportFrameSvg(layout);
           if (scale!==1) {
@@ -195,8 +198,9 @@ async function generate(specFile) {
             svg=svg.replace(/^<svg[^>]+>/, root=>root.replace(/\b(width|height)="(\d+)"/g,
               (_,attr,value)=>attr+'="'+(Number(value)*scale)+'"'));
           }
+          if (simplify) return simplifyExportSvg(svg);
           return injectPlotSvgFontStyles(injectSvgEmbeddedFonts(svg,css),css);
-        },{css:fonts.css,scale:svgScale}));
+        },{css:svgEmbedFonts && !svgSimplify ? fonts.css : '',scale:svgScale,simplify:svgSimplify}));
       } else {
         bytes=Buffer.from(await page.evaluate(async scale=>{
           const {canvas}=await rasterizeChartToPng(scale);

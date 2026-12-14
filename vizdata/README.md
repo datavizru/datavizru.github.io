@@ -83,6 +83,8 @@ Then open `http://localhost:8080/vizdata/`.
 
 Under **Data → Field mapping → Faceting**, choose one field to wrap charts across columns or select two fields to build a row-by-column matrix. Each group appears in first-seen order. Empty combinations keep their axes. Set column count and last-row alignment for wrapped charts, gaps and axes under **Small multiples**. Shared scales and a single palette make comparisons consistent. Edit the titles under **Text** using `{value}`, and style them under **Text styles → Facet title**. If the plots have no space, increase the document size or reduce the gaps.
 
+Choose **Tick labels → Outer edge** separately for each axis. Vizdata divides the space freed by hidden labels equally among the plots and keeps the configured gaps. In a partially filled grid, the plots above empty spaces can still show bottom labels. Facet titles wrap and align within the plot width, excluding the Y axis and its labels.
+
 **Document layout**
 - File width and height in pixels; chart margins; separate plot-area insets; per-block text spacing (title, legend, comment, footer).
 - Plot area fill and border; canvas background behind the frame (preview only, not exported); optional document grid with adjustable cell size.
@@ -91,9 +93,11 @@ Under **Data → Field mapping → Faceting**, choose one field to wrap charts a
 **Typography**
 - Bundled fonts plus local font files from `Fonts/` (`.woff`, `.woff2`, `.ttf`, `.otf`) or any folder you pick.
 - One font and one color for all labels at once, or individual font, size, weight, italic, color and line height per text block.
-- SVG exports embed the fonts bundled with the editor. Files from a user-selected font folder can also be embedded.
+- **Export → Embed fonts in SVG** is on by default for bundled fonts and fonts from a selected folder. Turn it off for a smaller SVG with editable text and font names. Install the same fonts on the receiving computer to preserve the appearance. The browser remembers your choice. Preview and PNG export are unchanged.
+- **Export → Simplify SVG** is off by default. Turn it on for graphics editors that shift the plot or lose grid transparency on import. The export uses a single SVG viewport and keeps each line of text editable. Font embedding is disabled until you turn simplification off, then your previous choice is restored.
 
 **Axes and marks**
+- Under **Axis title → Alignment**, place the X-axis title on the left, in the center or on the right, and the Y-axis title at the top, in the middle or at the bottom. These settings also apply to shared titles in small multiples.
 - Axis position, axis line, ticks, tick labels (padding, category skipping, time intervals and anchor date, numeric step, orientation), grid, manual min/max range, axis title gap.
 - Bar gap in percent or pixels, or a fixed bar width; line thickness, point size, area opacity, lollipop stem and head size.
 - Scatter projections to the X and Y axes; end markers for lines.
@@ -201,7 +205,7 @@ Asset paths for fonts and templates remain relative to `index.html`.
 
 ## License and feedback
 
-[MIT License](LICENSE). Author: **Alexey Novichkov**. Current version: **0.1.8** (beta).
+[MIT License](LICENSE). Author: **Alexey Novichkov**. Current version: **0.1.9** (beta).
 
 Font sources and licenses are listed in [assets/webfonts/](assets/webfonts/). Files in `Fonts/` are governed by their own licenses.
 
@@ -285,6 +289,8 @@ npx --yes serve -p 8080
 
 Шкалы по умолчанию общие. Для каждой оси можно выбрать индивидуальный диапазон, задать расположение заголовка и подписей делений. В разделе **Текст** укажите формат, например `Сезон {value}`, или переименуйте отдельные фасеты. Оформление задаётся в **Надписи → Заголовок фасета** и **Отступы текстов**. Если места для графиков не осталось, увеличьте документ или уменьшите интервалы.
 
+Для каждой оси можно выбрать **Подписи делений → По внешнему краю**. Vizdata поровну распределит освободившееся место между графиками и сохранит заданные интервалы. Если последний ряд неполный, у графиков над пустыми местами останутся нижние подписи. Заголовки фасетов выравниваются и переносятся по ширине области построения без учёта оси Y и её подписей.
+
 **Макет документа**
 - Ширина и высота файла в пикселях; поля диаграммы; отдельные отступы области построения; отступы каждого текстового блока (заголовок, легенда, комментарий, футер).
 - Заливка и рамка зоны построения; фон холста за фреймом (только предпросмотр, в экспорт не попадает); модульная сетка документа с настраиваемым шагом.
@@ -293,9 +299,11 @@ npx --yes serve -p 8080
 **Типографика**
 - Комплект шрифтов редактора и локальные файлы из `Fonts/` (`.woff`, `.woff2`, `.ttf`, `.otf`) или из любой выбранной папки.
 - Один шрифт и один цвет сразу для всех надписей — либо индивидуальные шрифт, кегль, насыщенность, курсив, цвет и интерлиньяж для каждого блока.
-- SVG-экспорт встраивает шрифты из комплекта редактора и поддерживает встраивание файлов из выбранной папки.
+- **Экспорт → Встраивать шрифты в SVG** по умолчанию включено для шрифтов из комплекта редактора и выбранной папки. Отключите встраивание, чтобы уменьшить файл. Текст останется редактируемым, названия шрифтов сохранятся. Для точного отображения установите те же шрифты на компьютере, где открываете SVG. Браузер запоминает выбор. Предпросмотр и экспорт PNG не меняются.
+- **Экспорт → Упростить SVG** по умолчанию выключено. Включите эту настройку, если при импорте в графический редактор диаграмма сдвигается или сетка теряет прозрачность. В файле будет один общий холст, а каждую строку текста можно будет редактировать отдельно. Встраивание шрифтов временно отключается. Когда вы выключите упрощение, прежняя настройка восстановится.
 
 **Оси и формы**
+- В разделе **Заголовок оси → Выравнивание** выберите положение заголовка. Для оси X доступны варианты слева, по центру и справа, для оси Y — сверху, по центру и снизу. Эти настройки действуют и для общих заголовков осей в фасетах.
 - Расположение оси, линия оси, засечки, подписи засечек (отступ, пропуск категорий, временные отрезки и опорная дата, числовой шаг, ориентация), сетка, ручной диапазон мин/макс, отступ заголовка оси.
 - Зазор между столбиками в процентах или пикселях либо фиксированная ширина; толщина линий, размер точек, прозрачность области, ножка и головка «леденца».
 - Проекции точек на оси X и Y; концевые маркеры линий.
@@ -408,7 +416,7 @@ node gen-tasks-examples.mjs    # → Examples/Tasks/ (готовый набор 
 
 ## Лицензия и обратная связь
 
-[MIT License](LICENSE). Автор: **Алексей Новичков**. Текущая версия: **0.1.8** (beta).
+[MIT License](LICENSE). Автор: **Алексей Новичков**. Текущая версия: **0.1.9** (beta).
 
 Источники и лицензии шрифтов перечислены в [assets/webfonts/](assets/webfonts/). Для файлов в `Fonts/` действуют их собственные лицензии.
 
