@@ -841,6 +841,67 @@ test('time formats and axis titles survive a style round trip and field updates'
   assert.equal(run('axisLabelsShow("y")'), false);
 });
 
+test('tick label alignment persists separately for X and Y and leaves old axes on auto', () => {
+  const run = withData();
+  const old = run('projectState({style:{text:{}, axes:{x:{labels:{skip:1}}, y:{labels:{align:"invalid"}}}}}).style.axes');
+  assert.deepEqual([old.x.labels.align, old.y.labels.align], ['auto', 'auto']);
+  const defaultAxes = run('encodingDef()');
+  for (const ch of ['x', 'y']) {
+    assert.ok(!('labelAlign' in defaultAxes[ch].axis));
+    assert.ok(!('labelFlush' in defaultAxes[ch].axis));
+  }
+  const saved = run(`(() => {
+    state.style.axes.x.labels.align = "right";
+    state.style.axes.y.labels.align = "left";
+    return projectState(cloneState(state)).style.axes;
+  })()`);
+  assert.deepEqual([saved.x.labels.align, saved.y.labels.align], ['right', 'left']);
+});
+
+test('only visible, formatted date categories determine the Y label column width', () => {
+  const run = withData({ browserRenderer: true });
+  const axis = run(`(() => {
+    state.chartType = "lollipopH";
+    state.csvValues = ["2026-05-01", "2026-09-01", "2026-06-01"].map((date, i) => ({Год:date, Значение:i}));
+    state.dataLocale = "en-US";
+    Object.assign(state.style.axes.y.labels, { align:"left", skip:1, timeFormat:"custom", customTimeFormat:"%B" });
+    return encodingDef().y.axis;
+  })()`);
+  assert.deepEqual(axis.values, ['2026-05-01', '2026-06-01']);
+  const style = run('state.style.text.axisLabelY');
+  assert.equal(axis.labelPadding, 5 + vega.textMetrics.width({ fontSize:style.size }, 'June'));
+});
+
+test('formatted tick labels keep the gap on both sides of each axis after rotation', () => {
+  const run = withData({ browserRenderer: true });
+  for (const [channel, position, angle, align] of [
+    ['y', 'left', 0, 'left'], ['y', 'right', 0, 'center'],
+    ['x', 'bottom', 90, 'right'], ['x', 'top', -90, 'center']
+  ]) {
+    const horizontal = channel === 'x';
+    const spec = run(`(() => {
+      state.chartType = "${horizontal ? 'barh' : 'bar'}";
+      const axis = state.style.axes.${channel};
+      axis.position = "${position}";
+      Object.assign(axis.labels, { angle:${angle}, align:"${align}", padding:7 });
+      Object.assign(axis.labels.numberFormat, { preset:"fixed1", suffix:" kg" });
+      return compileChartVegaSpec();
+    })()`);
+    const view = new vega.View(vega.parse(spec), { renderer: 'none' });
+    try {
+      view.run();
+      const labels = view.scenegraph().root.items[0].items.filter(mark => mark.role === 'axis')
+        .flatMap(axis => axis.items[0].items).find(mark => mark.role === 'axis-label' && mark.items[0].text.endsWith(' kg'));
+      assert.ok(labels.items.every(label => label.align === align));
+      const { x1, x2, y1, y2 } = labels.bounds;
+      const gap = { left:-x2, right:x1, top:-y2, bottom:y1 }[position];
+      assert.ok(Math.abs(gap - 12) < 0.01, `${position}: ${gap}`);
+    } finally {
+      view.finalize();
+    }
+  }
+});
+
 test('Y titles stay inside the selected edge on either side of numeric and category scales', () => {
   const run = withData({ browserRenderer: true });
   run('state.texts.axisTitleY = "Y title"');

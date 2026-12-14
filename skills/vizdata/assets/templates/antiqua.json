@@ -468,6 +468,7 @@
         },
         "labels": {
           "show": true,
+          "align": "auto",
           "padding": 5,
           "skip": 0,
           "divisions": 5,
@@ -530,6 +531,7 @@
         },
         "labels": {
           "show": true,
+          "align": "auto",
           "padding": 5,
           "skip": 0,
           "divisions": 5,

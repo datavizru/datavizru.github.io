@@ -439,6 +439,10 @@ and heatmaps retain category axes, including numeric and date category names.
 
 Each axis has a **Ticks and labels** group with tick marks, label visibility,
 spacing and orientation. Set the tick label typography in **Text styles**.
+**Tick label alignment** defaults to **Auto**. Choose **Left**, **Center** or
+**Right** for each axis. Horizontal labels on Y share a column as wide as the
+longest visible label. On X, each label aligns to its own tick. These settings
+also apply to facets.
 When the X or Y axis contains dates,
 the same group offers presets and a custom date and time format such as
 `%-d %b %Y`. The axis title and tick-label visibility persist when a CSV is reloaded.
@@ -479,7 +483,13 @@ Only reference lines within the displayed range are drawn.
 
 В подразделе **Засечки и подписи** каждой оси собраны настройки отметок,
 видимости подписей, отступа и ориентации. Шрифт и цвет подписей задаются
-в разделе **Надписи**. Если на оси X или Y выбраны
+в разделе **Надписи**. В поле **Выравнивание подписей** по умолчанию выбрано
+**Авто**. Для каждой оси можно выбрать **По левому краю**, **По центру** или
+**По правому краю**. На оси Y горизонтальные подписи выравниваются в колонке
+по ширине самой длинной видимой подписи. На оси X каждая подпись выравнивается
+относительно своей засечки. Настройки действуют и в фасетах.
+
+Если на оси X или Y выбраны
 даты, там же доступны готовые форматы и свой шаблон записи, например `%-d %b %Y`.
 Перезагрузка CSV сохраняет видимость заголовка оси и подписей засечек.
 Кнопка **Вернуть имена столбцов** подставляет в заголовки имена столбцов,

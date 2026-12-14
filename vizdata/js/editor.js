@@ -398,7 +398,7 @@
       title:  { show: true, gap: 9, align: "center" },
       line:   { show: true,  color: "#000000", width: 1, opacity: 1 },
       ticks:  { show: true,  width: 1, length: 5, step: null },
-      labels: { show: true, padding: 5, skip: 0, divisions: 5, anchor: "last", numericStep: null, numericTicks: "", timeTicks: "", angle: 0, timeFormat: "auto", customTimeFormat: "", numberFormat: numberDisplayDefault() },
+      labels: { show: true, align: "auto", padding: 5, skip: 0, divisions: 5, anchor: "last", numericStep: null, numericTicks: "", timeTicks: "", angle: 0, timeFormat: "auto", customTimeFormat: "", numberFormat: numberDisplayDefault() },
       referenceLines: { min: false, max: false, mean: false, median: false, zero: false, opacity: REFERENCE_LINE_OPACITY, showLabels: true, labelPosition: "rightTop", custom: [] },
       grid:   { show: true,  color: "#000000", width: 1, opacity: 0.1 },
       range:  { min: null, max: null, start: "", end: "" }
@@ -672,6 +672,7 @@
         ticks:  { ...b.ticks,  ...(l.ticks  || {}) },
         labels: {
           ...b.labels, ...(l.labels || {}),
+          align: ["auto", "left", "center", "right"].includes(l.labels?.align) ? l.labels.align : b.labels.align,
           numberFormat: { ...b.labels.numberFormat, ...(l.labels?.numberFormat || {}) }
         },
         referenceLines: { ...b.referenceLines, ...lines, labelPosition, custom },
@@ -1371,17 +1372,6 @@
     const args = numberFormatArgs(format, percent).map(value => JSON.stringify(value)).join(", ");
     return `vizdataNumber(${valueExpr}, ${args})`;
   }
-  function quantAxisFormatProps(which, percent){
-    return { labelExpr: vegaFormatNumberExpr("datum.value", axisNumberFormat(which), percent) };
-  }
-  function mergeQuantAxisFormat(enc, channel, percent){
-    const def = enc[channel];
-    if (!def || (def.type !== "quantitative" && !(usesCategoryGap(state.chartType) && isQuantitative(def.field)))) return;
-    enc[channel] = {
-      ...def,
-      axis: { ...(def.axis || {}), ...quantAxisFormatProps(def.type === "quantitative" ? channel : undefined, percent) }
-    };
-  }
   function vegaFormatPercentExpr(fracExpr){
     return vegaFormatNumberExpr(fracExpr, valueLabelNumberFormat(), true);
   }
@@ -1709,14 +1699,11 @@
       const independent = cell && s.facets[ch + "Scale"] === "independent" && cell.rows.length;
       const layout = cell && !independent ? cell.shared[ch] : axisTickLayout(ch, cell?.rows);
       if (layout.scale) enc[ch].scale = { ...(enc[ch].scale || {}), ...layout.scale };
-      enc[ch].axis = { ...(enc[ch].axis || {}), ...layout.axis };
-    }
-    const valChNorm = isBarStackNorm(t) ? ((isBarH(t) || isLollipopH(t)) ? "x" : "y") : null;
-    mergeQuantAxisFormat(enc, "x", valChNorm === "x");
-    mergeQuantAxisFormat(enc, "y", valChNorm === "y");
-    for (const ch of ["x", "y"]) {
-      if (!enc[ch]) continue;
-      const axis = { ...(enc[ch].axis || {}), orient: axisOrient(ch), ...axisTitlePlacement(ch) };
+      const axis = { ...(enc[ch].axis || {}), ...layout.axis, orient: axisOrient(ch), ...axisTitlePlacement(ch) };
+      const percent = isBarStackNorm(t) && ch === valueAxisChannel();
+      const number = enc[ch].type === "quantitative" ? axisNumberFormat(ch)
+        : usesCategoryGap(t) && isQuantitative(enc[ch].field) ? axisNumberFormat() : null;
+      if (number) axis.labelExpr = vegaFormatNumberExpr("datum.value", number, percent);
       if (cell) {
         const labels = s.facets[ch + "Labels"];
         if (labels === "none" || (labels === "edge" && !cell.edge[axis.orient])) axis.labels = false;
@@ -1724,6 +1711,7 @@
         const offset = enc[ch + "Offset"];
         if (offset) offset.scale = { domain: seriesOrder(series) };
       }
+      alignTickLabels(ch, axis, number, percent, layout.timeFormat ?? axis.format);
       enc[ch] = { ...enc[ch], axis, ...(!s.axes[ch].title.show ? { title: null } : {}) };
     }
     return enc;
@@ -2348,11 +2336,12 @@
       const skip = Number.isFinite(+labels.skip) ? Math.max(0, Math.floor(+labels.skip)) : 0;
       const categories = axisCategories(af.field, rows);
       const axis = { values: categories.filter((_, i) => i % (skip + 1) === 0) };
+      const layout = facetsEnabled() ? { axis, scale: { domain: categories } } : { axis };
       if (axisHasDates(af)) {
-        const format = JSON.stringify(axisTimeFormat(labels, categories.some(axisDateHasTime)));
-        axis.labelExpr = `utcFormat(toDate(datum.value), ${format})`;
+        layout.timeFormat = axisTimeFormat(labels, categories.some(axisDateHasTime));
+        axis.labelExpr = `utcFormat(toDate(datum.value), ${JSON.stringify(layout.timeFormat)})`;
       }
-      return facetsEnabled() ? { axis, scale: { domain: categories } } : { axis };
+      return layout;
     }
     if (af.type === "temporal") return timeAxisTickLayout(which, af.field, labels, rows);
     // Нормированная диаграмма: шаг задаётся в процентных пунктах (0…100).
@@ -2405,6 +2394,31 @@
     const p = state.style.axes[which]?.position;
     if (which === "x") return p === "top" ? "top" : "bottom";
     return p === "right" ? "right" : "left";
+  }
+  function alignTickLabels(which, axis, number, percent, timeFormat){
+    const { align, angle, padding } = state.style.axes[which].labels;
+    if (!align || align === "auto" || axis.labels === false || !axisLabelsShow(which)) return;
+    axis.labelAlign = align;
+    axis.labelFlush = false;
+
+    // Вдоль оси текст привязан к своей засечке. Поперёк оси сдвигаем
+    // общую точку выравнивания внутри полосы самой широкой подписи.
+    const radians = angle * Math.PI / 180;
+    const direction = which === "y" ? Math.cos(radians) : Math.sin(radians);
+    const outward = axis.orient === "left" || axis.orient === "top" ? -direction : direction;
+    const shift = align === "center" ? Math.abs(outward) / 2 : align === "left" ? -outward : outward;
+    if (shift < 1e-6 || !axis.values?.length || typeof vega === "undefined") return;
+
+    const style = state.style.text["axisLabel" + which.toUpperCase()];
+    const font = { font: chartFontFamily(style.font), fontSize: style.size, fontWeight: tw(style), fontStyle: fs(style.italic) };
+    const args = number && numberFormatArgs(number, percent);
+    const date = timeFormat && vega.timeFormatLocale(dataFormats().time).utcFormat(timeFormat);
+    let width = 0;
+    for (const value of axis.values) {
+      const text = args ? formatChartNumber(value, ...args) : date ? date(new Date(value)) : String(value);
+      width = Math.max(width, vega.textMetrics.width(font, text));
+    }
+    axis.labelPadding = +padding + shift * width;
   }
   function axisTitleGap(which){
     const g = state.style.axes[which]?.title?.gap;
@@ -5468,6 +5482,13 @@
       <div class="row"><label>Толщина</label><input type="number" data-path="${a}.ticks.width" data-type="num" min="0" max="8" step="0.5" /></div>
       <div class="row"><label>Длина</label><input type="number" data-path="${a}.ticks.length" data-type="num" min="0" max="40" step="1" /></div>
       <div class="row"><label for="axisTickLabelsShow-${which}">Показывать подписи</label>${sw(a+".labels.show", `axisTickLabelsShow-${which}`)}</div>
+      <div class="field"><label for="axisTickLabelsAlign-${which}">Выравнивание подписей</label>
+        <select id="axisTickLabelsAlign-${which}" data-path="${a}.labels.align" data-type="text">
+          <option value="auto">Авто</option>
+          <option value="left">По левому краю</option>
+          <option value="center">По центру</option>
+          <option value="right">По правому краю</option>
+        </select></div>
       <div class="row"><label>Отступ от засечки</label><input type="number" data-path="${a}.labels.padding" data-type="num" min="0" max="40" step="1" /></div>
       <div id="axisTickControls-${which}"></div>
       <div class="field"><label>Ориентация</label>

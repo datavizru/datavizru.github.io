@@ -83,6 +83,53 @@ document.getElementById('run').onclick = async () => {
           png2:comparePixels(modes.canvas.png2,modes.svg.png2), png4:comparePixels(modes.canvas.png4,modes.svg.png4)});
         if(fixture==='bar' || endFixture) captures.push(modes.svg.png2.toDataURL());
       }
+      // Measure rendered text with the browser's fonts, including shared edge labels.
+      state = defaultState();
+      state.dataset = '__csv__';
+      state.fields = {x:'category', y:'value', series:''};
+      const categories = ['Топливо', 'Транспорт и логистика', 'IT'];
+      const rows = categories.map((category, i) => ({category, value:10 + i, group:'A'}));
+      state.csvValues = rows;
+      state.chartType = 'lollipopH';
+      setZoom(1);
+      async function categoryLabels() {
+        await prepareExportLayout();
+        const labels = [...document.querySelectorAll('#viz .role-axis-label text')]
+          .filter(el => categories.includes(el.textContent));
+        if (labels.length !== categories.length) throw new Error('Unexpected category labels: ' + labels.length);
+        return labels;
+      }
+      for (const faceted of [false, true]) {
+        if (faceted) {
+          state.csvValues = rows.concat(rows.map(row => ({...row, group:'B'})));
+          Object.assign(state.facets, {mode:'wrap', column:'group'});
+          state.style.facets.yLabels = 'edge';
+        }
+        let axisX;
+        for (const align of ['auto','left','center','right']) {
+          state.style.axes.y.labels.align = align;
+          const labels = await categoryLabels();
+          const x = labels[0].closest('.role-axis').querySelector('.role-axis-domain line').getBoundingClientRect().left;
+          axisX ??= x;
+          const positions = labels.map(el => {
+            const {left, right} = el.getBoundingClientRect();
+            return align === 'left' ? left : align === 'center' ? (left + right) / 2 : right;
+          });
+          if (Math.abs(x - axisX) > 1 || Math.max(...positions) - Math.min(...positions) > 1)
+            throw new Error('Y label alignment: ' + [faceted, align, axisX, x, ...positions]);
+        }
+      }
+      state.facets = facetDefaults();
+      state.csvValues = rows;
+      state.chartType = 'bar';
+      state.style.axes.x.labels.align = 'left';
+      const labels = await categoryLabels();
+      const ticks = labels[0].closest('.role-axis').querySelectorAll('.role-axis-tick line');
+      // Vega rounds the tick to a pixel. Glyphs may extend past the text origin.
+      if (ticks.length !== labels.length || labels.some((label, i) =>
+        label.getAttribute('text-anchor') !== 'start' || Math.abs(label.getCTM().e - ticks[i].getCTM().e) > 0.51))
+        throw new Error('X labels must start at their ticks');
+      results.push({fixture:'tickLabelAlignment', y:true, yFacetEdge:true, x:true});
       return {results,captures};
       } finally { vegaEmbed = originalEmbed; state = originalState; setZoom(originalZoom); applyStateToControls(); render({immediate:true}); }
     })()`);
