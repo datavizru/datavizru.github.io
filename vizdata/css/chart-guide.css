@@ -1,0 +1,296 @@
+#chartGuideBtn:is(:hover,:focus-visible), #chartGuideDialog .btn:is(:hover,:focus-visible,:has(+ :popover-open)) {
+  border-radius:0; border-color:var(--accent); color:var(--accent); background:var(--accent-weak);
+}
+#chartGuideDialog {
+  --viewport-gap:32px;
+  --inset:26px;
+  --header-actions:96px;
+  --edge:#d9e1df;
+  --subtle:#536260;
+  --ease:cubic-bezier(.2,.7,.25,1);
+  width:min(1080px, calc(100vw - var(--viewport-gap)));
+  height:min(716px, calc(100dvh - var(--viewport-gap)));
+  max-width:none; max-height:none; margin:auto; padding:0;
+  color:var(--text); background:var(--bg);
+  border:1px solid var(--border); border-radius:var(--radius);
+  box-shadow:0 12px 64px #162b2829, 0 2px 6px #162b2814;
+  font:var(--ui-element-size)/1.4 var(--ui-font); overflow:hidden;
+}
+#chartGuideDialog[open] { display:flex; flex-direction:column; }
+#chartGuideDialog::backdrop { background:rgba(17,30,28,.32); }
+#chartGuideDialog [hidden] { display:none; }
+#chartGuideDialog :where(button:not(.btn)) {
+  background:none; border:none; font:inherit; text-align:left;
+  color:inherit; padding:0; cursor:pointer;
+}
+#chartGuideDialog button:disabled { cursor:default; opacity:1; }
+#chartGuideDialog button:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+#chartGuideDialog :where(.guide-close, .shortcut-toggle) {
+  position:absolute; top:12px; right:14px; z-index:1;
+  background:transparent; color:var(--subtle); border-color:transparent; border-radius:0;
+}
+#chartGuideDialog .shortcut-toggle { right:50px; }
+#guideSteps {
+  flex:none; margin:0; list-style:none; background:var(--panel);
+  border-bottom:1px solid var(--edge); display:grid; position:relative;
+  grid-template-columns:repeat(3,minmax(0,1fr)); padding:0 var(--header-actions) 0 var(--inset);
+}
+#guideSteps::after {
+  content:""; position:absolute; bottom:-1px; left:var(--inset); height:2px;
+  background:var(--accent); width:calc((100% - var(--inset) - var(--header-actions)) / 3);
+  transform:translateX(calc(var(--step) * 100%)); border-radius:2px;
+}
+#guideSteps [data-guide-step] {
+  display:flex; gap:9px; align-items:center; width:100%; min-height:56px;
+  color:var(--muted); line-height:1.2; padding:8px 8px 8px 0;
+}
+.guide-index {
+  flex:none; width:24px; height:24px; display:grid; place-items:center;
+  font-size:13px; border:1px solid var(--border); border-radius:50%;
+  font-variant-numeric:tabular-nums;
+}
+#guideSteps [aria-current] button { color:var(--text); font-weight:700; }
+#guideSteps [aria-current] .guide-index { color:white; background:var(--accent); border-color:var(--accent); }
+#guideSteps button:enabled { color:var(--accent); }
+#guideSteps button:enabled:hover { text-decoration:underline; text-underline-offset:3px; }
+#guideSteps button:enabled .guide-index { background:var(--accent-weak); border-color:transparent; }
+.guide-head { flex:none; padding:24px var(--inset) 20px; }
+#guideTitle { font-size:23px; line-height:1.2; outline:none; margin:0; }
+#guideHint { min-height:2lh; margin:7px 0 0; color:var(--subtle); line-height:1.45; text-wrap:pretty; }
+.guide-body {
+  flex:1; min-height:0; display:flex; align-items:flex-start; gap:24px;
+  padding:0 var(--inset) 24px; overflow:auto; overscroll-behavior:contain;
+}
+#chartGuideDialog:not(.guide-gallery) .guide-body,
+.guide-gallery #guideCards { scrollbar-gutter:stable; }
+#guideCards {
+  flex:1; min-width:0; display:grid; gap:12px;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+}
+#guideCards .guide-card {
+  display:flex; align-items:center; gap:16px; text-wrap:pretty;
+  min-width:0; padding:17px 16px; border:1px solid var(--edge); border-radius:0;
+  background:var(--bg);
+}
+#guideCards:not(.guide-results)[data-count="3"] { grid-template-columns:1fr; }
+.guide-card > svg { flex:none; color:var(--muted-2); margin-left:auto; }
+/* В списке и закрытом поле используем один знак без анимации карточек. */
+.chart-select option { padding:4px 10px; gap:7px; }
+#chartType hr { margin:2px 8px; }
+.chart-select svg { flex:none; width:18px; height:18px; pointer-events:none; }
+.chart-select svg, .guide-picture { color:#10393a; }
+.chart-select > button { min-width:0; width:100%; }
+.chart-select selectedcontent { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.chart-select selectedcontent > svg { vertical-align:middle; margin-right:8px; }
+.guide-picture {
+  --symbol-size:96px;
+  flex:none; align-self:center;
+  width:var(--symbol-size); aspect-ratio:1; pointer-events:none;
+}
+.guide-picture svg { display:block; width:100%; height:100%; }
+.guide-copy { display:grid; min-width:0; gap:5px; }
+#guideCards[data-count="6"]:not(.guide-results) .guide-copy,
+.guide-gallery .guide-copy { align-self:stretch; align-content:start; }
+.guide-copy strong { font-size:var(--ui-section-size); line-height:1.22; text-wrap:balance; }
+.guide-copy > span { color:var(--subtle); font-size:14px; line-height:1.38; }
+.guide-copy small { color:#924f10; font-size:13px; }
+#guideExample { flex:none; width:max(35%, 264px); min-width:0; }
+#guideExample table {
+  width:100%; border-collapse:separate; border-spacing:0; text-align:left;
+  border:1px solid var(--border); border-radius:var(--radius);
+  font-size:13px; font-variant-numeric:tabular-nums;
+}
+#guideExample caption { margin:0 0 10px; text-align:left; font-weight:700; font-size:15px; }
+#guideExample caption span { display:block; font-size:13px; font-weight:400; color:var(--subtle); margin-bottom:2px; }
+#guideExample :is(th,td) {
+  padding:6px 9px; line-height:20px; overflow-wrap:anywhere;
+  border-right:1px solid #e1e3e7; border-bottom:1px solid #e1e3e7;
+}
+#guideExample tr > :last-child { border-right:0; }
+#guideExample tbody tr:last-child > td { border-bottom:0; }
+#guideExample th { background:var(--canvas); text-align:inherit; }
+/* Clip the cell backgrounds only. Table overflow also clips the caption in Chrome. */
+#guideExample th:first-child { border-top-left-radius:calc(var(--radius) - 1px); }
+#guideExample th:last-child { border-top-right-radius:calc(var(--radius) - 1px); }
+#guideExample .guide-value-right { text-align:right; }
+
+/* Results share a baseline even when a title wraps or a field hint appears. */
+#guideCards.guide-results { grid-template-columns:repeat(3,minmax(0,1fr)); }
+#guideCards.guide-results:is([data-count="2"],[data-count="4"]) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+#guideCards.guide-results[data-count="1"] { grid-template-columns:1fr; }
+#guideCards.guide-results .guide-card {
+  align-items:stretch; justify-content:flex-start; flex-direction:column;
+  gap:17px; padding:20px;
+}
+.guide-results .guide-picture { --symbol-size:148px; }
+.guide-results .guide-copy { gap:8px; }
+.guide-results .guide-copy strong { font-size:17px; }
+@media (min-width:801px) {
+  #guideCards.guide-results[data-count="4"] .guide-card { flex-direction:row; align-items:center; gap:14px; padding:16px; }
+  .guide-results[data-count="4"] .guide-picture { --symbol-size:120px; }
+}
+#guideCards[data-count="1"] .guide-card { flex-direction:row; align-items:center; gap:30px; padding:28px; }
+.guide-results[data-count="1"] .guide-picture { --symbol-size:184px; }
+.guide-copy .guide-current {
+  display:flex; align-items:center; gap:4px; font-size:13px; font-weight:700; color:var(--accent);
+}
+#guideCards .guide-card[aria-current] { border-color:var(--accent); background:var(--accent-weak); }
+#guideCards .guide-card:is(:hover,:focus-visible) {
+  background:#f5f5f5; border-color:var(--muted); box-shadow:0 3px 8px #00000012;
+}
+.guide-card:is(:hover,:focus-visible,[aria-current]) strong,
+.guide-card:is(:hover,:focus-visible) > svg { color:var(--accent); }
+#guideFooter {
+  flex:none; min-height:65px; display:flex; justify-content:space-between; gap:12px;
+  align-items:center; border-top:1px solid var(--edge); background:var(--panel);
+  padding:13px var(--inset); color:var(--subtle); font-size:13px;
+  font-variant-numeric:tabular-nums;
+}
+#guideFooter .btn { flex:none; width:auto; gap:7px; height:34px; font-size:13px; }
+#guideFooter .btn span { color:var(--muted); border-left:1px solid var(--border); padding-left:8px; }
+.guide-sources { display:block; margin-top:3px; font-size:var(--ui-label-size); }
+.guide-sources a { color:var(--accent); text-underline-offset:2px; }
+.guide-sources a:hover { text-decoration-thickness:2px; }
+.guide-sources a:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+
+/* The gallery scrolls independently of its filters. */
+.guide-gallery .guide-head { padding-right:var(--header-actions); border-bottom:1px solid var(--edge); }
+.guide-gallery .guide-body { padding:0; overflow:hidden; align-items:stretch; gap:0; }
+#guideFilters {
+  width:186px; flex:none; background:var(--panel); border-right:1px solid var(--edge);
+}
+#guideFilters, .guide-gallery #guideCards { overflow:auto; overscroll-behavior:contain; }
+#guideFilters [data-guide-filter] {
+  width:100%; display:flex; align-items:center; justify-content:space-between;
+  padding:11px 16px 11px 19px; border-radius:0;
+}
+#guideFilters span { font-size:var(--ui-label-size); color:var(--muted); font-variant-numeric:tabular-nums; }
+#guideFilters button:is(:hover,:focus-visible,[aria-pressed=true]) { background:var(--accent-weak); color:var(--accent); }
+#guideFilters button[aria-pressed=true] { font-weight:700; }
+.guide-gallery #guideCards.guide-results {
+  padding:18px; grid-template-columns:repeat(2,minmax(0,1fr)); align-content:start;
+}
+.guide-gallery #guideCards.guide-results .guide-card { flex-direction:row; align-items:center; padding:15px; }
+.guide-gallery .guide-results .guide-picture { --symbol-size:116px; }
+.guide-gallery .guide-copy strong { font-size:16px; }
+.guide-gallery .guide-copy > span { font-size:13px; }
+
+/* When all suggestions fit on one row, show them at the final step's scale. */
+@media (min-width:981px) and (min-height:620px) {
+  .guide-gallery #guideCards[data-count="3"] { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .guide-gallery #guideCards:is([data-count="2"],[data-count="3"]) .guide-card {
+    flex-direction:column; align-items:stretch; padding:20px;
+  }
+  .guide-gallery #guideCards:is([data-count="2"],[data-count="3"]) .guide-picture { --symbol-size:156px; }
+  .guide-gallery #guideCards:is([data-count="2"],[data-count="3"]) .guide-copy > span { font-size:14px; }
+}
+@media (max-width:980px) {
+  .guide-gallery #guideCards.guide-results { grid-template-columns:1fr; }
+}
+@media (max-width:800px) {
+  #chartGuideDialog { --inset:18px; }
+  #guideSteps [data-guide-step] { font-size:13px; gap:6px; }
+  #guideCards .guide-card { gap:12px; padding:14px 12px; }
+  .guide-picture { --symbol-size:78px; }
+  .guide-body { gap:16px; }
+  .guide-apply-hint { display:none; }
+  #guideCards.guide-results, #guideCards.guide-results:is([data-count="2"],[data-count="4"]) { grid-template-columns:1fr; }
+  #guideCards.guide-results .guide-card, #guideCards[data-count="1"] .guide-card { flex-direction:row; align-items:center; padding:15px; gap:16px; }
+  #guideCards.guide-results .guide-picture { --symbol-size:clamp(78px, 20vw, 118px); }
+}
+@media (max-width:720px) {
+  #guideCards { grid-template-columns:1fr; gap:10px; }
+  .guide-body { flex-direction:column; align-items:stretch; }
+  #chartGuideDialog:not(.guide-gallery) #guideCards { flex:none; }
+  #guideExample { width:auto; }
+  #guideFilters { display:flex; border:0; border-bottom:1px solid var(--edge); width:auto; }
+  #guideFilters [data-guide-filter] { width:auto; gap:6px; white-space:nowrap; padding:12px 16px; }
+  #guideFooter:has(.guide-sources) { flex-wrap:wrap; gap:8px; }
+}
+@media (max-width:540px) {
+  #chartGuideDialog { --inset:14px; --viewport-gap:16px; }
+  #guideSteps { display:flex; gap:8px; }
+  #guideSteps::after { display:none; }
+  #guideSteps li[aria-current] { flex:1; }
+  #guideSteps li:not([aria-current]) button span:last-child { display:none; }
+  #guideSteps [data-guide-step] { min-width:36px; justify-content:center; padding:0; }
+  #guideSteps li[aria-current]:first-child button { justify-content:flex-start; }
+  .guide-head { padding-block:16px; }
+  #guideTitle { font-size:20px; }
+  #guideHint { font-size:13px; }
+  #guideCards.guide-results .guide-card, .guide-gallery #guideCards.guide-results .guide-card { padding:12px; gap:12px; }
+  .guide-results .guide-copy strong { font-size:16px; }
+  .guide-copy > span { font-size:13px; }
+  .guide-body { padding-bottom:16px; }
+  .guide-gallery #guideCards.guide-results { padding:12px; }
+  #guideFooter { padding-block:10px; }
+  #guideFooter .btn { padding:0 9px; }
+  #guideFooter:has(.guide-sources) { display:grid; grid-template-columns:1fr auto; }
+  #guideFooter:has(.guide-sources) > div { display:contents; }
+  #guideFooter .guide-sources { grid-column:1/-1; grid-row:2; margin:0; }
+  #guideExample :is(th,td) { padding-inline:5px; }
+}
+@media (max-width:380px) {
+  #guideCards .guide-card { gap:8px; padding:12px 9px; }
+  .guide-picture { --symbol-size:64px; }
+  #guideCards.guide-results .guide-picture { --symbol-size:68px; }
+  #guideCards .guide-copy strong { font-size:15px; }
+  #guideFooter:has(.guide-sources) { display:flex; }
+  #guideFooter:has(.guide-sources) > div { display:block; }
+}
+@media (min-width:801px) and (max-height:710px) {
+  #guideCards:not(.guide-results) .guide-card { padding-block:10px; }
+  #guideCards:not(.guide-results) .guide-picture { --symbol-size:84px; }
+  .guide-head { padding-block:14px; }
+  .guide-body { padding-bottom:16px; }
+}
+@media (max-height:600px) {
+  .guide-head { padding-block:12px; }
+  #guideFooter { min-height:55px; padding-block:8px; }
+  .guide-body { padding-bottom:12px; }
+}
+@media (max-height:440px) {
+  #guideHint { font-size:13px; line-height:1.3; }
+}
+@media (max-height:340px) {
+  #chartGuideDialog:not(.guide-gallery) { overflow:auto; }
+  #chartGuideDialog:not(.guide-gallery) .guide-body { flex:none; overflow:visible; }
+}
+
+/* One short reveal on entry, then feedback only on deliberate interaction. */
+@media (prefers-reduced-motion:no-preference) {
+  #chartGuideDialog[open] { animation:guide-fade .22s var(--ease); }
+  #chartGuideDialog[open]::backdrop { animation:guide-fade .2s ease-out; }
+  #guideSteps::after { transition:transform .28s var(--ease); }
+  .guide-card, #guideFilters button, .guide-card strong, .guide-card > svg, .guide-picture {
+    transition:background-color .16s, color .16s, border-color .16s, box-shadow .2s, transform .2s var(--ease);
+  }
+  .guide-card {
+    --delay:calc(var(--order) * 24ms);
+    animation:guide-enter .22s var(--ease) var(--delay) backwards;
+  }
+  .guide-card:is(:hover,:focus-visible) > svg { transform:translateX(3px); }
+  .guide-card:is(:hover,:focus-visible) .guide-picture { transform:scale(1.04); }
+  #guideCards .guide-card:active { transform:scale(.986); }
+  .guide-picture g {
+    transform-box:fill-box; transform-origin:center;
+    animation:guide-pop .32s var(--ease) calc(var(--delay) + var(--i) * 32ms) backwards;
+  }
+  .guide-picture .guide-up { transform-origin:bottom; animation-name:guide-up; }
+  .guide-picture .guide-down { transform-origin:top; animation-name:guide-up; }
+  .guide-picture .guide-across { transform-origin:left; animation-name:guide-across; }
+  .guide-picture .guide-left { transform-origin:right; animation-name:guide-across; }
+  .guide-picture .guide-trace { stroke-dasharray:1; animation:guide-draw .48s var(--ease) var(--delay) backwards; }
+  #guideExample tbody tr { animation:guide-fade .32s ease-out; }
+  #chartGuideBtn svg { transition:transform .3s ease-out; }
+  #chartGuideBtn:is(:hover,:focus-visible) svg { transform:rotate(25deg); }
+}
+@media (prefers-reduced-motion:reduce) {
+  #chartGuideBtn, #chartGuideDialog .btn { transition:none; }
+}
+@keyframes guide-fade { from { opacity:0; } }
+@keyframes guide-enter { from { opacity:0; translate:0 5px; } }
+@keyframes guide-pop { from { opacity:0; transform:scale(.6); } }
+@keyframes guide-up { from { transform:scaleY(0); } }
+@keyframes guide-across { from { transform:scaleX(0); } }
+@keyframes guide-draw { from { stroke-dashoffset:1; } }

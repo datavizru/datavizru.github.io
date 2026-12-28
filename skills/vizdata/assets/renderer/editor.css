@@ -409,17 +409,8 @@
       overflow:visible;
     }
     .chart-chrome__inner { width:100%; box-sizing:border-box; }
-    .chart-legend-typo { white-space:normal; word-break:break-word; }
-    .chart-legend-body { white-space:normal; }
-    .chart-legend-line { display:block; }
-    .chart-legend-item { white-space:nowrap; }
-    .chart-legend-body .legend-marker-slot,
-    .chart-legend-body .legend-gap { display:inline-block; vertical-align:baseline; }
-    .chart-legend-body .legend-marker-slot { position:relative; height:0; }
-    .chart-legend-body .legend-marker { position:absolute; }
-    .chart-legend-hm-gradient {
-      display:block; height:14px; border-radius:2px;
-    }
+    .chart-legend-bubbles, .chart-legend-heatmap { display:block; }
+    .chart-legend-body { display:block; overflow:visible; }
     .content.space-pan,
     .content.canvas-pan { cursor:grab; }
     .content.space-pan.panning,

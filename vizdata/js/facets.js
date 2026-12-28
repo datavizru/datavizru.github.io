@@ -106,8 +106,8 @@ function facetHeading(text, style, width, x, y, angle = 0) {
 // Keep the original uniform margins on axes without edge labels.
 function facetGutters(grid) {
   const s = state.style.facets;
-  const splitX = s.xLabels === "edge" && axisLabelsShow("x");
-  const splitY = s.yLabels === "edge" && axisLabelsShow("y");
+  const splitX = s.xLabels === "edge" && axisSides("x").length > 0 && axisLabelsShow("x");
+  const splitY = s.yLabels === "edge" && axisSides("y").length > 0 && axisLabelsShow("y");
   const column = { left: 0, right: 0 };
   const row = { top: 0, bottom: 0 };
   const columns = Array.from({ length: grid.count }, () => splitY ? { ...column } : column);
@@ -159,22 +159,23 @@ function facetLayout(grid, width, height, gutters) {
     const label = axisTitle(key);
     if (!label) continue;
     const horizontal = axis === "x";
-    const side = axisOrient(axis);
     const angle = horizontal ? 0 : -90;
     const style = { ...text[key], align: axisTitleAlign(axis, angle) };
-    const title = facetHeading(label, style, horizontal ? width : height, 0, 0, angle);
     const gap = axisTitleGap(axis);
-    if (side === "bottom") bottom -= title.height + gap;
-    if (side === "right") right -= title.height + gap;
-    const enc = title.mark.encode.update;
-    if (horizontal) enc.y.value += (side === "top" ? 0 : bottom + gap) + title.lineHeight / 2;
-    else {
-      enc.x.value += (side === "left" ? 0 : right + gap) + title.lineHeight / 2;
-      enc.y.value += height;
+    for (const side of axisSides(axis)) {
+      const title = facetHeading(label, style, horizontal ? width : height, 0, 0, angle);
+      if (side === "bottom") bottom -= title.height + gap;
+      if (side === "right") right -= title.height + gap;
+      const enc = title.mark.encode.update;
+      if (horizontal) enc.y.value += (side === "top" ? 0 : bottom + gap) + title.lineHeight / 2;
+      else {
+        enc.x.value += (side === "left" ? 0 : right + gap) + title.lineHeight / 2;
+        enc.y.value += height;
+      }
+      if (side === "top") top += title.height + gap;
+      if (side === "left") left += title.height + gap;
+      headings.push(title.mark);
     }
-    if (side === "top") top += title.height + gap;
-    if (side === "left") left += title.height + gap;
-    headings.push(title.mark);
   }
 
   const titleStyle = text.facetTitle;
@@ -225,7 +226,8 @@ function facetLayout(grid, width, height, gutters) {
       const label = "axisTitle" + axis.toUpperCase();
       const titleSpace = title.show && s[axis + "Title"] === "each" && axisTitle(label)
         ? text[label].size + axisTitleGap(axis) : 0;
-      if ((axis === "x" ? cellH : cellW) <= titleSpace + (ticks.show ? ticks.length : 0)) return null;
+      const required = axisSides(axis).length * (titleSpace + (ticks.show ? ticks.length : 0));
+      if ((axis === "x" ? cellH : cellW) <= required) return null;
     }
   }
   const above = s.position === "top";
@@ -289,15 +291,95 @@ function facetGroup(index, spec) {
   };
 }
 
+// Work in document coordinates after Vega has positioned the axes. Grid lines
+// may already extend into the label column, on either side of the panel.
+function facetGridPanel(cell) {
+  const panel = { x: [], y: [], text: [] };
+  for (const mark of cell.items) {
+    if (mark.role !== "axis") continue;
+    const axis = mark.items[0];
+    const x = cell.x + axis.x, y = cell.y + axis.y;
+    const horizontal = axis.orient === "left" || axis.orient === "right";
+    for (const part of axis.items) {
+      if (part.role === "axis-label" || part.role === "axis-title") {
+        for (const item of part.items) panel.text.push(item.bounds.clone().translate(x, y));
+      } else if (part.role === "axis-grid") {
+        for (const line of part.items) {
+          if (horizontal) panel.y.push({ pos: y + line.y, start: x + Math.min(line.x, line.x2), end: x + Math.max(line.x, line.x2) });
+          else panel.x.push({ pos: x + line.x, start: y + Math.min(line.y, line.y2), end: y + Math.max(line.y, line.y2) });
+        }
+      }
+    }
+  }
+  return panel;
+}
+
+function facetGridSegments(marks, columns) {
+  const panels = marks.filter(m => m.marktype === "group").map(m => facetGridPanel(m.items[0]));
+  const headings = marks.filter(m => m.marktype === "text").map(m => m.bounds);
+  const segments = [];
+  for (const ch of ["x", "y"]) {
+    const grid = state.style.axes[ch].grid;
+    if (!grid.continuous || !axisGridShow(ch)) continue;
+    const along = ch === "x" ? "y" : "x";
+    const stroke = withAlpha(grid.color, grid.opacity);
+    const pad = 2 + grid.width / 2;
+    const previous = new Map();
+    panels.forEach((panel, i) => {
+      const row = Math.floor(i / columns);
+      const gapText = new Map();
+      for (const { pos, start, end } of panel[ch]) {
+        // A short final row may be shifted. Match actual positions rather
+        // than tick indices or column numbers, and never skip a neighbour.
+        const key = Math.round(pos * 1e5);
+        const prev = previous.get(key);
+        previous.set(key, { i, row, end });
+        if (!prev || prev.end >= start) continue;
+        const adjacent = ch === "x" ? prev.row === row - 1 : prev.row === row && prev.i === i - 1;
+        if (!adjacent) continue;
+
+        // All the lines crossing this gap share the same list of obstacles.
+        if (!gapText.has(prev.i)) {
+          gapText.set(prev.i, headings.concat(panels[prev.i].text, panel.text)
+            .filter(b => b[along + "2"] + pad > prev.end && b[along + "1"] - pad < start)
+            .sort((a, b) => a[along + "1"] - b[along + "1"]));
+        }
+        let from = prev.end;
+        function draw(to) {
+          if (to > from) segments.push({ [ch]: pos, [ch + "2"]: pos, [along]: from, [along + "2"]: to,
+            stroke, strokeWidth: grid.width });
+        }
+        for (const box of gapText.get(prev.i)) {
+          if (box[ch + "1"] - pad >= pos || box[ch + "2"] + pad <= pos) continue;
+          draw(box[along + "1"] - pad);
+          from = Math.max(from, box[along + "2"] + pad);
+        }
+        draw(start);
+      }
+    });
+  }
+  return segments;
+}
+
 function createFacetView(host, width, height) {
-  const grid = facetGrid(currentValues(), state.facets, state.style.facets);
+  const grid = facetGrid(chartValues(), state.facets, state.style.facets);
   const layout = facetLayout(grid, width, height);
   if (!layout) return null;
   const { cellW, cellH, cells, headings } = layout;
   if (isBarStack(state.chartType)) ensureStackedBarSeries();
   if (isHeatmap(state.chartType)) ensureHeatmapSeriesField();
   const shared = {};
-  for (const which of ["x", "y"]) shared[which] = axisTickLayout(which);
+  const histogram = state.chartType === "histogram" ? histogramData() : null;
+  if (histogram) {
+    // All cells share bin edges. Size the common Y axis for the tallest
+    // individual bar, using only cells that fit in the chart.
+    histogram.facetMax = 0;
+    for (const cell of cells) {
+      cell.histogram = histogramData(cell.rows, histogram);
+      for (const bar of cell.histogram.values) histogram.facetMax = Math.max(histogram.facetMax, bar.amount);
+    }
+  }
+  for (const which of ["x", "y"]) shared[which] = axisTickLayout(which, undefined, histogram);
   const marks = [];
   let config;
   for (const cell of cells) {
@@ -325,6 +407,18 @@ function createFacetView(host, width, height) {
     ],
     marks
   };
+  const connect = ["x", "y"].some(ch => state.style.axes[ch].grid.continuous && axisGridShow(ch));
+  if (connect) {
+    spec.data = [{ name: "facetGridSegments", values: [] }];
+    // Keep the joins behind axis strokes, just like the grid inside each plot.
+    marks.unshift({
+      name: "facetGridLinks", type: "rule", aria: false, from: { data: "facetGridSegments" },
+      encode: { update: {
+        x: { field: "x" }, y: { field: "y" }, x2: { field: "x2" }, y2: { field: "y2" },
+        stroke: { field: "stroke" }, strokeWidth: { field: "strokeWidth" }
+      } }
+    });
+  }
   const view = new vega.View(vega.parse(spec), { renderer: "none" });
   try {
     const gutters = facetGutters(grid);
@@ -335,7 +429,10 @@ function createFacetView(host, width, height) {
     // than their entire column, which cannot fit at any plot size.
     for (let pass = 0; pass < 12; pass++) {
       view.run();
-      if (!gutters.measure(fitted, view.scenegraph().root.items[0].items)) {
+      const root = view.scenegraph().root.items[0].items;
+      const items = connect ? root.slice(1) : root;
+      if (!gutters.measure(fitted, items)) {
+        if (connect) view.data("facetGridSegments", facetGridSegments(items, grid.count));
         return view.renderer("svg").initialize(host).run();
       }
       fitted = facetLayout(grid, width, height, gutters);

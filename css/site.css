@@ -26,7 +26,7 @@ body {
   margin: auto;
   padding: 0 clamp(1.25rem, 5vw, 5rem);
 }
-.site-footer { margin-top: auto; padding: 3rem 0 1.5rem; font-size: .875rem; color: var(--muted); }
+.site-footer { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin-top: auto; padding: 3rem 0 1.5rem; font-size: .875rem; color: var(--muted); }
 a { color: inherit; text-underline-offset: .2em; }
 :is(a, button):focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 

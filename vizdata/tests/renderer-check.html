@@ -14,27 +14,178 @@ document.getElementById('run').onclick = async () => {
   result.textContent = 'Running';
   try {
     const report = await frame.contentWindow.eval(`(async () => {
+      // Allow the focus tests to run on a first visit without saving a role.
+      document.getElementById('roleDialog').close();
       await ensureSpecFonts();
       await new Promise(resolve => setTimeout(resolve, 1000));
       const originalState = cloneState(state);
+      const originalLocaleMode = useLocaleFormats;
       const originalZoom = zoom;
       const originalEmbed = vegaEmbed;
       let testRenderer = 'canvas';
       vegaEmbed = (host, spec, opts) => originalEmbed(host, spec, {...opts, renderer:testRenderer});
       const results = [];
       try {
+      useLocaleFormats = false;
+      for (const head of document.querySelectorAll('.side .panel-section-head')) {
+        const icon = head.firstElementChild;
+        if (!icon?.matches('svg.panel-section-icon[aria-hidden="true"]') ||
+            !icon.nextElementSibling?.matches('.panel-section-head-text') ||
+            getComputedStyle(icon).width !== '18px' || getComputedStyle(icon).height !== '18px')
+          throw new Error('Missing or misplaced section icon: ' + head.textContent.trim());
+      }
+      for (const selector of ['#projectUndo', '#projectRedo', '#zoomOut', '#zoomIn', '#zoomFit', '#zoomReset',
+          '#chartGuideBtn', '#tplReset', '#btnResetAxisTitles', '#legendTitleReset',
+          '#bubbleLegendTitleReset', '#csvPasteClose', '#csvPrev', '#csvNext', '#csvUndo', '#csvRedo', '.guide-close',
+          '[popovertarget="csvShortcuts"]', '[popovertarget="guideShortcuts"]']) {
+        const button = document.querySelector('button' + selector);
+        const icon = button?.querySelector('svg.ui-icon[aria-hidden="true"]');
+        if (icon?.getAttribute('viewBox') !== '0 0 18 18')
+          throw new Error('Missing or invalid button icon: ' + selector);
+        if (!button.getAttribute('aria-label')?.trim() &&
+            ![...button.childNodes].some(node => node !== icon && node.textContent.trim()))
+          throw new Error('Missing button label: ' + selector);
+        for (const use of icon.querySelectorAll('use')) {
+          const href = use.getAttribute('href');
+          if (!href?.startsWith('#') || !document.getElementById(href.slice(1)))
+            throw new Error('Broken SVG reference on ' + selector + ': ' + href);
+        }
+      }
+      {
+        for (const id of ['csvImportBtn', 'csvTablePreviewBtn']) {
+          const button = document.getElementById(id);
+          if (!button?.textContent.trim() || button.querySelector('svg'))
+            throw new Error('Expected a text-only data button: ' + id);
+        }
+        const dialog = document.getElementById('csvTablePreviewDialog');
+        const file = document.getElementById('csvFile');
+        const original = JSON.stringify(currentValues());
+        let requested = false;
+        file.addEventListener('click', event => {
+          event.preventDefault();
+          requested = true;
+        }, { once: true });
+        document.getElementById('csvImportBtn').click();
+        if (!requested || dialog.open) throw new Error('CSV import must start with the file picker');
+        const transfer = new DataTransfer();
+        transfer.items.add(new File(['City;Count\\nParis;29'], 'cities.csv', {type:'text/csv'}));
+        file.files = transfer.files;
+        file.dispatchEvent(new Event('change'));
+        for (let i = 0; i < 60 && !dialog.open; i++) await nextFrames(1);
+        const cell = dialog.querySelector('textarea[data-row="1"][data-column="1"]');
+        if (!dialog.open || cell?.value !== '29' || document.getElementById('csvSourceName').textContent !== 'cities.csv')
+          throw new Error('Selected CSV did not open in the table editor');
+        document.getElementById('csvTableCancel').click();
+        if (dialog.open || JSON.stringify(currentValues()) !== original)
+          throw new Error('Cancelling CSV import changed the chart');
+      }
+      for (const toggle of document.querySelectorAll('dialog .shortcut-toggle')) {
+        const help = document.getElementById(toggle.getAttribute('popovertarget'));
+        if (!help?.matches('[popover]') || help.closest('dialog') !== toggle.closest('dialog') || !help.querySelector('kbd'))
+          throw new Error('Missing dialog shortcuts');
+      }
+      if (!document.querySelector('#leftSec-text > .section-body > #clearTexts:last-child'))
+        throw new Error('Reset text must follow all collapsible text groups');
+      const tokenRows = document.querySelectorAll('#textCharHint tr');
+      if (tokenRows.length !== TEXT_CHAR_ESCAPES.length) throw new Error('Incomplete special character table');
+      const field = document.createElement('textarea');
+      field.className = 'text-input';
+      document.body.append(field);
+      try {
+        field.focus({preventScroll:true});
+        for (const [i, row] of tokenRows.entries()) {
+          const token = TEXT_CHAR_ESCAPES[i].token;
+          if (row.querySelector('button')?.textContent.trim() !== token || row.querySelector('svg'))
+            throw new Error('Expected a plain special character code: ' + token);
+          field.value = 'abc';
+          field.setSelectionRange(1, 2);
+          row.querySelector(i % 2 ? 'th' : 'button').click();
+          if (field.value !== 'a' + token + 'c' || field.selectionStart !== token.length + 1 ||
+              field.selectionStart !== field.selectionEnd || document.activeElement !== field)
+            throw new Error('Incorrect cursor position or selection replacement for ' + token);
+        }
+      } finally { field.remove(); }
       const captures = [];
-      for (const fixture of ['bar', 'heatmap', 'line', 'endMarkersOnly', 'endLabels', 'largeEndLabels']) {
+      for (const fixture of ['bar', 'barSimple', 'barhSimple', 'lollipop', 'lollipopH', 'lollipopTick', 'lollipopHTick',
+          'heatmap', 'heatmapAbove', 'heatmapTimes', 'line', 'endMarkersOnly', 'endLabels', 'largeEndLabels',
+          'bullet', 'bulletH', 'dumbbell', 'dumbbellH', 'dumbbellMixed', 'dumbbellHTicks',
+          'bubble', 'bubbleSideBySide', 'bubbleSides', 'histogram',
+          'pointTick', 'pointTickSwap']) {
         state = defaultState();
-        if (fixture === 'heatmap') {
+        const simpleBar = fixture === 'barSimple' || fixture === 'barhSimple';
+        const lollipop = fixture.startsWith('lollipop');
+        const lollipopTick = lollipop && fixture.endsWith('Tick');
+        const lollipopH = fixture.startsWith('lollipopH');
+        const signed = simpleBar || lollipop;
+        const pointTick = fixture.startsWith('pointTick');
+        const dumbbellTicks = {};
+        if (fixture === 'dumbbellHTicks')
+          dumbbellTicks.first = {thickness:5, width:60, unit:'percent'};
+        if (fixture === 'dumbbellMixed' || fixture === 'dumbbellHTicks')
+          dumbbellTicks.second = {thickness:3, width:24, unit:'pixels'};
+        if (fixture.startsWith('heatmap')) {
           state.dataset = 'heatmap';
+          if (fixture === 'heatmapAbove') Object.assign(state.style.heatmap, {
+            legendLabelPosition: 'above', cellGap: 4, cornerRadius: 8,
+            legendNumberFormat: {preset:'fixed1', custom:'', prefix:'≈ ', suffix:' °C'}
+          });
         } else if (fixture === 'line' || fixture.startsWith('end') || fixture === 'largeEndLabels') {
           state.dataset = 'multi';
         }
         if (!SAMPLES[state.dataset]) throw new Error('Unknown dataset: ' + state.dataset);
         state.fields = autoMapFields(Object.keys(currentValues()[0]));
         const endFixture = fixture.startsWith('end') || fixture === 'largeEndLabels';
-        state.chartType = endFixture ? 'line' : fixture;
+        const chartType = endFixture ? 'line' : fixture.startsWith('bubble') ? 'bubble'
+          : fixture.startsWith('heatmap') ? 'heatmap' : pointTick ? 'point'
+          : lollipopTick ? (lollipopH ? 'lollipopH' : 'lollipop')
+          : fixture === 'dumbbellMixed' ? 'dumbbell' : fixture === 'dumbbellHTicks' ? 'dumbbellH' : fixture;
+        if (signed) {
+          state.dataset = '__csv__';
+          state.fields = {x:'store', y:'change', series:simpleBar ? 'region' : ''};
+          state.csvValues = [-6,0,9].map((change,i) => ({store:'ABC'[i], change, region:i ? 'West' : 'East'}));
+          state.style.showLegend = true;
+          if (fixture === 'barhSimple' || lollipopH) state.style.negativeBars.color = '#ca365d';
+          if (lollipopTick) {
+            state.style.lollipopHeadShape = 'tick';
+            state.style.lollipopTick = {thickness:3, width:40, unit:lollipopH ? 'pixels' : 'percent'};
+          }
+        } else if (fixture === 'heatmapTimes') {
+          state.dataset = '__csv__';
+          state.fields = {x:'day', y:'value', series:'clock'};
+          state.csvValues = [{day:'2026-03-16',clock:'14:30',value:3},{day:'2026-04-04',clock:'20:15',value:5}];
+          Object.assign(state.style.axes.x.labels, {timeFormat:'custom',customTimeFormat:'%d/%m'});
+          state.style.axes.y.labels.timeFormat = 'time12';
+        } else if (pointTick) {
+          const swap = fixture === 'pointTickSwap';
+          state.dataset = '__csv__';
+          state.fields = {x:'group', y:'value', series:'', pointSwapAxes:swap};
+          state.csvValues = [{group:'A',value:3},{group:'B',value:7},{group:'A',value:8}];
+          state.style.pointShape = 'tick';
+          state.style.pointTick = {thickness:3, width:40, unit:swap ? 'pixels' : 'percent'};
+          Object.assign(state.style.valueLabels.point, {showX:swap, showY:!swap, valuesOnly:true});
+        } else if (isPairChart(chartType)) {
+          state = exampleProjectState(isBullet(chartType) ? 'comparison' : 'comparisonPoints');
+          state.style.bullet.first = { ...state.style.bullet.first, unit:'pixels', width:12 };
+          state.style.dumbbell.connector.mode = 'max';
+          for (const [role, tick] of Object.entries(dumbbellTicks)) {
+            // A hidden circle must not suppress the replacement tick.
+            Object.assign(state.style.dumbbell[role], {shape:'tick', diameter:0, tick:{...tick}});
+          }
+        } else if (fixture === 'histogram') {
+          state = exampleProjectState('histogram');
+        } else if (fixture.startsWith('bubble')) {
+          state = exampleProjectState('bubble');
+          if (fixture === 'bubbleSides') {
+            state.style.bubble.legendLabelPosition = 'sides';
+            Object.assign(state.style.bubble.legendNumberFormat, {preset:'fixed1', prefix:'≈ ', suffix:' M'});
+          }
+          if (fixture === 'bubbleSideBySide') {
+            state.texts.legendTitle = '';
+            Object.assign(state.style.legend, { titleShow:true, markerShape:'line', lineLength:22, lineThickness:3, labelAlign:'top', itemGap:7 });
+            Object.assign(state.style.bubble, { legendLayout:'horizontal', legendGap:24 });
+          }
+        }
+        state.chartType = chartType;
         state.style.valueLabels.show = !endFixture;
         if (endFixture) {
           for (const side of ['left', 'right']) {
@@ -45,6 +196,59 @@ document.getElementById('run').onclick = async () => {
           if (fixture === 'largeEndLabels') state.style.text.endName.size = 80;
         }
         applyStateToControls();
+        const highlight = document.getElementById('negativeBarsEnabled');
+        const negativeColor = document.getElementById('negativeBarsColor');
+        if (!highlight || !negativeColor || !!highlight.closest('[hidden]') === signed)
+          throw new Error('Unexpected negative value controls in ' + fixture);
+        if (signed && (!highlight.checked || negativeColor.closest('[hidden]') ||
+            negativeColor.value.toLowerCase() !== state.style.negativeBars.color.toLowerCase()))
+          throw new Error('Unexpected negative value color in ' + fixture);
+        if (lollipop && document.getElementById('fieldSeries').closest('[hidden]'))
+          throw new Error('Missing series mapping in ' + fixture);
+        if (lollipop && (document.getElementById('lollipopHeadShape').value !== (lollipopTick ? 'tick' : 'circle') ||
+            (getComputedStyle(document.getElementById('lollipopHeadDiameterRow')).display === 'none') !== lollipopTick ||
+            (getComputedStyle(document.getElementById('lollipopTickRows')).display !== 'none') !== lollipopTick))
+          throw new Error('Unexpected lollipop head controls in ' + fixture);
+        if (isDumbbell(chartType)) {
+          for (const role of ['First', 'Second']) {
+            const control = suffix => document.getElementById('dumbbell' + role + suffix);
+            const tick = dumbbellTicks[role.toLowerCase()];
+            if (control('Shape').value !== (tick ? 'tick' : 'circle') ||
+                (getComputedStyle(control('DiameterRow')).display === 'none') !== !!tick ||
+                (getComputedStyle(control('TickRows')).display !== 'none') !== !!tick)
+              throw new Error('Unexpected ' + role + ' point controls in ' + fixture);
+            if (tick && (control('TickUnit').value !== tick.unit || +control('TickWidth').value !== tick.width ||
+                +control('TickThickness').value !== tick.thickness))
+              throw new Error('Unexpected ' + role + ' tick settings in ' + fixture);
+          }
+        }
+        if (simpleBar) {
+          const notShown = id => {
+            const el = document.getElementById(id);
+            return el.closest('[hidden]') || getComputedStyle(el).display === 'none';
+          };
+          if (!['fieldSeries','chartColorModeRow','schemeField','seriesColors','rightSec-display'].every(notShown))
+            throw new Error('Unexpected series or color mapping in ' + fixture);
+        }
+        const formatOptions = [...document.querySelectorAll('#numberFormatTarget option')].map(option => option.value);
+        if (formatOptions[0] !== 'globalNumberFormat' || !formatOptions.includes('valueLabels.numberFormat') ||
+            formatOptions.includes('heatmap.legendNumberFormat') !== (chartType === 'heatmap') ||
+            formatOptions.includes('bubble.legendNumberFormat') !== (chartType === 'bubble') ||
+            formatOptions.includes('endMarkers.value.numberFormat') !== supportsLineEnds(chartType))
+          throw new Error('Unexpected number format options in ' + fixture);
+        const timePanel = document.getElementById('rightSec-time-format');
+        const timeAxes = ['x','y'].filter(ch => axisTimeKind(axisField(ch)));
+        if (timePanel.hidden !== !timeAxes.length ||
+            timePanel.querySelectorAll('select').length !== timeAxes.length ||
+            document.querySelector('#axisX [id^="axisTimeFormat-"], #axisY [id^="axisTimeFormat-"]'))
+          throw new Error('Unexpected date/time controls in ' + fixture);
+        const heatmapRows = document.querySelector('#rightSec-display #heatmapLegendRows');
+        if (!heatmapRows?.querySelector('#heatmapLegendGradientLength') ||
+            !heatmapRows.querySelector('#heatmapLegendLabelPosition') ||
+            !document.querySelector('#rightSec-number-format #numberFormatPreset') ||
+            document.querySelector('.side.right [data-path$=".numberFormat.preset"]') ||
+            heatmapRows.hidden !== (state.chartType !== 'heatmap'))
+          throw new Error('Unexpected heatmap legend controls in ' + fixture);
         renderChartChrome();
         const modes = {};
         for (const renderer of ['canvas', 'svg']) {
@@ -67,6 +271,76 @@ document.getElementById('run').onclick = async () => {
         const simple = simplifyExportSvg(modes.svg.svg);
         const parser = new DOMParser();
         const original = parser.parseFromString(modes.svg.svg, 'image/svg+xml');
+        if (fixture === 'heatmapTimes') {
+          const labels = [...original.querySelectorAll('.role-axis-label text')].map(node => node.textContent);
+          if (!['16/03','04/04','2:30 PM','8:15 PM'].every(label => labels.includes(label)))
+            throw new Error('Unexpected date/time labels: ' + labels);
+        }
+        if (pointTick && (original.querySelectorAll('.mark-rect.role-mark path').length !== 3 ||
+            original.querySelector('.mark-symbol.role-mark') ||
+            document.getElementById('pointShape').value !== 'tick' ||
+            getComputedStyle(document.getElementById('pointSizeRow')).display !== 'none' ||
+            getComputedStyle(document.getElementById('pointTickRows')).display === 'none'))
+          throw new Error('Unexpected tick controls or exported marks in ' + fixture);
+        if (signed) {
+          const colors = (selector, attr) => [...original.querySelectorAll(selector)].map(el => el.getAttribute(attr).toLowerCase());
+          const fills = colors(lollipop && !lollipopTick ? '.mark-symbol.role-mark path' : '.mark-rect.role-mark path', 'fill');
+          if (lollipopTick && original.querySelector('.mark-symbol.role-mark'))
+            throw new Error('Unexpected circles alongside lollipop ticks in ' + fixture);
+          const labels = [...original.querySelectorAll('.mark-text.role-mark text')].map(node => Number(node.textContent.replace('−','-')));
+          const normal = state.style.markColor.toLowerCase();
+          const expected = [state.style.negativeBars.color.toLowerCase(), normal, normal].join();
+          if (fills.join() !== expected || labels.join() !== '-6,0,9' || original.querySelector('#chart-legend'))
+            throw new Error('Unexpected export in ' + fixture + ': ' + fills + ' / ' + labels);
+          if (lollipop && colors('.mark-rule.role-mark line', 'stroke').join() !== expected)
+            throw new Error('Lollipop stem colors do not match the heads in ' + fixture);
+        }
+        if (fixture === 'histogram') {
+          const bars = original.querySelectorAll('.mark-rect.role-mark path');
+          const counts = [...original.querySelectorAll('.mark-text.role-mark text')].map(node => Number(node.textContent));
+          if (bars.length !== 10 || counts.join() !== '3,2,4,6,6,5,4,3,1,2')
+            throw new Error('Expected histogram bars and counts for all 36 deliveries');
+        }
+        if (fixture.startsWith('bubble') && (original.querySelectorAll('.chart-legend-bubble').length !== 5 ||
+            original.querySelectorAll('.chart-legend-size text').length !== 3))
+          throw new Error('Expected five bubbles, a title and two endpoint labels');
+        if (fixture === 'bubbleSideBySide') {
+          if (!bubbleLegendLayout(frameContentW).horizontal) throw new Error('Expected horizontal legends');
+          const line = original.querySelector('line.chart-legend-marker');
+          if (!line || +line.getAttribute('stroke-width') !== 3 ||
+              Math.abs(line.getAttribute('x2') - line.getAttribute('x1') - 22) > 0.01)
+            throw new Error('Expected a 22 × 3 px line in the series legend');
+          if (![...original.querySelectorAll('text')].some(node => node.textContent === state.fields.series))
+            throw new Error('Expected the series column name as the legend title');
+        }
+        if (fixture === 'bubbleSides') {
+          const circles = original.querySelectorAll('.chart-legend-bubble');
+          const [min, max] = [...original.querySelectorAll('.chart-legend-size text')].slice(-2);
+          if ([min, max].some(label => !/^≈ .+[.,][0-9] M$/.test(label.textContent)))
+            throw new Error('Expected formatted bubble size labels with units');
+          const first = circles[0], last = circles[circles.length - 1];
+          if (+min.getAttribute('x') >= +first.getAttribute('cx') - +first.getAttribute('r') ||
+              +max.getAttribute('x') <= +last.getAttribute('cx') + +last.getAttribute('r'))
+            throw new Error('Expected values on either side of the bubbles');
+        }
+        if (fixture === 'heatmapAbove') {
+          const top = +original.querySelector('#chart-legend rect').getAttribute('y');
+          const labels = [...original.querySelectorAll('#chart-legend text')].slice(-2);
+          if (labels.length !== 2 || labels.some(label => +label.getAttribute('y') >= top))
+            throw new Error('Expected both values above the heatmap gradient');
+          if (labels.some(label => !/^≈ .+[.,][0-9] °C$/.test(label.textContent)))
+            throw new Error('Expected formatted heatmap legend values with units');
+        }
+        if (isDumbbell(chartType)) {
+          const points = chartValues();
+          const ticks = points.filter(row => dumbbellTicks[row[PAIR].index === 0 ? 'first' : 'second']).length;
+          if (!points.length || original.querySelectorAll('.mark-rect.role-mark path').length !== ticks ||
+              original.querySelectorAll('.mark-symbol.role-mark path').length !== points.length - ticks ||
+              original.querySelectorAll('rect.chart-legend-marker').length !== Object.keys(dumbbellTicks).length)
+            throw new Error('Unexpected dumbbell endpoint marks in ' + fixture);
+        }
+        if (isPairChart(chartType) && original.querySelectorAll('.chart-legend-marker').length !== 2)
+          throw new Error('Expected two series in the legend of ' + fixture);
         const flat = parser.parseFromString(simple, 'image/svg+xml');
         const text = doc => Array.from(doc.querySelectorAll('text'), el => el.textContent).join('');
         const clipped = original.querySelector('svg.chart-export-plot').getAttribute('overflow') === 'hidden';
@@ -99,6 +373,43 @@ document.getElementById('run').onclick = async () => {
         if (labels.length !== categories.length) throw new Error('Unexpected category labels: ' + labels.length);
         return labels;
       }
+      async function checkGrid(ch, faceted) {
+        const x = ch === 'x', pos = x ? 'left' : 'top', end = x ? 'bottom' : 'left';
+        Object.assign(state.style.axes[ch].grid, {position:'between', extent:'labels'});
+        const labels = await categoryLabels();
+        const rects = nodes => [...nodes].map(el => el.getBoundingClientRect());
+        const ticks = rects(labels[0].closest('.role-axis').querySelectorAll('.role-axis-tick line'));
+        const gridLines = () => rects(document.querySelectorAll('#viz .role-axis-grid line'))
+          .filter(line => x ? line.height > 0 : line.width > 0);
+        const lines = gridLines();
+        const outer = (x ? Math.max : Math.min)(...rects(labels).map(r => r[end]));
+        const count = categories.length - 1;
+        if (ticks.length !== categories.length || lines.length !== count * (faceted ? 2 : 1))
+          throw new Error('Unexpected grid or tick count: ' + [ch, lines.length, ticks.length]);
+        for (const [i, line] of lines.entries()) {
+          const j = i % count;
+          if (Math.abs(line[pos] - (ticks[j][pos] + ticks[j + 1][pos]) / 2) > 1 ||
+              (i < count && Math.abs(line[end] - outer) > 2))
+            throw new Error('Grid midpoint or extent: ' + [ch, i, line[pos], line[end], outer]);
+        }
+        if (faceted) {
+          const domains = rects(document.querySelectorAll('#viz .role-axis-domain line'));
+          const secondAxis = Math.max(...domains.filter(r => r.height > 0).map(r => r.left));
+          if (lines.slice(count).some(r => Math.abs(r.left - secondAxis) > 1))
+            throw new Error('Grid extended into a facet without labels');
+          const links = () => rects(document.querySelectorAll('#viz .facetGridLinks line'));
+          if (links().length) throw new Error('Facet grid must be separate by default');
+          state.style.axes.y.grid.continuous = true;
+          await categoryLabels();
+          const joined = gridLines();
+          const bridges = links().sort((a, b) => a.top - b.top);
+          if (joined.length !== lines.length || bridges.length !== count || bridges.some((bridge, i) =>
+            Math.abs(bridge.left - joined[i].right) > 0.1 || Math.abs(bridge.right - joined[i + count].left) > 0.1 ||
+            Math.abs(bridge.top - joined[i].top) > 0.1 || Math.abs(bridge.bottom - joined[i + count].top) > 0.1))
+            throw new Error('Facet grid must join adjacent lines at both endpoints');
+          results.push({fixture:'continuousFacetGrid', links:bridges.length});
+        }
+      }
       for (const faceted of [false, true]) {
         if (faceted) {
           state.csvValues = rows.concat(rows.map(row => ({...row, group:'B'})));
@@ -119,6 +430,8 @@ document.getElementById('run').onclick = async () => {
             throw new Error('Y label alignment: ' + [faceted, align, axisX, x, ...positions]);
         }
       }
+      state.style.axes.y.labels.align = 'left';
+      await checkGrid('y', true);
       state.facets = facetDefaults();
       state.csvValues = rows;
       state.chartType = 'bar';
@@ -130,8 +443,11 @@ document.getElementById('run').onclick = async () => {
         label.getAttribute('text-anchor') !== 'start' || Math.abs(label.getCTM().e - ticks[i].getCTM().e) > 0.51))
         throw new Error('X labels must start at their ticks');
       results.push({fixture:'tickLabelAlignment', y:true, yFacetEdge:true, x:true});
+      state.style.axes.x.labels.angle = 90;
+      await checkGrid('x', false);
+      results.push({fixture:'gridBetweenLabels', yFacetEdge:true, xRotated:true});
       return {results,captures};
-      } finally { vegaEmbed = originalEmbed; state = originalState; setZoom(originalZoom); applyStateToControls(); render({immediate:true}); }
+      } finally { useLocaleFormats = originalLocaleMode; vegaEmbed = originalEmbed; state = originalState; setZoom(originalZoom); applyStateToControls(); render({immediate:true}); }
     })()`);
     result.textContent = JSON.stringify(report.results, null, 2);
     for(const src of report.captures) { const img=new Image(); img.src=src; img.width=640; document.getElementById('images').append(img); }

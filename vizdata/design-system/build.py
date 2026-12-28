@@ -97,6 +97,7 @@ for kind,states in [('Button',['default','hover','focus']),('Primary',['default'
    if kind=='Select':add(n,text('⌄',x+w-22,y+4,16,14,'#9298a0',h=20))
   component(n,key,{'file':'css/editor.css','kind':kind,'state':state});primitives.append(n);add(p,n,text(key,x,y+max(36,h)+6,280,11,'#646970'))
 explicit={'width':'size.width','height':'size.height','markColor':'style.markColor','bgColor':'style.backgroundColor','showLegend':'style.showLegend','strokeWidth':'style.strokeWidth','pointSize':'style.pointSize','areaOpacity':'style.areaOpacity','workspaceBgColor':'workspaceBg.color','workspaceBgOpacity':'workspaceBg.opacity','lollipopStemWidth':'style.lollipopStemWidth','lollipopHeadDiameter':'style.lollipopHeadDiameter','title':'texts.title','subtitle':'texts.subtitle','legendTitle':'texts.legendTitle','footCopy':'texts.footerCopyright','footSrc':'texts.footerSources','comment':'texts.comment','chartType':'chartType','dataset':'dataset'}
+explicit.update({'legendTitleShow':'style.legend.titleShow', 'bubbleLegendTitleShow':'style.bubble.legendTitleShow', 'bubbleLegendTitle':'style.bubble.legendTitle'})
 def value(e):
  path=e.a.get('data-path') or explicit.get(e.a.get('id',''));v=defaults
  try:

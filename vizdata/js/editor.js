@@ -1,12 +1,10 @@
-  const APP_VERSION = "0.1.9";
+  const APP_VERSION = "2.00";
   const APP_GITHUB_URL = "https://github.com/datavizru/datavizru.github.io";
   const APP_ISSUES_URL = APP_GITHUB_URL + "/issues";
-  i18nSetLang(i18nStoredLang() || I18N_DEFAULT_LANG);
   function appSiteMetaLine(){
     const gh = `<a href="${APP_GITHUB_URL}" target="_blank" rel="noopener noreferrer">GitHub</a>`;
     const bug = `<a href="${APP_ISSUES_URL}" target="_blank" rel="noopener noreferrer">${L("Сообщить о баге")}</a>`;
-    return L("© 2026 · Алексей Новичков · v{v} (beta) · MIT · {github} · {bugReport} · Счастье для всех, даром, и пусть никто не уйдет обиженный!",
-      { v: APP_VERSION, github: gh, bugReport: bug });
+    return `<span>${L("© 2026 Алексей Новичков")}</span><span>v${APP_VERSION} (beta)</span><span>MIT</span>${gh}${bug}`;
   }
   function appFooterCopyrightLine(){
     return L("© Визуализируй свои данные. 2026");
@@ -34,40 +32,6 @@
       }
     }
     return values;
-  }
-
-  const BILLIONAIRE_DATASET = "billionaires";
-  const BILLIONAIRE_CSV_FILE = "billionaire-income-demo.csv";
-  const BILLIONAIRE_NAME = "Топ-10 миллиардеров журнала «Фантик»";
-  const BILLIONAIRE_SERIES = "Миллиардер";
-  const BILLIONAIRE_VALUE = "Доход, млн фантиков";
-  const BILLIONAIRE_SUBTITLE = "Вымышленные доходы, млн фантиков";
-  // Встроенная копия Examples/billionaire-income-demo.csv для открытия через file://.
-  const BILLIONAIRE_CSV = [
-    "Дата;Вера Прокрастинова;Семён Очередин;Нина Шуршалкина;Лев Облачников;Ада Скобочкина;Фёдор Носочкин;Алиса Крошкина;Борис Тишин;Рита Копипастова;Григорий Согласов",
-    "2026-01-01;91;111;12.5;4;42;18;3.1;7;22;99",
-    "2026-02-01;96;112;25;5;42;20;3.12;0;22;98",
-    "2026-03-01;111;117;37.5;7;42;28;3.14;9;44;100",
-    "2026-04-01;0;132;50;14;42;32;3.16;10;44;101",
-    "2026-05-01;132;144;62.5;29;42;36;3.18;12;66;103",
-    "2026-06-01;138;157;75;47;42;42;3.2;12;66;106",
-    "2026-07-01;144;171;87.5;72;42;48;3.22;8;88;109",
-    "2026-08-01;155;188;100;81;42;52;3.24;9;88;110",
-    "2026-09-01;162;204;112.5;35;42;58;3.26;11;110;115",
-    "2026-10-01;177;222;125;16;42;66;3.28;13;110;120"
-  ].join("\n");
-  function billionaireExampleCsv(lang){
-    if (lang === "ru") return BILLIONAIRE_CSV;
-    const [header, ...records] = BILLIONAIRE_CSV.split("\n");
-    const names = header.split(";").map(name => i18nDataTerm(name, lang));
-    return [names.join(";"), ...records].join("\n");
-  }
-  function billionaireExampleRows(){
-    const [header, ...records] = CsvParser.create().readMatrix(BILLIONAIRE_CSV, ";").records;
-    const [dateField, ...names] = header;
-    return records.map(([date, ...values]) => Object.fromEntries([
-      [dateField, date], ...names.map((name, i) => [name, Number(values[i])])
-    ]));
   }
 
   const SAMPLES_RU = {
@@ -149,10 +113,6 @@
         {Месяц:"Дек",Регион:"Север",Продажи:246},{Месяц:"Дек",Регион:"Юг",Продажи:221},{Месяц:"Дек",Регион:"Запад",Продажи:178},{Месяц:"Дек",Регион:"Восток",Продажи:212}
       ]
     },
-    [BILLIONAIRE_DATASET]: {
-      name: BILLIONAIRE_NAME,
-      values: billionaireExampleRows()
-    },
     timeseries10: {
       name: "10 рядов × 200 дней",
       values: buildTimeseries10x200()
@@ -180,6 +140,8 @@
   const SAMPLES_BY_LANG = { ru: SAMPLES_RU, en: buildEnSamples(SAMPLES_RU) };
   const STARTER_DATASET = "starWars";
   const STARTER_PROJECT = globalThis.VizdataStarWarsProject;
+  // В старом файле примера записан bar. Меню и редактор используют обычные столбцы.
+  const STARTER_STATE = STARTER_PROJECT && { ...STARTER_PROJECT.state, chartType: "barSimple" };
   const STARTER_TEXTS_RU = {
     title: "Рейтинги фильмов «Звёздных войн»",
     subtitle: "Средние оценки пользователей IMDb для эпизодов I–IX",
@@ -191,12 +153,14 @@
   const EXAMPLE_PROJECTS = {
     ...(STARTER_PROJECT ? {
       [STARTER_DATASET]: {
-        ru: { name: "Звёздные войны 1", state: { ...STARTER_PROJECT.state, texts: starterProjectTexts("ru"), dataLocale: "ru-RU" } },
-        en: { name: "Star Wars 1", state: { ...STARTER_PROJECT.state, dataLocale: "en-US" } }
+        ru: { name: "Звёздные войны 1", state: { ...STARTER_STATE, texts: starterProjectTexts("ru"), dataLocale: "ru-RU" } },
+        en: { name: "Star Wars 1", state: { ...STARTER_STATE, dataLocale: "en-US" } }
       }
     } : {}),
     ...(globalThis.VizdataExampleProjects ?? {})
   };
+  // Сохранённые проекты могут ссылаться и на примеры, убранные из меню.
+  const MENU_EXAMPLE_IDS = Object.keys(EXAMPLE_PROJECTS).filter(id => EXAMPLE_PROJECTS[id].showInMenu !== false);
   for (const [id, example] of Object.entries(EXAMPLE_PROJECTS)) {
     for (const lang of ["ru", "en"]) {
       const { name, state: project } = example[lang];
@@ -212,7 +176,13 @@
   const DEFAULT_GRID_CELL_SIZE = 10;
   const CHROME_SUBTITLE_SIZE = 18;
   const LEGEND_LABEL_SIZE = 15;
+  const DEFAULT_LEGEND = {
+    titleShow: null, markerShape: "circle", markerHeight: 8,
+    lineLength: 24, lineThickness: 2, itemGap: 15, labelAlign: "center"
+  };
+  const DEFAULT_BUBBLE_LEGEND_GAP = 20;
   const DEFAULT_COLOR_SCHEME = "observable10";
+  const DEFAULT_MARK_COLOR = "#129A96";
   const DATA_LOCALES = { en: "en-US", ru: "ru-RU" };
   const numberDisplayDefault = () => ({ preset: "auto", custom: "", prefix: "", suffix: "" });
   const defaultState = () => ({
@@ -223,6 +193,7 @@
     csvFileName: "",
     dataLocale: DATA_LOCALES[i18nLang()],
     lineMissingValues: "gap",
+    histogram: { mode: "count", count: 10, width: null, bounds: "", density: false },
     facets: facetDefaults(),
     csv: { delimiter: ",", decimal: "" },
     fields: { x: sampleFieldName("Месяц"), y: sampleFieldName("Продажи"), series:"", pointLabel:"", pointSwapAxes: false },
@@ -240,13 +211,23 @@
     docGrid: { show: false, color: "#c8c8c3", opacity: 0.45, cellSize: DEFAULT_GRID_CELL_SIZE },
     style: {
       facets: facetStyleDefaults(),
+      globalNumberFormat: numberDisplayDefault(),
       axisNumberFormat: { decimal: ",", separator: "auto" },
-      markColor: "#ef4e23", backgroundColor: "#ffffff", scheme: DEFAULT_COLOR_SCHEME,
-      markStroke: { show: false, width: 1, color: "#000000" },
-      strokeWidth: 2, pointDiameter: 10, lollipopStemWidth: 2, lollipopHeadDiameter: 10,
+      markColor: DEFAULT_MARK_COLOR, backgroundColor: "#ffffff", scheme: DEFAULT_COLOR_SCHEME,
+      negativeBars: { enabled: true, color: "#E05250" },
+      markStroke: { show: false, width: 1, color: "#000000", opacity: 1 },
+      strokeWidth: 2, pointDiameter: 10, pointShape: "circle",
+      pointTick: { thickness: 2, width: 60, unit: "percent" },
+      lollipopStemWidth: 2, lollipopHeadDiameter: 10, lollipopHeadShape: "circle",
+      lollipopTick: { thickness: 2, width: 60, unit: "percent" },
+      bubble: {
+        maxDiameter: 40, showColorLegend: true, showSizeLegend: true, legendCount: 5,
+        legendTitle: "", legendTitleShow: true, legendLayout: "vertical", legendGap: DEFAULT_BUBBLE_LEGEND_GAP,
+        legendLabelPosition: "below", legendNumberFormat: numberDisplayDefault()
+      },
       areaOpacity: 0.45, innerRadius: 0,
       showLegend: true, showPoints: false,
-      legend: { markerShape: "circle", markerFontSize: LEGEND_LABEL_SIZE },
+      legend: { ...DEFAULT_LEGEND },
       // Оформление каждой надписи: шрифт, размер, цвет, жирность, наклон.
       text: {
         title:      textDefault({ size: 30, weight: 700, bold: true, lineHeight: { unit: "percent", value: 100 } }),
@@ -273,12 +254,25 @@
       markOpacity: 1, bgOpacity: 1, legendMarkerSize: 11,
       // Зазор между столбиками/линейками: в процентах от шага или в пикселях.
       barGap: { mode: "gap", unit: "percent", value: 60, fixedWidth: 24 },
+      histogramGap: { unit: "pixels", value: 1 },
+      bullet: {
+        first:  { unit: "percent", width: 60, color: "#b5d5ee", opacity: 1 },
+        second: { unit: "percent", width: 30, color: "#165a91", opacity: 1 }
+      },
+      dumbbell: {
+        first:  { shape: "circle", diameter: 12, tick: normalizePointTick({}) },
+        second: { shape: "circle", diameter: 12, tick: normalizePointTick({}) },
+        connector: { mode: "custom", color: "#999999", opacity: 0.65, width: 2 }
+      },
       // Раскраска рядов: схема или свои цвета по каждому ряду.
       colorMode: "scheme", seriesColors: {}, seriesOpacity: {},
       heatmap: {
         colorMode: "scheme",
         scheme: "viridis",
+        cellGap: 0, cornerRadius: 0,
         legendGradientLength: 200,
+        legendLabelPosition: "below",
+        legendNumberFormat: numberDisplayDefault(),
         legendTitleShow: true,
         stops: [
           { value: 0, color: "#440154" },
@@ -291,12 +285,12 @@
         show: false, position: "top_out", offsetX: 0, offsetY: 0,
         marker: false, markerSize: 6,
         markerStroke: false, markerStrokeColor: "#ffffff", markerStrokeWidth: 1, markerStrokeOpacity: 1,
-        point: { showName: true, showSeries: true, showX: true, showY: true, valuesOnly: false },
+        point: { showName: true, showSeries: true, showX: true, showY: true, showSize: true, valuesOnly: false },
         numberFormat: { decimal: ",", separator: "auto", grouping: true, ...numberDisplayDefault() }
       },
       pointProjections: {
-        x: pointProjectionDefault("#ef4e23"),
-        y: pointProjectionDefault("#ef4e23")
+        x: pointProjectionDefault(DEFAULT_MARK_COLOR),
+        y: pointProjectionDefault(DEFAULT_MARK_COLOR)
       },
       // Независимые концевые маркеры и подписи линий/областей.
       // Подпись = имя ряда (сверху) + значение (снизу); каждая часть со своим
@@ -347,8 +341,8 @@
     { key: "pointLabelSeries", label: "Точечная — ряд", pointOnly: true },
     { key: "pointLabelX",      label: "Точечная — значение X", pointOnly: true },
     { key: "pointLabelY",      label: "Точечная — значение Y", pointOnly: true },
-    { key: "endName",  label: "Концевая подпись — ряд" },
-    { key: "endValue", label: "Концевая подпись — значение" }
+    { key: "endName",  label: "Концевая подпись — ряд", lineEndOnly: true },
+    { key: "endValue", label: "Концевая подпись — значение", lineEndOnly: true }
   ];
 
   function textDefault(over){
@@ -397,10 +391,10 @@
       position: which === "y" ? "left" : "bottom",
       title:  { show: true, gap: 9, align: "center" },
       line:   { show: true,  color: "#000000", width: 1, opacity: 1 },
-      ticks:  { show: true,  width: 1, length: 5, step: null },
+      ticks:  { show: true,  color: "#000000", opacity: 1, width: 1, length: 5, step: null },
       labels: { show: true, align: "auto", padding: 5, skip: 0, divisions: 5, anchor: "last", numericStep: null, numericTicks: "", timeTicks: "", angle: 0, timeFormat: "auto", customTimeFormat: "", numberFormat: numberDisplayDefault() },
-      referenceLines: { min: false, max: false, mean: false, median: false, zero: false, opacity: REFERENCE_LINE_OPACITY, showLabels: true, labelPosition: "rightTop", custom: [] },
-      grid:   { show: true,  color: "#000000", width: 1, opacity: 0.1 },
+      referenceLines: { min: false, max: false, mean: false, median: false, zero: false, color: "#000000", opacity: REFERENCE_LINE_OPACITY, showLabels: true, labelPosition: "rightTop", custom: [] },
+      grid:   { show: true,  color: "#000000", width: 1, opacity: 0.1, position: "ticks", extent: "plot", continuous: false },
       range:  { min: null, max: null, start: "", end: "" }
     };
   }
@@ -459,8 +453,8 @@
     syncColorHexField(inp);
     hex.addEventListener("focus", () => hex.select());
     hex.addEventListener("input", () => {
-      const h = parseHexInput(hex.value);
-      if (h) commit(h);
+      // Короткий HEX раскрываем при подтверждении, чтобы не прерывать ввод шести цифр.
+      if (/^#?[0-9a-f]{6}$/i.test(hex.value.trim())) commit(parseHexInput(hex.value));
     });
     hex.addEventListener("change", () => {
       const h = parseHexInput(hex.value);
@@ -472,14 +466,16 @@
     });
   }
   function wrapColorInputWithHex(inp, onCommit){
-    if (inp.dataset.colorCtrl) {
-      const existing = inp.closest(".color-field")?.querySelector(".color-hex");
-      bindColorHexInput(inp, existing, onCommit);
-      return;
-    }
+    if (inp.dataset.colorCtrl) return;
     inp.dataset.colorCtrl = "1";
-    const swatch = document.createElement("span");
-    swatch.className = "color-ctrl-swatch";
+    let row = inp.closest(".row");
+    if (!row) {
+      row = document.createElement("div");
+      row.className = "row";
+      inp.replaceWith(row);
+      row.appendChild(inp);
+    }
+    row.classList.add("color-field");
     const hex = document.createElement("input");
     hex.type = "text";
     hex.className = "color-hex";
@@ -488,42 +484,7 @@
     hex.placeholder = "#RRGGBB";
     hex.title = L("HEX — вставьте цвет из Figma");
 
-    const row = inp.closest(".row");
-    const existingField = inp.closest(".color-field");
-
-    if (existingField) {
-      if (!existingField.querySelector(".color-hex")) existingField.appendChild(hex);
-      bindColorHexInput(inp, existingField.querySelector(".color-hex"), onCommit);
-      return;
-    }
-
-    if (row) {
-      const field = document.createElement("div");
-      field.className = "color-field";
-      const head = document.createElement("div");
-      head.className = "row color-field-head";
-      const label = row.querySelector(":scope > label");
-      const rest = [...row.children].filter(c => c !== inp && c !== label);
-      if (label) head.appendChild(label);
-      swatch.appendChild(inp);
-      head.appendChild(swatch);
-      rest.forEach(c => head.appendChild(c));
-      row.replaceWith(field);
-      field.appendChild(head);
-      field.appendChild(hex);
-    } else {
-      const parent = inp.parentNode;
-      const ref = inp.nextSibling;
-      const field = document.createElement("div");
-      field.className = "color-field";
-      const head = document.createElement("div");
-      head.className = "color-field-head";
-      swatch.appendChild(inp);
-      head.appendChild(swatch);
-      field.appendChild(head);
-      field.appendChild(hex);
-      parent.insertBefore(field, ref);
-    }
+    inp.after(hex);
     bindColorHexInput(inp, hex, onCommit);
   }
   function enhanceColorInputs(root){
@@ -571,12 +532,36 @@
     return out;
   }
 
+  function normalizeLegend(loaded, labelSize = LEGEND_LABEL_SIZE, base = DEFAULT_LEGEND){
+    const leg = { ...base, ...loaded };
+    // Старые проекты хранили кегль символа, а не его видимую высоту.
+    if (loaded && Object.hasOwn(loaded, "markerFontSize")) {
+      const fontSize = boundedNumber(loaded.markerFontSize, 6, 72, labelSize);
+      const ratio = leg.markerShape === "square" ? 0.337 : 0.43;
+      if (loaded.markerHeight == null) leg.markerHeight = Math.round(fontSize * ratio * 1000) / 1000;
+      if (loaded.itemGap == null) leg.itemGap = labelSize;
+    }
+    return {
+      titleShow: typeof leg.titleShow === "boolean" ? leg.titleShow : null,
+      markerShape: ["circle","square","line"].includes(leg.markerShape) ? leg.markerShape : base.markerShape,
+      markerHeight: boundedNumber(leg.markerHeight, 1, 200, base.markerHeight),
+      lineLength: boundedNumber(leg.lineLength, 1, 2000, base.lineLength),
+      lineThickness: boundedNumber(leg.lineThickness, 0.1, 200, base.lineThickness),
+      itemGap: boundedNumber(leg.itemGap, 0, Infinity, base.itemGap),
+      labelAlign: ["top","center","bottom"].includes(leg.labelAlign) ? leg.labelAlign : base.labelAlign
+    };
+  }
   // Глубокое слияние стиля (для шаблонов и загрузки проектов нового формата).
   function mergeStyle(base, loaded){
     loaded = loaded || {};
     const out = { ...base, ...loaded };
     out.facets = facetStyle({ ...base.facets, ...loaded.facets });
     out.markStroke = { ...base.markStroke, ...(loaded.markStroke || {}) };
+    out.markStroke.opacity = boundedNumber(out.markStroke.opacity, 0, 1, 1);
+    out.negativeBars = {
+      enabled: loaded.negativeBars?.enabled ?? base.negativeBars.enabled,
+      color: parseHexInput(loaded.negativeBars?.color) || base.negativeBars.color
+    };
     out.padding = mergePadding(base.padding, loaded.padding);
     out.valueLabels = { ...base.valueLabels, ...(loaded.valueLabels || {}) };
     const vl = out.valueLabels;
@@ -586,6 +571,7 @@
     if (legacyFormat && legacyFormat.separator == null) {
       vl.numberFormat.separator = legacyFormat.grouping === false ? "none" : "auto";
     }
+    out.globalNumberFormat = { ...base.globalNumberFormat, ...loaded.globalNumberFormat };
     out.axisNumberFormat = {
       ...base.axisNumberFormat,
       ...(legacyFormat ? { decimal: vl.numberFormat.decimal, separator: vl.numberFormat.separator } : {}),
@@ -596,6 +582,32 @@
     if (vl.offsetX == null) vl.offsetX = 0;
     if (vl.offsetY == null) vl.offsetY = 0;
     out.barGap = normalizeBarGap(base.barGap, loaded.barGap);
+    out.pointShape = out.pointShape === "tick" ? "tick" : "circle";
+    out.pointTick = normalizePointTick({ ...base.pointTick, ...loaded.pointTick });
+    out.lollipopHeadShape = out.lollipopHeadShape === "tick" ? "tick" : "circle";
+    out.lollipopTick = normalizePointTick({ ...base.lollipopTick, ...loaded.lollipopTick });
+    out.histogramGap = normalizeHistogramGap(loaded.histogramGap);
+    out.bullet = {};
+    out.dumbbell = {};
+    for (const key of ["first", "second"]) {
+      const bar = { ...base.bullet[key], ...loaded.bullet?.[key] };
+      bar.unit = bar.unit === "pixels" ? "pixels" : "percent";
+      bar.width = boundedNumber(bar.width, 1, bar.unit === "pixels" ? 200 : 100, base.bullet[key].width);
+      bar.opacity = boundedNumber(bar.opacity, 0, 1, 1);
+      out.bullet[key] = bar;
+      const point = { ...base.dumbbell[key], ...loaded.dumbbell?.[key] };
+      out.dumbbell[key] = {
+        shape: point.shape === "tick" ? "tick" : "circle",
+        diameter: boundedNumber(point.diameter, 0, 200, base.dumbbell[key].diameter),
+        tick: normalizePointTick({ ...base.dumbbell[key].tick, ...point.tick })
+      };
+    }
+    const connector = { ...base.dumbbell.connector, ...loaded.dumbbell?.connector };
+    if (!["first", "second", "min", "max", "custom"].includes(connector.mode)) connector.mode = "custom";
+    connector.width = boundedNumber(connector.width, 0, 20, base.dumbbell.connector.width);
+    connector.opacity = boundedNumber(connector.opacity, 0, 1, base.dumbbell.connector.opacity);
+    out.dumbbell.connector = connector;
+    out.bubble = normalizeBubbleStyle({ ...base.bubble, ...loaded.bubble });
     out.plotArea = { ...base.plotArea, ...(loaded.plotArea || {}) };
     const hm = loaded.heatmap || {};
     const baseStops = base.heatmap?.stops || [];
@@ -604,7 +616,11 @@
     out.heatmap = {
       colorMode: hm.colorMode || base.heatmap?.colorMode || "scheme",
       scheme: hm.scheme || base.heatmap?.scheme || "viridis",
+      cellGap: heatmapPixels(hm.cellGap ?? base.heatmap?.cellGap),
+      cornerRadius: heatmapPixels(hm.cornerRadius ?? base.heatmap?.cornerRadius),
       legendGradientLength: isNaN(len) ? defLen : Math.max(40, Math.min(800, len)),
+      legendLabelPosition: legendLabelPosition(hm.legendLabelPosition ?? base.heatmap?.legendLabelPosition),
+      legendNumberFormat: { ...base.heatmap.legendNumberFormat, ...hm.legendNumberFormat },
       legendTitleShow: hm.legendTitleShow !== false,
       stops: (hm.stops && hm.stops.length) ? hm.stops.map(s => ({ ...s })) : baseStops.map(s => ({ ...s }))
     };
@@ -623,7 +639,7 @@
         ...base.endMarkers.value, ...(lem.value || {}),
         numberFormat: {
           ...base.endMarkers.value.numberFormat,
-          ...(lem.value?.numberFormat || { prefix: vl.numberFormat.prefix, suffix: vl.numberFormat.suffix })
+          ...(lem.value?.numberFormat ?? (loaded.globalNumberFormat ? {} : { prefix: vl.numberFormat.prefix, suffix: vl.numberFormat.suffix }))
         }
       },
       left:  mergeEndSide(base.endMarkers.left, lem.left),
@@ -669,14 +685,24 @@
         position: l.position || b.position || (ax === "y" ? "left" : "bottom"),
         title:  { ...b.title,  ...(l.title  || {}) },
         line:   { ...b.line,   ...(l.line   || {}) },
-        ticks:  { ...b.ticks,  ...(l.ticks  || {}) },
+        ticks: {
+          ...b.ticks, ...l.ticks,
+          // В старых проектах засечки брали цвет и прозрачность линии оси.
+          color: l.ticks?.color ?? l.line?.color ?? b.ticks.color,
+          opacity: l.ticks?.opacity ?? l.line?.opacity ?? b.ticks.opacity
+        },
         labels: {
           ...b.labels, ...(l.labels || {}),
           align: ["auto", "left", "center", "right"].includes(l.labels?.align) ? l.labels.align : b.labels.align,
           numberFormat: { ...b.labels.numberFormat, ...(l.labels?.numberFormat || {}) }
         },
         referenceLines: { ...b.referenceLines, ...lines, labelPosition, custom },
-        grid:   { ...b.grid,   ...(l.grid   || {}) },
+        grid: {
+          ...b.grid, ...l.grid,
+          position: ["ticks", "between"].includes(l.grid?.position) ? l.grid.position : b.grid.position,
+          extent: ["plot", "labels"].includes(l.grid?.extent) ? l.grid.extent : b.grid.extent,
+          continuous: typeof l.grid?.continuous === "boolean" ? l.grid.continuous : b.grid.continuous
+        },
         range:  { ...b.range,  ...(l.range  || {}) }
       };
       if (loaded.hideAxisTitles && l.title?.show == null) {
@@ -697,12 +723,7 @@
     if (loaded.lollipopHeadDiameter == null && out.lollipopHeadSize != null)
       out.lollipopHeadDiameter = normalizeLollipopHeadDiameter({ lollipopHeadSize: out.lollipopHeadSize }, base.lollipopHeadDiameter ?? 10);
     delete out.lollipopHeadSize;
-    const leg = { ...(base.legend || { markerShape: "square" }), ...(loaded.legend || {}) };
-    const mf = leg.markerFontSize;
-    out.legend = {
-      markerShape: leg.markerShape === "circle" ? "circle" : "square",
-      markerFontSize: (mf == null || mf === "" || isNaN(+mf)) ? null : Math.max(6, Math.min(72, +mf))
-    };
+    out.legend = normalizeLegend(loaded.legend, out.text.legendLabel.size, base.legend);
     return out;
   }
 
@@ -710,7 +731,9 @@
   function migrateStyle(loaded){
     const base = defaultState().style;
     if (!loaded) return mergeStyle(base, {});
-    if ((loaded.text && loaded.axes) || loaded.hideAxisTitles) return mergeStyle(base, loaded);
+    if ((loaded.text && loaded.axes) || loaded.hideAxisTitles || loaded.negativeBars || loaded.bullet || loaded.dumbbell ||
+        loaded.bubble || loaded.pointShape || loaded.pointTick || loaded.lollipopHeadShape || loaded.lollipopTick ||
+        loaded.heatmap || loaded.legend || loaded.globalNumberFormat) return mergeStyle(base, loaded);
 
     const out = mergeStyle(base, {
       markColor: loaded.markColor, backgroundColor: loaded.backgroundColor, scheme: loaded.scheme || base.scheme,
@@ -738,7 +761,7 @@
     set("footer",     f.footer, loaded.footerSize, "#8a8a85");
 
     for (const ax of ["x","y"]) {
-      if (loaded.axisColor) out.axes[ax].line.color = loaded.axisColor;
+      if (loaded.axisColor) out.axes[ax].line.color = out.axes[ax].ticks.color = loaded.axisColor;
       if (loaded.axisWidth != null) { out.axes[ax].line.width = loaded.axisWidth; out.axes[ax].ticks.width = loaded.axisWidth; }
       if (loaded.gridColor) out.axes[ax].grid.color = loaded.gridColor;
       if (loaded.gridWidth != null) out.axes[ax].grid.width = loaded.gridWidth;
@@ -748,6 +771,7 @@
   }
 
   let state = defaultState();
+  let projectHistory;
   let currentView = null;
 
   /* ════════════════════════ ХЕЛПЕРЫ ════════════════════════ */
@@ -759,15 +783,23 @@
   }
 
   // Спецсимволы в текстах: в поле вводятся «знаки» (токены), при отрисовке — символы Unicode.
+  function uiIcon(name){
+    return `<svg class="ui-icon" viewBox="0 0 18 18" aria-hidden="true"><use href="#ui-${name}"/></svg>`;
+  }
   const TEXT_CHAR_ESCAPES = [
-    { token: "{br}",    char: "\n",      sign: "↵", hint: "перенос строки" },
-    { token: "{nbsp}",  char: "\u00A0",  sign: "·", hint: "неразрывный пробел" },
-    { token: "{shy}",   char: "\u00AD",  sign: "­", hint: "мягкий перенос (дефис при переносе)" },
-    { token: "{zwsp}",  char: "\u200B",  sign: "␣", hint: "место переноса (нулевая ширина)" },
-    { token: "{nbhy}",  char: "\u2011",  sign: "‑", hint: "неразрывный дефис" }
+    { token: "{br}",    char: "\n",     label: "Перенос строки" },
+    { token: "{nbsp}",  char: "\u00A0", label: "Неразрывный пробел" },
+    { token: "{shy}",   char: "\u00AD", label: "Мягкий перенос", hint: "мягкий перенос (дефис при переносе)" },
+    { token: "{zwsp}",  char: "\u200B", label: "Место переноса", hint: "место переноса (нулевая ширина)" },
+    { token: "{nbhy}",  char: "\u2011", label: "Неразрывный дефис" }
   ];
-  const TEXT_INPUT_IDS = ["title", "subtitle", "legendTitle", "axisTitleX", "axisTitleY", "comment", "footCopy", "footSrc"];
-  let textTokenTarget = null;
+  const TEXT_PANEL_BINDINGS = [
+    ["title","texts.title","text"],["subtitle","texts.subtitle","text"],
+    ["axisTitleX","texts.axisTitleX","text"],["axisTitleY","texts.axisTitleY","text"],
+    ["comment","texts.comment","text"],["footCopy","texts.footerCopyright","text"],
+    ["footSrc","texts.footerSources","text"]
+  ];
+  const TEXT_INPUT_IDS = [...TEXT_PANEL_BINDINGS.map(([id]) => id), "legendTitle", "bubbleLegendTitle"];
   function renderText(raw){
     if (raw == null) return "";
     let t = String(raw);
@@ -775,42 +807,249 @@
     for (const e of TEXT_CHAR_ESCAPES) t = t.split(e.token).join(e.char);
     return t.replace(/&nbsp;/gi, "\u00A0");
   }
-  function insertTextToken(token){
-    const active = document.activeElement;
-    const el = (active && TEXT_INPUT_IDS.includes(active.id))
-      ? active : (textTokenTarget || document.querySelector(".text-input"));
-    if (!el) return;
-    const start = el.selectionStart ?? el.value.length;
-    const end = el.selectionEnd ?? start;
-    const v = el.value;
-    el.value = v.slice(0, start) + token + v.slice(end);
-    const path = ({ title:"texts.title", subtitle:"texts.subtitle", legendTitle:"texts.legendTitle",
-      axisTitleX:"texts.axisTitleX", axisTitleY:"texts.axisTitleY", comment:"texts.comment", footCopy:"texts.footerCopyright",
-      footSrc:"texts.footerSources" })[el.id];
-    if (path) setPath(state, path, el.value);
-    const pos = start + token.length;
-    el.focus();
-    if (el.setSelectionRange) el.setSelectionRange(pos, pos);
-    render();
+  // Те же коды, что у renderText, включая старые варианты из файлов проектов.
+  const TEXT_CODE_PATTERN = new RegExp(
+    TEXT_CHAR_ESCAPES.map(({token}) => "\\{" + token.slice(1, -1) + "\\}").join("|") +
+    "|\\\\[nt]|&[Nn][Bb][Ss][Pp];", "g"
+  );
+  const textCodeUpdates = new WeakMap();
+  // В полях редактора — проценты, в проектах и шаблонах — доли от 0 до 1.
+  function opacityPercent(value){
+    return Number((boundedNumber(value, 0, 1, 1) * 100).toPrecision(15));
+  }
+  function readOpacity(field, fallback){
+    const percent = boundedNumber(field.value, 0, 100, NaN);
+    return Number.isFinite(percent) ? percent / 100 : fallback;
+  }
+  function commitOpacity(field, fallback){
+    const value = readOpacity(field, fallback);
+    field.value = opacityPercent(value);
+    return value;
+  }
+  function readControlValue(field, type){
+    if (field.type === "checkbox" || type === "bool") return field.checked;
+    if (type === "opacity") return readOpacity(field);
+    if (type === "numOrNull" && field.value.trim() === "") return null;
+    if (type === "num" || type === "numOrNull") {
+      const value = parseFloat(field.value);
+      return Number.isNaN(value) ? undefined : value;
+    }
+    return field.value;
+  }
+  function setControlValue(field, value, type = field.dataset?.type){
+    field.value = type === "opacity" ? opacityPercent(value) : value;
+    // Присваивание из проекта, истории или Типографа не вызывает input.
+    textCodeUpdates.get(field)?.();
+  }
+  function bindTextCodes(field){
+    const canHighlight = typeof field.createValueRange === "function" &&
+      typeof Highlight === "function" && globalThis.CSS?.highlights;
+    const paint = canHighlight ? textCodeRanges(field) : textCodeLayer(field);
+    let previous;
+    function update(){
+      const value = field.value;
+      if (value === previous) return;
+      previous = value;
+      paint(value, [...value.matchAll(TEXT_CODE_PATTERN)]);
+    }
+    textCodeUpdates.set(field, update);
+    field.addEventListener("input", update);
+    update();
+    return () => {
+      field.removeEventListener("input", update);
+      textCodeUpdates.delete(field);
+      paint("", []);
+    };
+  }
+  function textCodeRanges(field){
+    const codes = CSS.highlights.get("text-codes") || new Highlight();
+    if (!CSS.highlights.has("text-codes")) CSS.highlights.set("text-codes", codes);
+    let ranges = [];
+    return (value, matches) => {
+      for (const range of ranges) {
+        codes.delete(range);
+        range.disconnect?.();
+      }
+      ranges = matches.map(match => {
+        const range = field.createValueRange(match.index, match.index + match[0].length);
+        codes.add(range);
+        return range;
+      });
+    };
+  }
+  // В браузерах без диапазонов внутри полей рисуем текст под родным контролом.
+  // Курсор, выделение, прокрутка и ввод по-прежнему принадлежат самому полю.
+  function textCodeLayer(field){
+    const wrap = document.createElement("span");
+    wrap.className = "text-code-wrap";
+    field.before(wrap);
+    wrap.append(field);
+    const multiline = field.tagName === "TEXTAREA";
+    const layer = document.createElement("span");
+    layer.className = multiline ? "text-code-layer multiline" : "text-code-layer";
+    layer.setAttribute("aria-hidden", "true");
+    layer.translate = false;
+    function scroll(){
+      layer.scrollLeft = field.scrollLeft;
+      layer.scrollTop = field.scrollTop;
+    }
+    const size = new ResizeObserver(() => {
+      if (multiline) {
+        layer.style.width = field.clientWidth + "px";
+        layer.style.height = field.clientHeight + "px";
+      }
+      scroll();
+    });
+    return (value, matches) => {
+      if (!matches.length) {
+        size.disconnect();
+        field.removeEventListener("scroll", scroll);
+        layer.remove();
+        return;
+      }
+      const content = document.createDocumentFragment();
+      let start = 0;
+      for (const match of matches) {
+        const mark = document.createElement("mark");
+        mark.textContent = match[0];
+        content.append(value.slice(start, match.index), mark);
+        start = match.index + match[0].length;
+      }
+      content.append(value.slice(start), value.endsWith("\n") ? "\u200b" : "");
+      layer.replaceChildren(content);
+      if (!layer.parentNode) {
+        wrap.prepend(layer);
+        size.observe(field);
+        field.addEventListener("scroll", scroll);
+      }
+      scroll();
+    };
   }
   function buildTextCharUI(){
-    const hint = document.getElementById("textCharHint");
     const btns = document.getElementById("textCharBtns");
-    if (!hint || !btns) return;
-    hint.innerHTML = TEXT_CHAR_ESCAPES.map(e =>
-      `<li><code>${e.token}</code> <span aria-hidden="true">${e.sign}</span> — ${escHtml(L(e.hint))}</li>`
-    ).join("");
-    btns.innerHTML = TEXT_CHAR_ESCAPES.map(e =>
-      `<button type="button" data-token="${e.token}" title="${escHtml(e.token + " — " + L(e.hint))}">${e.sign}</button>`
-    ).join("");
-    btns.querySelectorAll("[data-token]").forEach(btn => {
-      btn.addEventListener("click", () => insertTextToken(btn.dataset.token));
+    if (!btns) return;
+    btns.innerHTML = TEXT_CHAR_ESCAPES.map(({token, label, hint}) => {
+      const name = token.slice(1, -1);
+      return `<tr>
+        <th scope="row" id="char-${name}">${escHtml(L(label))}</th>
+        <td><button type="button" aria-labelledby="char-${name}" data-token="${token}" title="${escHtml(L(hint || label))}">
+          <code>${token}</code>
+        </button></td>
+      </tr>`;
+    }).join("");
+  }
+  function insertTextAtCursor(field, text){
+    field.focus({ preventScroll:true });
+    field.setRangeText(text, field.selectionStart, field.selectionEnd, "end");
+    field.dispatchEvent(new Event("input", { bubbles:true }));
+  }
+  function clearPanelTexts(){
+    for (const [id, path] of TEXT_PANEL_BINDINGS) {
+      if (!["title", "subtitle", "comment", "footSrc", "footCopy"].includes(id)) continue;
+      setPath(state, path, "");
+      setControlValue(document.getElementById(id), "");
+    }
+    syncAxisTitlesFromFields(false);
+    projectHistory?.record();
+    render({ immediate:true });
+  }
+  function bindTextPanelActions(){
+    const dialog = document.getElementById("clearTextsDialog");
+    document.getElementById("clearTexts")?.addEventListener("click", () => dialog.showModal());
+    dialog?.querySelector("form").addEventListener("submit", event => {
+      if (event.submitter?.value === "clear") clearPanelTexts();
     });
+    document.getElementById("insertCopyright")?.addEventListener("click", () => {
+      insertTextAtCursor(document.getElementById("footCopy"), "©");
+    });
+    const btns = document.getElementById("textCharBtns");
+    const status = document.getElementById("textCharStatus");
+    if (!btns || !status) return;
+    document.querySelectorAll(".text-input").forEach(bindTextCodes);
+    let field = null;
+    document.addEventListener("focusin", ({target}) => {
+      if (!target.matches("input, textarea, select, [contenteditable]")) return;
+      field = target.matches(".text-input") ? target : null;
+      if (field) status.textContent = "";
+    });
+    // Сохраняем выделение при нажатии на кнопку или её подпись.
+    btns.addEventListener("mousedown", event => {
+      if (event.button === 0) event.preventDefault();
+    });
+    btns.addEventListener("click", event => {
+      const button = event.target.closest("tr")?.querySelector("button[data-token]");
+      if (!button) return;
+      if (!field?.getClientRects().length || field.matches(":disabled, [readonly]")) {
+        status.textContent = L("Поставьте курсор в текстовое поле.");
+        return;
+      }
+      insertTextAtCursor(field, button.dataset.token);
+    });
+  }
+  // Все списки меняют одну локаль проекта. Обработчик в «Данных» сохраняет
+  // прежнюю локаль для чтения CSV и создаёт один шаг в истории.
+  let syncDataLocalePickers = null;
+  function bindDataLocalePickers(){
+    const source = document.getElementById("dataLocale");
+    const pickers = document.querySelectorAll(".data-locale-picker");
+    for (const picker of pickers) {
+      picker.addEventListener("change", event => {
+        event.stopPropagation();
+        source.value = picker.value;
+        source.dispatchEvent(new Event("change", { bubbles:true }));
+      });
+    }
+    return () => {
+      // Локаль из загруженного проекта может дополнять стандартный список.
+      const options = Array.from(source.options);
+      for (const picker of pickers) {
+        if (picker.options.length !== options.length || options.some((option, i) =>
+          picker.options[i].value !== option.value || picker.options[i].text !== option.text)) {
+          picker.replaceChildren(...options.map(option => new Option(option.text, option.value)));
+        }
+        picker.value = source.value;
+      }
+    };
+  }
+
+  // Загружаем правила только при первом раскрытии подраздела.
+  let syncTypograph = null;
+  function setupTypograph(){
+    const panel = document.getElementById("typographRules");
+    if (!panel) return;
+    function load(){
+      if (panel.closest("[data-collapsed]")) return;
+      observer.disconnect();
+      const script = document.createElement("script");
+      script.src = "./js/typograph.js?v=9";
+      script.onload = () => { syncTypograph = VizTypograph.bind(panel); };
+      script.onerror = () => {
+        script.remove();
+        const retry = document.createElement("button");
+        retry.type = "button";
+        retry.className = "btn";
+        retry.textContent = "Загрузить правила повторно";
+        retry.onclick = () => { retry.disabled = true; load(); };
+        panel.replaceChildren(retry);
+      };
+      document.head.append(script);
+    }
+    const observer = new MutationObserver(load);
+    for (const selector of [".panel-group", ".section"]) {
+      observer.observe(panel.closest(selector), { attributeFilter:["data-collapsed"] });
+    }
+    load();
   }
   function currentValues(){
     return state.dataset === "__csv__" ? (state.csvValues||[]) : SAMPLES[state.dataset].values;
   }
+  function chartValues(){
+    if (isPairChart()) return pairData().rows;
+    if (state.chartType === "bubble") return bubbleRows(currentValues());
+    return currentValues();
+  }
   function plotValues(rows = currentValues()){
+    if (state.chartType === "bubble") return bubbleRows(rows);
     if (!isLineFamily(state.chartType)) return rows;
     const { x, y } = state.fields;
     const blank = value => value == null || (typeof value === "string" && value.trim() === "");
@@ -828,6 +1067,8 @@
       const raw = r[field];
       if (raw === "" || raw == null) return true;
       if (typeof raw === "number") return true;
+      // The source reader already converted every recognized number.
+      if (state.dataset === "__csv__" && state.csv.grouping) return false;
       const s = String(raw).trim();
       // ISO-даты и периоды вроде 2025-01 не считаем числовым полем (parseFloat("2025-01") === 2025).
       if (/^\d{4}-\d{2}(-\d{2})?([ T].*)?$/i.test(s)) return false;
@@ -835,30 +1076,41 @@
     });
   }
   // CSV-парсер переводит даты в ISO. Значения из проектов распознаём тем же способом.
-  function isTemporal(field){
-    const values = axisCategories(field);
+  function isDateColumn(values){
     return values.length > 0 && values.every(v => typeof v === "string" && /^\d{4}-/.test(v)
       && CsvParser.normalizeDate(v) !== null);
+  }
+  function isTemporal(field){
+    return isDateColumn(axisCategories(field));
   }
   function continuousFieldType(field){
     return isTemporal(field) ? "temporal" : isQuantitative(field) ? "quantitative" : "nominal";
   }
 
   /* ════════════════════════ СПЕЦИФИКАЦИЯ VEGA-LITE ════════════════════════ */
-  function isBarH(t){ return t === "barh" || t === "barhStack" || t === "barhStackNorm"; }
+  function isSimpleBar(t = state.chartType){ return t === "barSimple" || t === "barhSimple"; }
+  function isBarH(t){ return t === "barh" || t === "barhSimple" || t === "barhStack" || t === "barhStackNorm"; }
   function isLollipop(t){ return t === "lollipop" || t === "lollipopH"; }
+  function supportsNegativeHighlight(t = state.chartType){ return isSimpleBar(t) || isLollipop(t); }
   function isLollipopH(t){ return t === "lollipopH"; }
   function isBarStack(t){ return t === "barStack" || t === "barhStack" || t === "barStackNorm" || t === "barhStackNorm"; }
   function isBarStackNorm(t){ return t === "barStackNorm" || t === "barhStackNorm"; }
   function valueStackMode(t){ return isBarStackNorm(t) ? "normalize" : "zero"; }
   function isLineFamily(t){ return t === "line" || t === "lineStepBefore" || t === "lineStepAfter"; }
-  function isBarChart(t){ return t === "bar" || t === "barh" || isBarStack(t); }
+  function supportsLineEnds(t = state.chartType){ return isLineFamily(t) || t === "area"; }
+  function isBarChart(t){ return t === "bar" || t === "barh" || isSimpleBar(t) || isBarStack(t); }
+  function hasNoSeries(t = state.chartType){ return isSimpleBar(t) || t === "histogram"; }
   function categoryFieldType(field){
     // Столбики, леденцы и теплокарты сравнивают категории, даже если их имена — даты или числа.
     return usesCategoryGap(state.chartType) || isHeatmap(state.chartType) ? "nominal" : continuousFieldType(field);
   }
-  function usesCategoryGap(t){ return isBarChart(t) || isLollipop(t); }
+  function isBullet(t = state.chartType){ return t === "bullet" || t === "bulletH"; }
+  function isDumbbell(t = state.chartType){ return t === "dumbbell" || t === "dumbbellH"; }
+  function isPairChart(t = state.chartType){ return isBullet(t) || isDumbbell(t); }
+  function isPairH(t = state.chartType){ return t === "bulletH" || t === "dumbbellH"; }
+  function usesCategoryGap(t){ return isBarChart(t) || isLollipop(t) || isPairChart(t); }
   function isHeatmap(t){ return t === "heatmap"; }
+  function isPointChart(t){ return t === "point" || t === "bubble"; }
   // Ручной диапазон числовой оси: scale.clip не режет сегменты линии — нужен mark.clip.
   function quantAxisRangeActive(ch){
     const rg = state.style.axes[ch]?.range;
@@ -868,9 +1120,212 @@
     return hasMin || hasMax;
   }
   function valueAxisChannel(t = state.chartType){
-    if (isBarH(t) || isLollipopH(t)) return "x";
+    if (isBarH(t) || isLollipopH(t) || isPairH(t)) return "x";
     if (isHeatmap(t)) return null;
     return "y";
+  }
+  // В файлах проектов fields.x и fields.y хранят категорию и величину.
+  // Селекторы X и Y всегда относятся к горизонтали и вертикали на холсте.
+  function axesTransposed(t = state.chartType){
+    return isPointChart(t) ? !!state.fields.pointSwapAxes : valueAxisChannel(t) === "x";
+  }
+  function fieldControlKey(axis){
+    return axesTransposed() ? (axis === "x" ? "y" : "x") : axis;
+  }
+  function swapAxisAnnotations(){
+    [state.texts.axisTitleX, state.texts.axisTitleY] = [state.texts.axisTitleY, state.texts.axisTitleX];
+    const { axes, text } = state.style;
+    [axes.x.referenceLines, axes.y.referenceLines] = [axes.y.referenceLines, axes.x.referenceLines];
+    [text.referenceLabelX, text.referenceLabelY] = [text.referenceLabelY, text.referenceLabelX];
+    syncAxisTitleInputs();
+  }
+  function pairNames(){
+    return [state.fields.pairFirst, state.fields.pairSecond].map(v => String(v ?? ""));
+  }
+  function pairAxisTitle(){
+    return state.fields.pairMode === "columns" ? pairNames().filter(Boolean).join(" / ") : state.fields.y;
+  }
+  function automaticAxisTitle(which){
+    if (state.chartType === "histogram") return which === "x" ? histogramField() : histogramMeasure();
+    if (isPairChart() && which === valueAxisChannel()) return pairAxisTitle() || "";
+    return axisField(which)?.field ?? "";
+  }
+  function pairChoices(){
+    const f = state.fields;
+    if (f.pairMode === "columns") {
+      const excluded = new Set([f.x, ...facetFields()]);
+      return numericColumns().filter(name => !excluded.has(name));
+    }
+    const series = seriesField();
+    return series ? [...new Set(axisCategories(series, currentValues()).map(String))] : [];
+  }
+  function ensurePairFields(){
+    if (!isPairChart()) return;
+    const f = state.fields;
+    if (f.pairMode !== "columns") f.pairMode = "series";
+    [f.pairFirst, f.pairSecond] = pairNames();
+    if (f.pairFirst || f.pairSecond) return;
+    const choices = pairChoices();
+    if (choices.length === 2) [f.pairFirst, f.pairSecond] = choices;
+  }
+  // Служебные данные не занимают имён пользовательских столбцов и не попадают в CSV.
+  const PAIR = Symbol("pair");
+  function pairValueField(){
+    return state.fields.pairMode === "columns" ? state.fields.pairFirst : state.fields.y;
+  }
+  function pairData(){
+    const f = state.fields, names = pairNames(), wide = f.pairMode === "columns";
+    const dims = facetFields(), field = pairValueField();
+    const problem = warning => ({ rows: [], warning });
+    const choices = pairChoices();
+    if (!columns().includes(f.x) || (!wide && (!seriesField() || !columns().includes(field) || f.x === field))) {
+      return problem(L("Выберите категорию, значение и поле ряда."));
+    }
+    if (choices.length < 2) return problem(L("Для сравнения нужны два ряда или два числовых столбца."));
+    if (names[0] === names[1] || !names.every(name => name && choices.includes(name))) {
+      return problem(L("Выберите два разных ряда для сравнения."));
+    }
+    const groups = new Map();
+    for (const row of currentValues()) {
+      const category = row[f.x];
+      if (category == null || String(category).trim() === "") continue;
+      const index = wide ? 0 : names.indexOf(String(row[f.series] ?? ""));
+      if (index < 0) continue;
+      const key = dims.length ? JSON.stringify([category, ...dims.map(d => row[d] ?? "")]) : category;
+      for (let i = index; i <= (wide ? 1 : index); i++) {
+        const raw = row[wide ? names[i] : field];
+        if (raw == null || String(raw).trim() === "") continue;
+        if (!Number.isFinite(Number(raw))) return problem(L("В категории «{category}» ожидается число.", { category }));
+        if (!groups.has(key)) groups.set(key, { row, values: [null, null] });
+        const { values } = groups.get(key);
+        if (values[i] !== null) {
+          return problem(L("В категории «{category}» несколько значений ряда «{series}».", { category, series: names[i] }));
+        }
+        values[i] = Number(raw);
+      }
+    }
+    // Одна запись на измерение. Статистика осей учитывает оба ряда и одиночные значения.
+    const rows = [];
+    for (const { row, values } of groups.values()) {
+      for (const [index, value] of values.entries()) {
+        if (value === null) continue;
+        const item = { [f.x]: row[f.x], [field]: value, [PAIR]: { index, other: values[1 - index] } };
+        for (const dim of dims) item[dim] = row[dim];
+        rows.push(item);
+      }
+    }
+    return { rows, warning: rows.length ? "" : L("В выбранных рядах нет числовых значений.") };
+  }
+  function pairDataWarning(){ return pairData().warning; }
+  function chartDataWarning(){
+    if (state.chartType === "histogram") return histogramMessage(histogramData());
+    if (isPairChart()) return pairDataWarning();
+    return state.chartType === "bubble" ? bubbleDataWarning() : "";
+  }
+  function histogramField(){
+    const f = state.fields;
+    if (f.histogram && columns().includes(f.histogram)) return f.histogram;
+    const numbers = numericColumns();
+    return [f.y, f.x].find(name => numbers.includes(name)) || numbers[0] || f.y || columns()[0] || "";
+  }
+  function histogramDensity(){
+    return state.histogram.mode === "manual" && state.histogram.density === true;
+  }
+  function histogramMeasure(){
+    return L(histogramDensity() ? "Число наблюдений на единицу" : "Число наблюдений");
+  }
+  function switchHistogramTitles(previousType){
+    const config = state.histogram, f = state.fields, texts = state.texts;
+    if (state.chartType === "histogram") {
+      // Заголовок наблюдаемой величины перемещается на X, а на Y
+      // появляется частота. Запоминаем заголовки до смены вида.
+      config.previousTitles = { x: f.x, y: f.y, titleX: texts.axisTitleX, titleY: texts.axisTitleY };
+      const field = histogramField();
+      const title = field === f.y ? texts.axisTitleY : field === f.x ? texts.axisTitleX : null;
+      texts.axisTitleX = title || field;
+      texts.axisTitleY = histogramMeasure();
+    } else if (previousType === "histogram") {
+      const saved = config.previousTitles;
+      if (saved && saved.x === f.x && saved.y === f.y && !isPairChart() && !isHeatmap(state.chartType)) {
+        texts.axisTitleX = axesTransposed() ? saved.titleY : saved.titleX;
+        texts.axisTitleY = axesTransposed() ? saved.titleX : saved.titleY;
+      } else syncAxisTitlesFromFields(false);
+      delete config.previousTitles;
+    }
+    syncAxisTitleInputs();
+  }
+  function histogramData(rows = currentValues(), shared){
+    const field = histogramField();
+    const decimal = dataFormats().decimal;
+    // Интервалы определяются по всей таблице до деления на фасеты.
+    const globalBins = shared || histogramBins(currentValues().map(row => row[field]), state.histogram, decimal);
+    const bins = rows === currentValues() || globalBins.error ? globalBins
+      : histogramBins(rows.map(row => row[field]), { mode: "manual", bounds: globalBins.edges }, decimal);
+    const { edges, counts } = bins;
+    const density = histogramDensity();
+    const label = v => String(v).replace(".", decimal);
+    const values = counts.map((count, i) => {
+      const lo = edges[i], hi = edges[i + 1], mid = lo + (hi - lo) / 2;
+      const amount = density ? count / (hi - lo) : count;
+      const interval = "[" + label(lo) + "; " + label(hi) + (i === counts.length - 1 ? "]" : ")");
+      return { lo, hi, mid, count, amount, interval };
+    });
+    if (values.some(row => !Number.isFinite(row.amount))) return { ...bins, values: [], error: "precision" };
+    if (rows === currentValues() && !bins.error && bins.invalid === rows.length) return { ...bins, values: [], error: "empty" };
+    return { ...bins, values };
+  }
+  function histogramMessage(bins, summary = false){
+    const errors = {
+      empty: "В столбце нет числовых значений.",
+      count: "Укажите целое число интервалов от 1 до 500.",
+      width: "Ширина интервала должна быть больше нуля.",
+      bounds: "Укажите хотя бы две числовые границы.",
+      order: "Границы должны возрастать без повторов.",
+      limit: "Слишком много интервалов. Допускается до 500.",
+      precision: "Не удалось рассчитать интервалы. Проверьте границы и ширину."
+    };
+    if (bins.error) return L(errors[bins.error]);
+    const parts = [];
+    if (summary) parts.push(L("Интервалов — {bins}. Учтено наблюдений — {count}.", {
+      bins: bins.counts.length, count: bins.counts.reduce((sum, n) => sum + n, 0)
+    }));
+    if (bins.outside) parts.push(L("За пределами интервалов — {n}.", { n: bins.outside }));
+    if (bins.invalid) parts.push(L("Пустых или нечисловых значений — {n}.", { n: bins.invalid }));
+    return parts.join(" ");
+  }
+  function normalizeHistogramGap(gap){
+    const unit = gap?.unit === "percent" ? "percent" : "pixels";
+    const value = Number.isFinite(+gap?.value) ? Math.max(0, Math.min(unit === "percent" ? 95 : 500, +gap.value)) : 1;
+    return { unit, value };
+  }
+  function histogramOffsets(){
+    const { unit, value } = normalizeHistogramGap(state.style.histogramGap);
+    if (!value) return {};
+    // В пикселях отступ считаем уже по готовой шкале. При смене размера
+    // холста и в узких фасетах зазор не может поглотить весь интервал.
+    const span = "abs(scale('x', datum.hi) - scale('x', datum.lo))";
+    const inset = unit === "percent" ? span + " * " + (value / 200)
+      : "min(" + value / 2 + ", " + span + " * 0.475)";
+    return { xOffset: { expr: inset }, x2Offset: { expr: "-(" + inset + ")" } };
+  }
+  function pairColor(index){
+    const s = state.style, names = pairNames();
+    if (s.colorMode === "custom") {
+      if (isBullet()) return (index === 0 ? s.bullet.first : s.bullet.second).color;
+      if (Object.hasOwn(s.seriesColors, names[index])) return s.seriesColors[names[index]];
+    }
+    const palette = schemeColors(s.scheme || DEFAULT_COLOR_SCHEME, 2);
+    // У точек палитра следует исходному порядку рядов даже при их обмене.
+    if (isDumbbell()) {
+      const order = pairChoices();
+      if (order.indexOf(names[0]) > order.indexOf(names[1])) index = 1 - index;
+    }
+    return palette[index % palette.length];
+  }
+  function pairOpacity(index){
+    const s = state.style, name = pairNames()[index];
+    if (isBullet()) return (index === 0 ? s.bullet.first : s.bullet.second).opacity;
+    return Object.hasOwn(s.seriesOpacity, name) ? s.seriesOpacity[name] : 1;
   }
   function categoryAxisChannel(){
     for (const w of ["x", "y"]) {
@@ -882,6 +1337,7 @@
   function axisLabelsShow(which){
     const a = state.style.axes[which];
     if (a.labels.show != null) return a.labels.show;
+    if (state.chartType === "histogram") return true;
     const cat = categoryAxisChannel();
     return cat === which;
   }
@@ -1033,7 +1489,7 @@
     const hm = state.style.heatmap || {};
     const showTitle = hm.legendTitleShow !== false;
     const { min, max } = heatmapScaleExtent(valField);
-    const fmt = vegaFormatNumberExpr("datum.value");
+    const fmt = vegaFormatNumberExpr("datum.value", scaleLegendNumberFormat(hm.legendNumberFormat));
     const labelExpr = min === max
       ? fmt
       : `(abs(datum.value - ${min}) < 1e-6 || abs(datum.value - ${max}) < 1e-6) ? (${fmt}) : ''`;
@@ -1125,26 +1581,46 @@
     const width = Number(outline.width ?? 1);
     return {
       stroke: outline.show ? (outline.color || "#000000") : null,
+      strokeOpacity: outline.opacity ?? 1,
       strokeWidth: outline.show && Number.isFinite(width) ? Math.max(0, Math.min(20, width)) : 0
     };
   }
   function syncMarkStrokeUI(){
     const enabled = !!state.style.markStroke?.show;
-    document.querySelectorAll("[data-path='style.markStroke.width'], [data-path='style.markStroke.color']")
+    document.querySelectorAll("#markStrokeRows input:not([type=checkbox])")
       .forEach(el => { el.disabled = !enabled; });
   }
 
-  function markDef(){
+  function heatmapPixels(value){
+    return Number.isFinite(+value) ? Math.max(0, +value) : 0;
+  }
+  function heatmapMark(){
+    const s = state.style;
+    const mark = { type:"rect", ...markStrokeDef(), fillOpacity:s.markOpacity, tooltip:true };
+    const gap = heatmapPixels(s.heatmap.cellGap);
+    const radius = heatmapPixels(s.heatmap.cornerRadius);
+    if (!gap && !radius) return mark;
+    // Keep cells centered in the live bands. Two half-strokes share the gap.
+    const inset = gap ? gap + mark.strokeWidth : 0;
+    const width = `max(0.25, bandwidth('x') - ${inset})`;
+    const height = `max(0.25, bandwidth('y') - ${inset})`;
+    if (gap) {
+      mark.width = { expr:width };
+      mark.height = { expr:height };
+    }
+    if (radius) mark.cornerRadius = { expr:`min(${radius}, min(${width}, ${height}) / 2)` };
+    return mark;
+  }
+
+  function markDef(rows, encoding){
     const s = state.style, t = state.chartType, mo = s.markOpacity;
     const barW = barFixedMarkWidth();
-    if (t==="bar" || t==="barStack" || t==="barStackNorm") {
+    if (t === "histogram") return withPlotClip({ type: "rect", ...markStrokeDef(),
+      color: s.markColor, fillOpacity: mo, ...histogramOffsets() });
+    if (isBarChart(t)) {
       const m = { type:"bar", ...markStrokeDef(), color:s.markColor, fillOpacity:mo, tooltip:true };
-      if (barW != null) m.width = barW;
-      return withPlotClip(m);
-    }
-    if (t==="barh" || t==="barhStack" || t==="barhStackNorm") {
-      const m = { type:"bar", ...markStrokeDef(), orient:"horizontal", color:s.markColor, fillOpacity:mo, tooltip:true };
-      if (barW != null) m.height = barW;
+      if (isBarH(t)) m.orient = "horizontal";
+      if (barW != null) m[isBarH(t) ? "height" : "width"] = barW;
       return withPlotClip(m);
     }
     if (isLineFamily(t)) {
@@ -1155,9 +1631,21 @@
       return withPlotClip(m);
     }
     if (t==="area")  return withPlotClip({ type:"area", ...markStrokeDef(), color:s.markColor, fillOpacity:s.areaOpacity, line:{color:s.markColor, strokeWidth:s.strokeWidth, opacity:mo}, tooltip:true });
-    if (t==="point") return withPlotClip({ type:"point", filled:true, color:s.markColor, size:Math.max(0, s.pointDiameter) ** 2, ...markStrokeDef(), fillOpacity:mo, tooltip:true });
-    if (isLollipop(t)) return withPlotClip({ type:"point", ...markStrokeDef(), filled:true, color:s.markColor, size: lollipopHeadVegaSize() || lollipopHeadAreaFromDiameter(10), tooltip:true });
-    if (isHeatmap(t)) return { type:"rect", ...markStrokeDef(), opacity: mo, tooltip:true };
+    if (t === "point") {
+      const shape = s.pointShape === "tick"
+        ? { type: "tick", ...pointTickGeometry(encoding || pointChartXYEnc(), rows) }
+        : { type: "point", size: Math.max(0, s.pointDiameter) ** 2 };
+      return withPlotClip({ ...shape, filled: true, color: s.markColor, ...markStrokeDef(), fillOpacity: mo, tooltip: true });
+    }
+    if (t==="bubble") return withPlotClip({ type:"circle", color:s.markColor, ...markStrokeDef(), opacity:1, fillOpacity:mo, tooltip:true });
+    if (isLollipop(t)) {
+      const enc = encoding || encodingDef();
+      const shape = s.lollipopHeadShape === "tick"
+        ? { type: "tick", ...tickGeometry(enc, isLollipopH(t) ? "y" : "x", s.lollipopTick) }
+        : { type: "point", size: lollipopHeadVegaSize() };
+      return withPlotClip({ ...shape, ...lollipopMarkStyle(enc), ...markStrokeDef(), filled:true, opacity:1, fillOpacity:mo });
+    }
+    if (isHeatmap(t)) return heatmapMark();
   }
 
   function lollipopStemWidth(){
@@ -1186,52 +1674,32 @@
     const d = lollipopHeadDiameter();
     return d > 0 ? lollipopHeadAreaFromDiameter(d) : 0;
   }
-  function lollipopHeadRadius(){
-    const d = lollipopHeadDiameter();
-    return d > 0 ? d / 2 : 0;
+  function lollipopHeadHalfExtent(){
+    const s = state.style;
+    return (s.lollipopHeadShape === "tick" ? s.lollipopTick.thickness : lollipopHeadDiameter()) / 2;
   }
-  // Леденцовая: ножка (rule от 0 до значения) + головка (point на конце). 0 = скрыть часть.
+  function lollipopMarkStyle(enc){
+    const s = state.style;
+    return { tooltip:true, ...(enc.color ? {} : { color:s.markColor }) };
+  }
+  // Ножка от нуля до значения и головка с центром в конце ножки.
   function lollipopChartLayers(enc = encodingDef()){
-    const s = state.style, t = state.chartType, mo = s.markOpacity ?? 1;
+    const s = state.style;
     const stemW = lollipopStemWidth();
-    const headD = lollipopHeadDiameter();
-    const headVegaSize = lollipopHeadVegaSize();
-    const series = seriesField();
-    const colorEnc = series
-      ? { field: series, type: "nominal", scale: seriesScale(series), legend: null }
-      : null;
-    const stemEnc = {}, headEnc = {};
-    if (isLollipopH(t)) {
-      stemEnc.y = enc.y; stemEnc.x = enc.x; stemEnc.x2 = { datum: 0 };
-      headEnc.y = enc.y; headEnc.x = enc.x;
-    } else {
-      stemEnc.x = enc.x; stemEnc.y = enc.y; stemEnc.y2 = { datum: 0 };
-      headEnc.x = enc.x; headEnc.y = enc.y;
-    }
-    if (colorEnc) { stemEnc.color = colorEnc; headEnc.color = colorEnc; }
     const layers = [];
     if (stemW > 0) {
       layers.push({
-        mark: withPlotClip({
-          type: "rule", strokeWidth: stemW, opacity: mo, tooltip: true,
-          ...(colorEnc ? {} : { stroke: withAlpha(s.markColor, mo) })
-        }),
-        encoding: stemEnc
+        mark: withPlotClip({ type: "rule", strokeWidth:stemW, opacity:s.markOpacity ?? 1, ...lollipopMarkStyle(enc) }),
+        encoding: { ...enc, [isLollipopH(state.chartType) ? "x2" : "y2"]: { datum: 0 } }
       });
     }
-    if (headD > 0) {
-      layers.push({
-        mark: withPlotClip({
-          type: "point", ...markStrokeDef(), filled: true, size: headVegaSize, opacity: mo, tooltip: true,
-          ...(colorEnc ? {} : { color: s.markColor, fill: withAlpha(s.markColor, mo) })
-        }),
-        encoding: headEnc
-      });
+    if (s.lollipopHeadShape === "tick" || lollipopHeadDiameter() > 0) {
+      layers.push({ mark: markDef(undefined, enc), encoding: enc });
     }
     if (!layers.length) {
       layers.push({
         mark: withPlotClip({ type: "point", opacity: 0, size: 1, tooltip: true }),
-        encoding: headEnc
+        encoding: enc
       });
     }
     return layers;
@@ -1245,7 +1713,7 @@
   function syncAxisTitleInputs(){
     for (const key of ["axisTitleX", "axisTitleY"]) {
       const input = document.getElementById(key);
-      if (input) input.value = state.texts[key] ?? "";
+      if (input) setControlValue(input, state.texts[key] ?? "");
     }
   }
   // Поля «Заголовок оси X/Y» ← имена выбранных столбцов (onlyIfEmpty: не затирать свой текст).
@@ -1254,7 +1722,7 @@
       const key = `axisTitle${which.toUpperCase()}`;
       const raw = state.texts[key];
       if (onlyIfEmpty && (raw === "" || renderText(raw ?? "").trim())) continue;
-      state.texts[key] = axisField(which)?.field ?? "";
+      state.texts[key] = automaticAxisTitle(which);
     }
     syncAxisTitleInputs();
   }
@@ -1264,7 +1732,8 @@
   const DATA_FORMATS = new Map();
   const NUMBER_FORMAT_PRESETS = [
     ["auto", "Автоматически"],
-    ["integer", "Целое число", ",.0f"],
+    ["integerPlain", "Целое число без разделителей", ".0f"],
+    ["integerGrouped", "Целое число с разделителем", ",.0f"],
     ["fixed1", "Один знак после запятой", ",.1f"],
     ["fixed2", "Два знака после запятой", ",.2f"],
     ["percent", "Проценты", ".0%"],
@@ -1279,7 +1748,7 @@
       const number = new Intl.NumberFormat(locale);
       const numberParts = Object.fromEntries(number.formatToParts(12345.6).map(p => [p.type, p.value]));
       const dateOptions = { timeZone: "UTC", calendar: "gregory" };
-      const date = new Intl.DateTimeFormat(locale, { ...dateOptions, numberingSystem: "latn", day: "2-digit", month: "2-digit", year: "numeric" });
+      const date = CsvParser.dateFormatter(locale);
       const dateParts = date.formatToParts(0);
       const dateTokens = { day: "%d", month: "%m", year: "%Y" };
       const datePattern = dateParts.map(p => dateTokens[p.type] ?? p.value.replace(/%/g, "%%")).join("");
@@ -1296,6 +1765,7 @@
       DATA_FORMATS.set(locale, {
         decimal: numberParts.decimal,
         thousands: new Intl.Locale(locale).language === "ru" ? " " : (numberParts.group ?? ""),
+        hour12: new Intl.DateTimeFormat(locale, { hour: "numeric" }).resolvedOptions().hour12,
         date,
         dateInput: new RegExp(`^${dateInput}(?<time>[ T]\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?(?:Z|[+-]\\d{2}:?\\d{2})?)?$`),
         time: {
@@ -1315,23 +1785,79 @@
     try { return Intl.NumberFormat.supportedLocalesOf(value)[0] || fallback; }
     catch { return fallback; }
   }
+  // Роль меняет вывод чисел и дат, не перезаписывая формат в проекте и истории.
+  // У автономного генератора нет переключателя ролей.
+  let useLocaleFormats = false;
+  function setFormatRole(role){
+    const automatic = role === "author";
+    if (useLocaleFormats === automatic) return;
+    useLocaleFormats = automatic;
+    syncNumberFormatControls();
+    if (renderGen) render();
+  }
+  function numberSeparatorSettings(f){
+    // В прежних проектах один переключатель управлял обоими разделителями.
+    const legacy = f.separator ?? (f.grouping === false ? "none" : "auto");
+    return {
+      thousands: f.separators?.thousands ?? legacy,
+      decimal: f.separators?.decimal ?? (legacy === "auto" ? "auto" : f.decimal === "," ? "," : ".")
+    };
+  }
   function normalizeNumberFormat(f = {}){
     const separators = { none: "", space: " ", nbsp: "\u00a0", narrow: "\u202f", comma: ",", dot: "." };
-    const separator = f.separator ?? (f.grouping === false ? "none" : "auto");
-    const auto = separator === "auto";
+    const settings = numberSeparatorSettings(f);
     const regional = dataFormats();
-    const decimal = auto ? regional.decimal : (f.decimal === "," ? "," : ".");
-    const thousands = auto ? regional.thousands : (separators[separator] ?? (decimal === "," ? " " : ","));
-    return { ...f, decimal, thousands, grouping: thousands !== "", prefix: String(f.prefix ?? ""), suffix: String(f.suffix ?? "") };
+    const decimal = settings.decimal === "auto" ? regional.decimal : settings.decimal;
+    const thousands = settings.thousands === "auto" ? regional.thousands : (separators[settings.thousands] ?? regional.thousands);
+    // В прежних проектах один вариант «Целое число» следовал настройке разделителя.
+    const preset = f.preset === "integer" ? (thousands ? "integerGrouped" : "integerPlain") : f.preset;
+    return { ...f, preset, decimal, thousands, grouping: thousands !== "", prefix: String(f.prefix ?? ""), suffix: String(f.suffix ?? "") };
+  }
+  // В старых проектах индивидуальные форматы уже записаны без флага independent.
+  function hasOwnNumberFormat(local){
+    return !!(local?.independent || local?.separators || (local?.preset && local.preset !== "auto") || local?.prefix || local?.suffix);
+  }
+  function displayNumberFormat(local){
+    return hasOwnNumberFormat(local) ? local : state.style.globalNumberFormat;
+  }
+  function resolvedNumberFormat(local, separators = state.style.valueLabels.numberFormat){
+    if (useLocaleFormats) return normalizeNumberFormat(numberDisplayDefault());
+    const { decimal, separator, grouping } = separators;
+    return normalizeNumberFormat({ decimal, separator, grouping, ...displayNumberFormat(local) });
   }
   function valueLabelNumberFormat(){
-    return normalizeNumberFormat(state.style.valueLabels?.numberFormat);
+    const format = resolvedNumberFormat(state.style.valueLabels.numberFormat);
+    if (state.chartType === "histogram" && histogramDensity() && format.preset === "auto") {
+      format.preset = "custom";
+      format.custom = ".4~g";
+    }
+    return format;
   }
-  function axisNumberFormat(which){
-    return normalizeNumberFormat({ ...state.style.axisNumberFormat, ...state.style.axes[which]?.labels.numberFormat });
+  function axisNumberFormat(which, ticks){
+    const format = resolvedNumberFormat(state.style.axes[which]?.labels.numberFormat, state.style.axisNumberFormat);
+    if (state.chartType === "histogram" && ticks?.length && format.preset === "auto") {
+      // Не позволяем дробным границам сливаться в одинаковые подписи.
+      let step = Infinity;
+      for (let i = 1; i < ticks.length; i++) step = Math.min(step, Math.abs(ticks[i] - ticks[i - 1]));
+      if (step < 0.1) {
+        const precision = Math.max(2, 1 - Math.floor(Math.log10(step)));
+        format.preset = "custom";
+        format.custom = precision > 12 ? ".8~g" : (format.grouping ? "," : "") + "." + precision + "~f";
+      }
+    }
+    return format;
   }
   function endLabelNumberFormat(){
-    return normalizeNumberFormat({ ...state.style.valueLabels.numberFormat, ...state.style.endMarkers.value.numberFormat });
+    return resolvedNumberFormat(state.style.endMarkers.value.numberFormat);
+  }
+  function scaleLegendNumberFormat(local){
+    const format = resolvedNumberFormat(local);
+    // Границы шкалы могут отличаться только в третьем и последующих знаках.
+    if (format.preset === "auto" || (format.preset === "custom" && (!format.custom || !validCustomNumberFormat(format.custom)))) {
+      format.preset = "custom";
+      format.custom = format.grouping ? ",.15~g" : ".15~g";
+    }
+    return format;
   }
   function chartNumberFormatLocaleDef(format = valueLabelNumberFormat()){
     return {
@@ -1342,10 +1868,19 @@
       numerals: ["0","1","2","3","4","5","6","7","8","9"]
     };
   }
+  const NUMBER_SPEC = /^(?:(?:.)?[<>=^])?[+ (\-]?[$#]?0?(\d+)?(,)?(?:\.(\d+))?~?([bcdefgnoprsxX%])?$/;
   function validCustomNumberFormat(spec){
     if (typeof spec !== "string") return false;
-    const match = /^(?:(?:.)?[<>=^])?[+ (\-]?[$#]?0?(\d+)?[,]?(?:\.\d+)?~?[bcdefgnoprsxX%]?$/.exec(spec);
+    const match = NUMBER_SPEC.exec(spec);
     return Boolean(match && spec.length <= 32 && Number(match[1] || 0) <= 100);
+  }
+  function numberSeparatorUsage(spec){
+    const [, , group, precision, type] = NUMBER_SPEC.exec(spec);
+    return {
+      thousands: type !== "c" && (!!group || type === "n"),
+      decimal: !["b","c","d","o","x","X"].includes(type) &&
+        !(["e","f","%"].includes(type) && Number(precision) === 0)
+    };
   }
   function chartFormatSpec(percent, format){
     if (format.preset === "custom" && format.custom && validCustomNumberFormat(format.custom)) return format.custom;
@@ -1358,7 +1893,9 @@
     const key = JSON.stringify([decimal, thousands]);
     let locale = NUMBER_LOCALES.get(key);
     if (!locale) {
-      locale = vega.formatLocale(chartNumberFormatLocaleDef({ decimal, thousands, grouping: Boolean(thousands) }));
+      // При пустом массиве групп Vega теряет цифры перед запятой в форматах вроде ,.2f.
+      // Пустая строка thousands соединяет тройки цифр без разделителя.
+      locale = vega.formatLocale(chartNumberFormatLocaleDef({ decimal, thousands, grouping: true }));
       NUMBER_LOCALES.set(key, locale);
     }
     return prefix + locale.format(spec)(+value) + suffix;
@@ -1366,7 +1903,9 @@
   if (typeof vega !== "undefined") vega.expressionFunction("vizdataNumber", formatChartNumber);
 
   function numberFormatArgs(format, percent){
-    return [chartFormatSpec(percent, format), format.decimal, format.thousands, format.prefix, format.suffix];
+    const thousands = format.preset === "integerGrouped" && !format.thousands
+      ? dataFormats().thousands || " " : format.thousands;
+    return [chartFormatSpec(percent, format), format.decimal, thousands, format.prefix, format.suffix];
   }
   function vegaFormatNumberExpr(valueExpr, format = valueLabelNumberFormat(), percent = false){
     const args = numberFormatArgs(format, percent).map(value => JSON.stringify(value)).join(", ");
@@ -1394,6 +1933,8 @@
 
   // Поле серии (цвет/группировка), если задано и отличается от осей.
   function seriesField(){
+    // Keep the mapping for a return to a grouped chart, but never encode it here.
+    if (hasNoSeries()) return null;
     const s = state.fields.series, x = state.fields.x, y = state.fields.y;
     if (!isHeatmap(state.chartType) && facetFields().includes(s)) return null;
     return (s && s !== x && s !== y && columns().includes(s)) ? s : null;
@@ -1413,13 +1954,13 @@
     syncPointChartUI();
   }
   function autoMapFields(cols){
-    if (state.dataset === BILLIONAIRE_DATASET) {
-      return { x: cols[0], y: cols[1], series: "", pointLabel: "" };
-    }
     const quant = cols.filter(c => isQuantitative(c));
     const nominal = cols.filter(c => !isQuantitative(c));
     let xCol, yCol, seriesCol = "", pointLabel = "";
-    if (quant.length >= 2) {
+    if (isSimpleBar()) {
+      xCol = nominal[0] || cols[0];
+      yCol = quant.find(c => c !== xCol) || cols.find(c => c !== xCol) || xCol;
+    } else if (quant.length >= 2) {
       xCol = quant[0]; yCol = quant[1];
       if (nominal[0]) pointLabel = nominal[0];
       if (nominal[1]) seriesCol = nominal[1];
@@ -1430,6 +1971,53 @@
     }
     return { x: xCol, y: yCol, series: seriesCol, pointLabel };
   }
+  // В длинной таблице сравниваем значения одного поля, в широкой — два
+  // числовых столбца. Не меняем уже настроенную привязку при смене вида.
+  function autoMapPairFields(){
+    const f = state.fields;
+    const facets = facetFields();
+    const cols = populatedCsvColumns(columns(), 2).filter(col => !facets.includes(col));
+    const validSeries = cols.includes(f.series) && cols.includes(f.x) && cols.includes(f.y)
+      && new Set([f.x, f.y, f.series]).size === 3 && isQuantitative(f.y);
+    const scatterMapping = !f.pairMode && cols.includes(f.pointLabel) && isQuantitative(f.x);
+    if ((f.pairMode === "columns" && cols.includes(f.x)) || (validSeries && !scatterMapping)) {
+      f.pairMode ||= "series";
+      ensurePairFields();
+      return;
+    }
+    if (!cols.length) return;
+    const numbers = cols.filter(isQuantitative);
+    // В фасетах одна категория может встречаться в каждой ячейке сетки.
+    const repeats = col => {
+      const keys = new Set();
+      for (const row of currentValues()) {
+        const key = JSON.stringify([row[col], ...facets.map(dim => row[dim])]);
+        if (keys.has(key)) return true;
+        keys.add(key);
+      }
+      return false;
+    };
+    const nominal = cols.find(col => !numbers.includes(col));
+    const category = !nominal || (cols[0] !== nominal && repeats(nominal) && repeats(cols[0]))
+      ? cols[0] : nominal;
+    const values = numbers.filter(col => col !== category);
+    f.x = category;
+    if (values.length >= 2 && !repeats(category)) {
+      f.pairMode = "columns";
+    } else {
+      f.pairMode = "series";
+      // Если оба столбца числовые, у поля ряда (например, года) обычно
+      // меньше уникальных значений. При равенстве сохраняем порядок таблицы.
+      f.series = cols.find(col => col !== category && !numbers.includes(col)) || "";
+      if (!f.series && values.length >= 2) {
+        const sizes = values.map(col => axisCategories(col).length);
+        const minimum = Math.min(...sizes.filter(n => n >= 2));
+        f.series = values[sizes.indexOf(minimum)] || values[0];
+      }
+      f.y = values.find(col => col !== f.series) || f.y;
+    }
+    ensurePairFields();
+  }
   function ensureStackedBarSeries(){
     if (!isBarStack(state.chartType) || seriesField()) return;
     const cols = columns(), x = state.fields.x, y = state.fields.y;
@@ -1439,6 +2027,86 @@
     const fs = document.getElementById("fieldSeries");
     if (fs) fs.value = auto;
   }
+  function boundedNumber(value, min, max, fallback){
+    return value !== "" && value != null && Number.isFinite(+value) ? Math.min(max, Math.max(min, +value)) : fallback;
+  }
+  function legendLabelPosition(value){
+    return value === "above" || value === "sides" ? value : "below";
+  }
+  function normalizeBubbleStyle(style){
+    return {
+      ...style,
+      legendTitle: String(style.legendTitle ?? ""),
+      legendTitleShow: style.legendTitleShow !== false,
+      legendLayout: style.legendLayout === "horizontal" ? "horizontal" : "vertical",
+      legendLabelPosition: legendLabelPosition(style.legendLabelPosition),
+      legendNumberFormat: { ...numberDisplayDefault(), ...style.legendNumberFormat },
+      legendGap: Number.isFinite(style.legendGap) ? Math.max(0, Math.round(style.legendGap)) : DEFAULT_BUBBLE_LEGEND_GAP,
+      showColorLegend: style.showColorLegend !== false,
+      showSizeLegend: style.showSizeLegend !== false,
+      maxDiameter: boundedNumber(style.maxDiameter, 1, 200, 40),
+      legendCount: Math.round(boundedNumber(style.legendCount, 2, 12, 5))
+    };
+  }
+  function numericColumns(){
+    return columns().filter(field => isQuantitative(field)
+      && currentValues().some(row => row[field] != null && row[field] !== ""));
+  }
+  function chooseBubbleSizeField(){
+    const fields = state.fields;
+    const choices = numericColumns();
+    if (choices.includes(fields.size)) return;
+    const bound = [fields.x, fields.y, fields.series, fields.pointLabel, ...facetFields()];
+    fields.size = choices.find(field => !bound.includes(field)) || "";
+  }
+  function bubbleRows(rows){
+    const { x, y, size } = state.fields;
+    if (!size) return [];
+    const filled = v => v != null && (typeof v !== "string" || v.trim() !== "");
+    return rows.filter(r => filled(r[x]) && filled(r[y]) && Number.isFinite(+r[size]) && +r[size] > 0);
+  }
+  function bubbleDataWarning(){
+    if (state.chartType !== "bubble") return "";
+    if (!state.fields.size || !columns().includes(state.fields.size)) {
+      return L("Выберите числовой столбец для размера кругов.");
+    }
+    const rows = currentValues();
+    const n = rows.length - bubbleRows(rows).length;
+    return n ? L("Пропущено строк: {n}. Нужны обе координаты и размер больше нуля.", { n }) : "";
+  }
+  function bubbleSizeExtent(){
+    let min = Infinity, max = 0;
+    for (const row of bubbleRows(currentValues())) {
+      const value = Number(row[state.fields.size]);
+      min = Math.min(min, value);
+      max = Math.max(max, value);
+    }
+    return { min: max ? min : 0, max };
+  }
+  // Все фасеты и образцы в легенде используют один масштаб площади.
+  // Ограничиваем диаметр на узком холсте, чтобы уместить весь ряд образцов.
+  function bubbleGeometry(width = frameContentW, forLegend = false){
+    const { min, max } = bubbleSizeExtent();
+    const style = normalizeBubbleStyle(state.style.bubble);
+    const count = min === max ? 1 : style.legendCount;
+    const samples = Array.from({ length: count }, (_, i) => {
+      const value = i === count - 1 ? max : min + (max - min) * (i / (count - 1));
+      return { value, ratio: max ? Math.sqrt(value / max) : 0 };
+    });
+    const span = samples.reduce((sum, item) => sum + item.ratio, 0);
+    let diameter = style.maxDiameter, endpoints;
+    if (forLegend || style.legendLabelPosition === "sides") {
+      const args = numberFormatArgs(scaleLegendNumberFormat(style.legendNumberFormat));
+      const texts = (count === 1 ? [min] : [min, max]).map(value => formatChartNumber(value, ...args));
+      endpoints = legendEndpointMetrics(texts, style.legendLabelPosition, width);
+    }
+    if (state.style.showLegend && style.showSizeLegend && width > 0 && span > 0) {
+      const room = width - (endpoints?.sideSpace || 0);
+      const gap = Math.min(10, room / (count * 3));
+      diameter = Math.min(diameter, (room - gap * (count - 1)) / span);
+    }
+    return { samples, diameter, span, max, endpoints };
+  }
   // Поля, привязанные к визуальным осям X/Y (с учётом «Поменять оси»).
   function pointVisualXYFields(){
     const swap = !!state.fields.pointSwapAxes;
@@ -1447,18 +2115,59 @@
       y: swap ? state.fields.x : state.fields.y
     };
   }
+  // Точка или скобки в заголовке таблицы (например, «тыс. ₽») не задают путь к объекту.
+  function pointFieldName(field){
+    return isPointChart(state.chartType) && field ? field.replace(/[\\.\[\]]/g, "\\$&") : field;
+  }
   function axisTitleForPointAxis(which){
     return axisTitle(which === "x" ? "axisTitleX" : "axisTitleY");
+  }
+  function normalizePointTick(tick){
+    const unit = tick.unit === "pixels" ? "pixels" : "percent";
+    return {
+      unit,
+      width: boundedNumber(tick.width, 0.1, unit === "pixels" ? 2000 : 100, 60),
+      thickness: boundedNumber(tick.thickness, 0.1, 200, 2)
+    };
+  }
+  function isPointTick(){
+    return state.chartType === "point" && state.style.pointShape === "tick";
+  }
+  function tickGeometry(enc, axis, { thickness, width, unit }, rows){
+    let size = width;
+    if (unit === "percent") {
+      // Use the final band within the facet, or the series slot for grouped lollipops.
+      const scale = enc[axis + "Offset"] ? axis + "Offset" : axis;
+      let step = `bandwidth("${scale}")`;
+      if (enc[axis].type !== "nominal") {
+        const independent = state.style.facets[axis + "Scale"] === "independent";
+        const count = axisCategories(pointVisualXYFields()[axis], independent ? rows : undefined).length;
+        step = (axis === "x" ? "width" : "height") + " / " + Math.max(1, count);
+      }
+      size = { expr: step + " * " + (width / 100) };
+    }
+    return { orient: axis === "x" ? "horizontal" : "vertical", thickness, size };
+  }
+  function pointTickGeometry(enc, rows){
+    // Follow the categorical axis. With two measures keep the original X field as the reference.
+    const priority = { nominal: 2, temporal: 1, quantitative: 0 };
+    const axis = enc.x.type === enc.y.type ? (state.fields.pointSwapAxes ? "y" : "x")
+      : priority[enc.x.type] > priority[enc.y.type] ? "x" : "y";
+    return tickGeometry(enc, axis, state.style.pointTick, rows);
   }
   // Кодировка X/Y для точечной диаграммы (категория или число на любой оси).
   function pointChartXYEnc(){
     const vis = pointVisualXYFields();
-    const xType = continuousFieldType(vis.x);
-    const yType = continuousFieldType(vis.y);
-    return {
-      x: { field: vis.x, type: xType, ...(xType === "nominal" ? { sort: null } : {}) },
-      y: { field: vis.y, type: yType, ...(yType === "nominal" ? { sort: null } : {}) }
-    };
+    function channel(field){
+      const type = continuousFieldType(field);
+      const enc = { field: pointFieldName(field), type };
+      if (type === "nominal") {
+        enc.sort = null;
+        if (isPointTick()) enc.scale = { type: "band", paddingInner: 0, paddingOuter: 0, round: false };
+      }
+      return enc;
+    }
+    return { x: channel(vis.x), y: channel(vis.y) };
   }
   function textMarkFromStyle(T){
     return {
@@ -1481,6 +2190,11 @@
     const pl = pointLabelField(), series = seriesField();
     const vis = pointVisualXYFields();
     const segs = [];
+    if (state.chartType === "bubble" && p.showSize !== false && state.fields.size) {
+      const label = renderText(state.style.bubble.legendTitle).trim() || state.fields.size;
+      const size = vegaFormatNumberExpr(vegaDatumRef(state.fields.size));
+      segs.push({ key: "valueLabel", calc: p.valuesOnly ? size : JSON.stringify(label + ": ") + " + " + size });
+    }
     if (p.showY !== false) segs.push({ key: "pointLabelY", calc: pointAxisValueLabelCalc("axisTitleY", vis.y) });
     if (p.showX !== false) segs.push({ key: "pointLabelX", calc: pointAxisValueLabelCalc("axisTitleX", vis.x) });
     if (p.showSeries && series) segs.push({ key: "pointLabelSeries", calc: `(${vegaDatumRef(series)} + '')` });
@@ -1497,7 +2211,7 @@
   }
   // Линии-проекции на визуальную ось X (вертикально вниз) и Y (горизонтально влево).
   function pointProjectionLayers(){
-    if (state.chartType !== "point") return [];
+    if (!isPointChart(state.chartType)) return [];
     const pp = state.style.pointProjections;
     if (!pp) return [];
     const xy = pointChartXYEnc();
@@ -1525,9 +2239,12 @@
 
   function pointValueLabelLayers(enc, shift, rows){
     const segs = pointLabelSegments();
-    const ptR = Math.max(0, state.style.pointDiameter) / 2;
-    let dy = -(VL_EDGE_GAP + ptR + 2) + shift.dy;
-    const data = { values: rows };
+    const bubble = state.chartType === "bubble" ? bubbleGeometry() : null;
+    const tick = isPointTick() ? pointTickGeometry(enc, rows) : null;
+    const height = tick ? (tick.orient === "vertical" ? tick.size : tick.thickness)
+      : bubble ? 0 : Math.max(0, state.style.pointDiameter);
+    let dy = shift.dy - VL_EDGE_GAP - 2 - (height.expr ? 0 : height / 2);
+    const data = { values: bubble ? bubbleRows(rows) : rows };
     const layers = [];
     for (const seg of segs) {
       const T = state.style.text[seg.key] || state.style.text.valueLabel;
@@ -1535,7 +2252,9 @@
       layers.push({
         data,
         transform: [{ calculate: seg.calc, as: "__ptLine" }],
-        mark: { ...textMarkFromStyle(T), dx: shift.dx, dy },
+        mark: { ...textMarkFromStyle(T), dx: shift.dx, dy: bubble?.max
+          ? { expr: dy + " - sqrt(" + vegaDatumRef(state.fields.size) + " / " + bubble.max + ") * " + bubble.diameter / 2 }
+          : height.expr ? { expr: dy + " - (" + height.expr + ") / 2" } : dy },
         encoding: { ...enc, text: { field: "__ptLine", type: "nominal" } }
       });
       dy -= lh;
@@ -1544,7 +2263,7 @@
   }
   // Порядок категорий рядов — как в данных (первая встреча), без сортировки по алфавиту.
   function seriesOrder(series){
-    return axisCategories(series);
+    return axisCategories(series, state.chartType === "bubble" ? chartValues() : currentValues());
   }
   function seriesOrderIndexTransform(series){
     return {
@@ -1636,7 +2355,15 @@
     return clamp(((bg.value || 0) * count) / Math.max(1, span));
   }
 
-  function encodingDef(cell){
+  function seriesOffsets(series, rows = currentValues()){
+    const t = state.chartType;
+    if (!series || !(t === "bar" || t === "barh" || isLollipop(t))) return {};
+    // A series can simply color a list of distinct items. Keep those dots on the ticks.
+    if (isLollipop(t) && axisCategories(state.fields.x, rows).length === rows.length) return {};
+    return { [isBarH(t) || isLollipopH(t) ? "yOffset" : "xOffset"]: { field: series, sort: null } };
+  }
+
+  function encodingDef(cell, histogram, mirroredAxes = {}){
     const s = state.style, t = state.chartType;
     if (isBarStack(t)) ensureStackedBarSeries();
     const series = seriesField();
@@ -1645,7 +2372,17 @@
     const stackOn = isBarStack(t) || (t === "area" && series);
     const stackVal = valueStackMode(t);
     let enc;
-    if (t === "heatmap") {
+    if (t === "histogram") {
+      enc = {
+        x: { field: "lo", type: "quantitative", title: tX }, x2: { field: "hi" },
+        y: { field: "amount", type: "quantitative", title: tY, stack: null }, y2: { datum: 0 },
+        tooltip: [
+          { field: "interval", type: "nominal", title: L("Интервал") },
+          { field: "count", type: "quantitative", title: L("Число наблюдений") }
+        ]
+      };
+      if (histogramDensity()) enc.tooltip.push({ field: "amount", type: "quantitative", title: histogramMeasure() });
+    } else if (t === "heatmap") {
       ensureHeatmapSeriesField();
       const valField = heatmapValueField();
       const yCat = heatmapYField();
@@ -1659,10 +2396,17 @@
           legend: null
         }
       };
-    } else if (t==="point") {
+    } else if (isPointChart(t)) {
       const xy = pointChartXYEnc();
       enc = { x: { ...xy.x, title: axisTitleForPointAxis("x") }, y: { ...xy.y, title: axisTitleForPointAxis("y") } };
-    } else if (isBarH(t) || isLollipopH(t)) {
+      if (t === "bubble" && state.fields.size) {
+        const { max, diameter } = bubbleGeometry();
+        const field = pointFieldName(state.fields.size);
+        enc.size = { field, type: "quantitative", legend: null,
+          scale: { type: "linear", domain: [0, max || 1], range: [0, diameter ** 2], nice: false } };
+        enc.order = { field, type: "quantitative", sort: "descending" };
+      }
+    } else if (isBarH(t) || isLollipopH(t) || isPairH(t)) {
       const yType = categoryFieldType(x);
       enc = {
         y: { field:x, type:yType, title:tY, sort:null },
@@ -1677,13 +2421,20 @@
       };
     }
     // Несколько рядов: цвет; сгруппированные — xOffset/yOffset, накопительные — stack.
-    if (series && !isHeatmap(t)) {
+    if (series && !isHeatmap(t) && !isPairChart(t)) {
       // Легенду рисуем отдельным рядом (legendRow), поэтому здесь отключаем.
-      enc.color = { field: series, type: "nominal", scale: seriesScale(series), sort: null, legend: null };
-      if (t === "bar" || t === "lollipop") enc.xOffset = { field: series, sort: null };
-      else if (t === "barh" || t === "lollipopH") enc.yOffset = { field: series, sort: null };
+      enc.color = { field: pointFieldName(series), type: "nominal", scale: seriesScale(series), sort: null, legend: null };
+      Object.assign(enc, seriesOffsets(series, cell?.rows));
       // Порядок слоёв накопления = первая встреча серии в данных, как в легенде и цветах.
       if (stackOn) enc.order = stackOrderEncoding();
+    }
+    if (supportsNegativeHighlight(t) && s.negativeBars.enabled) {
+      // Vega-Lite maps color to the rule's stroke and the filled point's interior.
+      const channel = isLollipop(t) ? "color" : "fill";
+      enc[channel] = {
+        ...(enc[channel] || { value: s.markColor }),
+        condition: { test: `${vegaDatumRef(y)} < 0`, value: s.negativeBars.color }
+      };
     }
     // Зазор между столбиками/линейками (paddingInner) или фиксированная ширина (mark.width).
     if (isBarChart(t) && !isLollipop(t)) {
@@ -1693,28 +2444,126 @@
         enc[chan] = { ...enc[chan], scale: { ...(enc[chan].scale || {}), paddingInner: pad, paddingOuter: pad / 2 } };
       }
     }
+    if (isLollipop(t) && s.lollipopHeadShape === "tick") {
+      const cat = isLollipopH(t) ? "y" : "x";
+      enc[cat].scale = { type: "band", paddingInner: 0, paddingOuter: 0, round: false };
+    }
+    if (isPairChart(t)) {
+      const cat = isPairH(t) ? "y" : "x";
+      enc[cat].scale = { type: "band", paddingInner: 0, paddingOuter: 0, round: false };
+      enc[valueAxisChannel()].field = pairValueField();
+      enc[valueAxisChannel()].stack = null;
+    }
     // Один набор позиций управляет подписями, засечками и линиями сетки.
     for (const ch of ["x", "y"]) {
       if (!enc[ch]) continue;
       const independent = cell && s.facets[ch + "Scale"] === "independent" && cell.rows.length;
-      const layout = cell && !independent ? cell.shared[ch] : axisTickLayout(ch, cell?.rows);
+      const layout = cell && !independent ? cell.shared[ch] : axisTickLayout(ch, cell?.rows, histogram);
       if (layout.scale) enc[ch].scale = { ...(enc[ch].scale || {}), ...layout.scale };
       const axis = { ...(enc[ch].axis || {}), ...layout.axis, orient: axisOrient(ch), ...axisTitlePlacement(ch) };
       const percent = isBarStackNorm(t) && ch === valueAxisChannel();
-      const number = enc[ch].type === "quantitative" ? axisNumberFormat(ch)
-        : usesCategoryGap(t) && isQuantitative(enc[ch].field) ? axisNumberFormat() : null;
+      const numericCategory = enc[ch].type === "nominal" && !layout.timeFormat &&
+        (usesCategoryGap(t) || (!useLocaleFormats && hasOwnNumberFormat(displayNumberFormat(s.axes[ch].labels.numberFormat)))) &&
+        isQuantitative(enc[ch].field);
+      const number = enc[ch].type === "quantitative" || numericCategory ? axisNumberFormat(ch, axis.values) : null;
       if (number) axis.labelExpr = vegaFormatNumberExpr("datum.value", number, percent);
       if (cell) {
-        const labels = s.facets[ch + "Labels"];
-        if (labels === "none" || (labels === "edge" && !cell.edge[axis.orient])) axis.labels = false;
         if (s.facets[ch + "Title"] !== "each") enc[ch].title = null;
         const offset = enc[ch + "Offset"];
         if (offset) offset.scale = { domain: seriesOrder(series) };
       }
-      alignTickLabels(ch, axis, number, percent, layout.timeFormat ?? axis.format);
-      enc[ch] = { ...enc[ch], axis, ...(!s.axes[ch].title.show ? { title: null } : {}) };
+      const [first, second] = axisSides(ch);
+      const labels = cell ? s.facets[ch + "Labels"] : "each";
+      const showLabels = side => !!side && labels !== "none" && (labels !== "edge" || cell.edge[side]);
+      const primaryLabels = showLabels(first), secondaryLabels = showLabels(second);
+      // Vega-Lite omits the label formatter if labels are disabled before compilation.
+      if (!primaryLabels && !secondaryLabels) axis.labels = false;
+      const layoutLabels = target => layoutTickLabels(ch, target, number, percent, layout.timeFormat ?? axis.format, axis.values);
+      const edge = primaryLabels && layoutLabels(axis);
+      if (edge) axis.encoding = { grid: { [ch === "x" ? "y" : "x"]: { value: edge } } };
+      if (second) {
+        const mirror = { orient: second, labels: secondaryLabels && axisLabelsShow(ch), labelPadding: s.axes[ch].labels.padding };
+        const farEdge = mirror.labels && layoutLabels(mirror);
+        mirroredAxes[ch] = { primaryLabels, mirror, farEdge };
+      }
+      enc[ch] = { ...enc[ch], axis, ...(!first || !s.axes[ch].title.show ? { title: null } : {}) };
     }
     return enc;
+  }
+
+  // Координаты, подписи и подсказки используют одни и те же проверенные пары.
+  function pairPlotValues(rows){
+    const names = pairNames(), valueField = pairValueField();
+    const colors = [pairColor(0), pairColor(1)], alpha = [pairOpacity(0), pairOpacity(1)];
+    const { first, second, connector } = state.style.dumbbell;
+    // Reserve space along the value axis. Coincident points share one label.
+    const extents = isBullet() ? [0, 0] : [first, second].map(p => p.shape === "tick" ? p.tick.thickness : p.diameter);
+    function connectorColor(amount, other){
+      switch (connector.mode) {
+        case "first": return colors[0];
+        case "second": return colors[1];
+        case "min": return colors[amount < other ? 0 : 1];
+        case "max": return colors[amount > other ? 0 : 1];
+        default: return connector.color;
+      }
+    }
+    return rows.map(row => {
+      const { index, other } = row[PAIR], amount = row[valueField];
+      const line = index === 0 && other !== null ? connectorColor(amount, other) : null;
+      return {
+        category: row[state.fields.x], series: names[index], amount, index, other, line,
+        color: colors[index], alpha: alpha[index],
+        labelExtent: amount === other ? Math.max(...extents) : extents[index],
+        before: other == null ? amount < 0 : amount < other
+      };
+    });
+  }
+  function pairChartLayers(enc){
+    const horizontal = isPairH(), cat = horizontal ? "y" : "x", val = valueAxisChannel();
+    const axes = {
+      [cat]: { ...enc[cat], field: "category" },
+      [val]: { ...enc[val], field: "amount" }
+    };
+    const tooltip = [
+      { field: "category", type: "nominal", title: state.fields.x },
+      { field: "series", type: "nominal", title: L("Ряд") },
+      { field: "amount", type: "quantitative", title: L("Значение") }
+    ];
+    const fill = { fill: { expr: "datum.color" }, fillOpacity: { expr: "datum.alpha" }, ...markStrokeDef() };
+    if (isBullet()) {
+      const { first, second } = state.style.bullet;
+      const thickness = part => part.unit === "pixels" ? String(+part.width)
+        : 'bandwidth("' + cat + '") * ' + (+part.width / 100);
+      const a = thickness(first), b = thickness(second);
+      // Шаг берём у реальной шкалы после вёрстки осей и изменения размера фасета.
+      const order = first.unit === second.unit ? String(first.width >= second.width ? 0 : 1)
+        : "(" + a + " >= " + b + " ? 0 : 1)";
+      return ["===", "!=="].map(test => ({
+        transform: [{ filter: "datum.index " + test + " " + order }],
+        mark: { type: "bar", orient: horizontal ? "horizontal" : "vertical", ...fill,
+          [horizontal ? "height" : "width"]: { expr: "datum.index === 0 ? " + a + " : " + b } },
+        encoding: { ...axes, tooltip }
+      }));
+    }
+    const { first, second, connector } = state.style.dumbbell;
+    const layers = [];
+    if (connector.width > 0) layers.push({
+      transform: [{ filter: "datum.index === 0 && datum.other != null && datum.amount !== datum.other" }],
+      mark: { type: "rule", stroke: { expr: "datum.line" }, strokeWidth: connector.width, opacity: connector.opacity },
+      encoding: { ...axes, [val + "2"]: { field: "other" } }
+    });
+    for (const [index, point] of [first, second].entries()) {
+      const tick = point.shape === "tick";
+      const shape = tick
+        ? { type: "tick", ...tickGeometry(axes, cat, point.tick) }
+        : { type: "point", size: point.diameter ** 2 };
+      layers.push({
+        transform: [{ filter: tick || point.diameter > 0 ? "datum.index === " + index : "false" }],
+        mark: { ...shape, filled: true, ...fill },
+        encoding: { ...axes, tooltip }
+      });
+    }
+    return layers;
   }
 
   const VL_EDGE_GAP = 4;
@@ -1747,15 +2596,43 @@
     if (p === "base")    return { xKey: "bot", align: "left",   baseline: "middle", dx: g + s.dx, dy: s.dy };
     return { xKey: "top", align: "left",  baseline: "middle", dx: g + s.dx, dy: s.dy };
   }
+  // Mirror edge labels for negative bars without reversing the user's offsets.
+  function signedLabelCfg(horizontal, pos, shift, field){
+    const cfg = horizontal ? horizBarLabelCfg(pos, shift) : vertBarLabelCfg(pos, shift);
+    if (pos === "center") return cfg;
+    const tip = (horizontal ? cfg.xKey : cfg.yKey) === "top";
+    const gap = VL_EDGE_GAP + (tip && isLollipop(state.chartType) ? lollipopHeadHalfExtent() : 0);
+    const negative = `${vegaDatumRef(field)} < 0`;
+    const towardZero = pos === "top_in" || pos === "base";
+    let towardStart = towardZero ? `!(${negative})` : negative;
+    if (isLollipop(state.chartType) && normalizeBarLblPos(pos) === "top_out") {
+      // When the label would cross the axis, put it on the inner side, clear of the stem.
+      const size = state.style.text.valueLabel.size;
+      const at = `scale("${horizontal ? "x" : "y"}", ${vegaDatumRef(field)})`;
+      const room = horizontal ? `(${negative} ? ${at} : width - ${at})` : `(${negative} ? height - ${at} : ${at})`;
+      const flip = `(${room} < ${gap} + ${horizontal ? "length(datum.__vlFmt) * " + size * .6 : size})`;
+      towardStart = `((${negative}) !== ${flip})`;
+      if (horizontal) cfg.dy = { expr: `${shift.dy} - (${flip} ? ${size * .75} : 0)` };
+      else cfg.dx = { expr: `${shift.dx} + (${flip} ? ${size * .75} : 0)` };
+    }
+    if (horizontal) {
+      cfg.align = { expr: `${towardStart} ? "right" : "left"` };
+      cfg.dx = { expr: `${shift.dx} + (${towardStart} ? -${gap} : ${gap})` };
+    } else {
+      cfg.baseline = { expr: `${towardStart} ? "top" : "bottom"` };
+      cfg.dy = { expr: `${shift.dy} + (${towardStart} ? ${gap} : -${gap})` };
+    }
+    return cfg;
+  }
   // Доп. padding у view (px), чтобы внешние подписи значений не обрезались view.clip.
   // scale.padding здесь не подходит: он расширяет домен и сжимает геометрию, но подписи
   // всё равно режутся границей view; нужна физическая зона справа/сверху + clip: false.
-  function outerValueLabelChartPadding(){
+  function outerValueLabelChartPadding(rows = currentValues()){
     const vl = state.style.valueLabels;
     if (!vl?.show) return null;
     const t = state.chartType;
     const horizontal = isBarH(t) || isLollipopH(t);
-    const vertical = t === "bar" || t === "lollipop" || (isBarStack(t) && !isBarH(t));
+    const vertical = t === "histogram" || t === "lollipop" || (isBarChart(t) && !isBarH(t));
     if (!horizontal && !vertical) return null;
     const shift = labelShift(vl);
     const cfg = horizontal ? horizBarLabelCfg(vl.position, shift) : vertBarLabelCfg(vl.position, shift);
@@ -1763,14 +2640,18 @@
     if (!outer) return null;
     const T = state.style.text?.valueLabel || {};
     const fs = T.size || 15;
-    const nf = vl.numberFormat || {};
+    const nf = valueLabelNumberFormat();
     let pad = VL_EDGE_GAP + 4;
     if (horizontal) pad += Math.max(0, shift.dx);
     else pad += Math.max(0, shift.dy);
-    if (isLollipop(t)) pad += lollipopHeadRadius() + VL_EDGE_GAP;
+    if (isLollipop(t)) pad += lollipopHeadHalfExtent() + VL_EDGE_GAP;
     pad += ((nf.suffix || "").length + (nf.prefix || "").length) * fs * 0.45;
     pad = Math.ceil(Math.max(pad, 10));
-    return horizontal ? { right: pad } : { top: pad };
+    const padding = horizontal ? { right: pad } : { top: pad };
+    if (supportsNegativeHighlight(t) && rows.some(row => row[state.fields.y] < 0)) {
+      padding[horizontal ? "left" : "bottom"] = pad;
+    }
+    return padding;
   }
   function encYFromVertKey(cfg, yField, stacked){
     if (cfg.yKey === "mid") return { field: stacked ? "__stkMid" : "__yLbl", type: "quantitative" };
@@ -1822,11 +2703,11 @@
     const vl = state.style.valueLabels;
     if (!vl) return [];
     const t = state.chartType;
-    const x = state.fields.x, y = state.fields.y;
+    const x = state.fields.x, y = t === "histogram" ? "amount" : state.fields.y;
     const T = state.style.text.valueLabel;
     const shift = labelShift(vl);
     const showLabels = !!vl.show;
-    const xType = categoryFieldType(x);
+    const xType = t === "histogram" ? "quantitative" : categoryFieldType(x);
     const baseText = {
       type: "text", font: chartFontFamily(T.font), fontSize: T.size, color: withAlpha(T.color, T.opacity),
       fontWeight: tw(T), fontStyle: T.italic ? "italic" : "normal",
@@ -1849,11 +2730,40 @@
       return { mark: m, r };
     };
 
-    if (t === "bar") {
+    if (isPairChart(t)) {
+      if (!showLabels) return [];
+      const horizontal = isPairH(), val = valueAxisChannel(), cat = horizontal ? "y" : "x";
+      // Подписи раздвигаем от центра пары. У границы возвращаем их внутрь
+      // графика, чтобы подпись нуля не накладывалась на имя категории.
+      const space = horizontal ? "width" : "height";
+      const pos = 'scale("' + val + '", datum.amount)';
+      const gap = "(datum.labelExtent / 2 + " + VL_EDGE_GAP + ")";
+      const size = horizontal ? "length(datum.__vlFmt) * " + T.size * 0.65 : String(T.size);
+      const offset = { expr: "(datum.leftOrTop ? -1 : 1) * " + gap + " + " + (horizontal ? shift.dx : shift.dy) };
+      const cross = { expr: (horizontal ? shift.dy : shift.dx) + " + (datum.flip && datum.labelExtent ? " +
+        (horizontal ? -T.size * 0.8 : T.size) + " : 0)" };
+      return [{
+        transform: [
+          { filter: "datum.amount !== datum.other || datum.index === 1" },
+          valueLabelFmtTransform(vegaFormatNumberExpr("datum.amount")),
+          { calculate: horizontal ? "datum.before" : "!datum.before", as: "outward" },
+          { calculate: "(datum.outward ? " + pos + " : " + space + " - " + pos + ") < " + gap + " + " + size, as: "flip" },
+          { calculate: "datum.outward !== datum.flip", as: "leftOrTop" }
+        ],
+        mark: { ...baseText, align: horizontal ? { expr: "datum.leftOrTop ? 'right' : 'left'" } : "center",
+          baseline: horizontal ? "middle" : { expr: "datum.leftOrTop ? 'bottom' : 'top'" },
+          dx: horizontal ? offset : cross, dy: horizontal ? cross : offset },
+        encoding: {
+          [cat]: { field: "category", type: "nominal", sort: null },
+          [val]: { field: "amount", type: "quantitative", stack: null }, text: valueLabelTextEnc()
+        }
+      }];
+    }
+    if (t === "bar" || t === "barSimple" || t === "lollipop" || t === "histogram") {
       if (!showLabels) return layers;
-      const cfg = vertBarLabelCfg(vl.position, shift);
-      const enc = { x: { field: x, type: xType, sort: null } };
-      if (series) enc.xOffset = { field: series, sort: null };
+      const cfg = supportsNegativeHighlight(t) ? signedLabelCfg(false, vl.position, shift, y) : vertBarLabelCfg(vl.position, shift);
+      const enc = { x: t === "histogram" ? { field: "mid", type: "quantitative" } : { field: x, type: xType, sort: null } };
+      Object.assign(enc, seriesOffsets(series, rows));
       const layer = { mark: { ...baseText, align: cfg.align, baseline: cfg.baseline, dx: cfg.dx, dy: cfg.dy }, encoding: enc };
       const tr = [];
       if (cfg.yKey === "mid") tr.push({ calculate: `${vegaDatumRef(y)} / 2`, as: "__yLbl" });
@@ -1863,11 +2773,11 @@
       layers.push(fmtValLayer(layer, fmtExpr));
     } else if (t === "barStack" || t === "barStackNorm") {
       if (showLabels) layers.push(stackedValueLabelLayer(false, baseText, vl, shift, x, y, xType, series, valueStackMode(t)));
-    } else if (t === "barh") {
+    } else if (t === "barh" || t === "barhSimple" || t === "lollipopH") {
       if (!showLabels) return layers;
-      const cfg = horizBarLabelCfg(vl.position, shift);
+      const cfg = supportsNegativeHighlight(t) ? signedLabelCfg(true, vl.position, shift, y) : horizBarLabelCfg(vl.position, shift);
       const enc = { y: { field: x, type: xType, sort: null } };
-      if (series) enc.yOffset = { field: series, sort: null };
+      Object.assign(enc, seriesOffsets(series, rows));
       const layer = { mark: { ...baseText, clip: false, align: cfg.align, baseline: cfg.baseline, dx: cfg.dx, dy: cfg.dy }, encoding: enc };
       const tr = [];
       if (cfg.xKey === "mid") tr.push({ calculate: `${vegaDatumRef(y)} / 2`, as: "__xLbl" });
@@ -1877,20 +2787,6 @@
       layers.push(fmtValLayer(layer, fmtExpr));
     } else if (t === "barhStack" || t === "barhStackNorm") {
       if (showLabels) layers.push(stackedValueLabelLayer(true, baseText, vl, shift, x, y, xType, series, valueStackMode(t)));
-    } else if (t === "lollipop") {
-      if (!showLabels) return layers;
-      const cfg = vertBarLabelCfg(vl.position, shift);
-      const headR = lollipopHeadRadius();
-      const enc = { x: { field: x, type: xType, sort: null } };
-      if (series) enc.xOffset = { field: series, sort: null };
-      const layer = { mark: { ...baseText, align: cfg.align, baseline: cfg.baseline, dx: cfg.dx,
-        dy: cfg.yKey === "top" ? -(VL_EDGE_GAP + headR) + cfg.dy : cfg.dy }, encoding: enc };
-      const tr = [];
-      if (cfg.yKey === "mid") tr.push({ calculate: `${vegaDatumRef(y)} / 2`, as: "__yLbl" });
-      enc.y = encYFromVertKey(cfg, y, false);
-      const fmtExpr = vegaDatumRef(y);
-      layer.transform = tr;
-      layers.push(fmtValLayer(layer, fmtExpr));
     } else if (t === "heatmap") {
       if (!showLabels) return layers;
       const yCat = heatmapYField();
@@ -1902,21 +2798,6 @@
         mark: { ...baseText, clip: false, align: "center", baseline: "middle", dx: shift.dx, dy: shift.dy },
         encoding: enc
       }, vegaDatumRef(y)));
-    } else if (t === "lollipopH") {
-      if (!showLabels) return layers;
-      const cfg = horizBarLabelCfg(vl.position, shift);
-      const headR = lollipopHeadRadius();
-      const enc = { y: { field: x, type: xType, sort: null } };
-      if (series) enc.yOffset = { field: series, sort: null };
-      const layer = { mark: { ...baseText, clip: false, align: cfg.align, baseline: cfg.baseline, dx: cfg.dx,
-        dy: cfg.xKey === "top" ? cfg.dy : cfg.dy }, encoding: enc };
-      if (cfg.xKey === "top") layer.mark.dx = (layer.mark.dx || 0) + VL_EDGE_GAP + headR;
-      const tr = [];
-      if (cfg.xKey === "mid") tr.push({ calculate: `${vegaDatumRef(y)} / 2`, as: "__xLbl" });
-      enc.x = encXFromHorizKey(cfg, y, false);
-      const fmtExpr = vegaDatumRef(y);
-      layer.transform = tr;
-      layers.push(fmtValLayer(layer, fmtExpr));
     } else if (isLineFamily(t)) {
       // Маркеры на линиях показываются независимо от подписей значений.
       const enc = { x: { field: x, type: xType, sort: null }, y: { field: y, type: "quantitative" } };
@@ -1978,7 +2859,7 @@
           }, vegaDatumRef(y)));
         }
       }
-    } else if (t === "point") {
+    } else if (isPointChart(t)) {
       if (!showLabels) return layers;
       ensurePointSeriesField();
       const enc = pointChartXYEnc();
@@ -1989,7 +2870,7 @@
 
   function hasEndLabels(){
     const em = state.style.endMarkers;
-    return !!((isLineFamily(state.chartType) || state.chartType === "area") && em
+    return !!(supportsLineEnds() && em
       && (em.left?.label || em.right?.label)
       && (em.showName || em.showValue));
   }
@@ -2003,7 +2884,7 @@
   // каждая часть со своим стилем и смещением (dx/dy) относительно маркера.
   function endMarkerLayers(){
     const t = state.chartType;
-    if (!isLineFamily(t) && t !== "area") return [];
+    if (!supportsLineEnds(t)) return [];
     const em = state.style.endMarkers;
     if (!em) return [];
     const x = state.fields.x, y = state.fields.y;
@@ -2162,14 +3043,15 @@
   function axisField(which){
     const t = state.chartType, fx = state.fields.x, fy = state.fields.y;
     if (t === "pie") return null;
+    if (t === "histogram") return { field: which === "x" ? histogramField() : "amount", type: "quantitative", quant: true };
     let field, type;
     if (t === "heatmap") {
       field = which === "x" ? fx : heatmapYField(); type = "nominal";
-    } else if (t === "point") {
+    } else if (isPointChart(t)) {
       field = pointVisualXYFields()[which]; type = continuousFieldType(field);
     } else {
-      const category = which === ((isBarH(t) || isLollipopH(t)) ? "y" : "x");
-      field = category ? fx : fy;
+      const category = which !== valueAxisChannel();
+      field = category ? fx : isPairChart(t) ? pairValueField() : fy;
       type = category ? categoryFieldType(field) : "quantitative";
     }
     return { field, type, quant: type === "quantitative" };
@@ -2178,7 +3060,14 @@
   function axisCategories(field, rows = currentValues()){
     return [...new Set(rows.map(r => r[field]).filter(v => v != null && v !== ""))];
   }
-  function numericAxisExtent(which, field, rows = currentValues()){
+  function numericAxisExtent(which, field, rows = chartValues(), histogram){
+    if (state.chartType === "histogram") {
+      const bins = histogram || histogramData(rows);
+      if (bins.error) return [0, 1];
+      if (which === "x") return [bins.edges[0], bins.edges.at(-1)];
+      const max = bins.facetMax ?? Math.max(0, ...bins.values.map(row => row.amount));
+      return [0, max || 1];
+    }
     let lo = 0, hi = 0;
     const stacked = which === valueAxisChannel() &&
       (isBarStack(state.chartType) || (state.chartType === "area" && seriesField()));
@@ -2218,12 +3107,29 @@
     ["monthYear", "Месяц и год", "%b %Y"],
     ["year", "Год", "%Y"],
     ["time", "Часы и минуты", "%H:%M"],
+    ["timeSeconds", "Часы, минуты и секунды", "%H:%M:%S"],
+    ["time12", "12 часов (AM/PM)", "%-I:%M %p"],
     ["dateTime", "Дата и время", "%x %H:%M"],
     ["custom", "Свой формат", ""]
   ];
-  function axisHasDates(axis){
-    return axis?.type === "temporal" || (axis?.type === "nominal" && isTemporal(axis.field));
+  const CLOCK_FORMAT_PRESETS = TIME_FORMAT_PRESETS.filter(([key]) =>
+    ["auto", "time", "timeSeconds", "time12", "custom"].includes(key));
+  function axisTimeKind(axis){
+    if (axis?.type === "temporal") return "date";
+    if (axis?.type !== "nominal" || !axis.field) return "";
+    const values = axisCategories(axis.field);
+    if (isDateColumn(values)) return "date";
+    return values.length && values.every(value => CsvParser.normalizeTime(value) !== null) ? "clock" : "";
   }
+  // Время без даты остаётся категорией. Для форматирования нужны только миллисекунды с полуночи.
+  function clockMilliseconds(value){
+    const time = CsvParser.normalizeTime(value);
+    if (!time) return NaN;
+    const [whole, fraction = ""] = time.split(".");
+    const [hour, minute, second = 0] = whole.split(":").map(Number);
+    return (hour * 3600 + minute * 60 + second) * 1000 + Number(fraction.padEnd(3, "0").slice(0, 3));
+  }
+  if (typeof vega !== "undefined") vega.expressionFunction("vizdataClock", clockMilliseconds);
   const DAY_MS = 86400000;
   const MAX_AXIS_TICKS = 2000;
   function parseAxisDate(text){
@@ -2286,11 +3192,27 @@
     return { values: [...new Set(values)].sort((a, b) => a - b) };
   }
   function axisDateHasTime(value){ return /[ T]\d{2}:/.test(value); }
-  function axisTimeFormat(labels, hasTime, step){
+  function selectedTimeFormat(labels, presets){
+    if (useLocaleFormats) return "";
     const format = labels.timeFormat === "custom" ? labels.customTimeFormat
-      : TIME_FORMAT_PRESETS.find(([key]) => key === labels.timeFormat)?.[2];
-    if (typeof format === "string" && format.trim()) return format;
-    if (hasTime) return step < 1000 ? "%x %H:%M:%S.%L" : "%x %H:%M:%S";
+      : presets.find(([key]) => key === labels.timeFormat)?.[2];
+    return typeof format === "string" && format.trim() ? format : "";
+  }
+  function clockAxisFormat(labels, categories){
+    const format = selectedTimeFormat(labels, CLOCK_FORMAT_PRESETS);
+    // Не выводим вымышленную дату, даже если на этой оси раньше был календарный формат.
+    if (format && !/%(?![-_0]?[HIMSLfpX])/.test(format.replace(/%%/g, ""))) return format;
+    if (!dataFormats().hour12) return "";
+    if (categories.some(value => value.includes("."))) return "%-I:%M:%S.%L %p";
+    return categories.some(value => /:\d\d:/.test(value)) ? "%-I:%M:%S %p" : "%-I:%M %p";
+  }
+  function axisTimeFormat(labels, hasTime, step){
+    const format = selectedTimeFormat(labels, TIME_FORMAT_PRESETS);
+    if (format) return format;
+    if (hasTime) {
+      const seconds = step < 1000 ? "%S.%L" : "%S";
+      return dataFormats().hour12 ? `%x %-I:%M:${seconds} %p` : `%x %H:%M:${seconds}`;
+    }
     return "%x";
   }
   function timeAxisTickLayout(which, field, labels, rows){
@@ -2328,7 +3250,7 @@
     return { axis: { values, format: axisTimeFormat(labels, hasTime, step) },
       scale: { type: "utc", domain: [first, last], nice: false } };
   }
-  function axisTickLayout(which, rows = currentValues()){
+  function axisTickLayout(which, rows = chartValues(), histogram){
     const af = axisField(which);
     if (!af) return { axis: {} };
     const labels = state.style.axes[which].labels;
@@ -2336,17 +3258,23 @@
       const skip = Number.isFinite(+labels.skip) ? Math.max(0, Math.floor(+labels.skip)) : 0;
       const categories = axisCategories(af.field, rows);
       const axis = { values: categories.filter((_, i) => i % (skip + 1) === 0) };
-      const layout = facetsEnabled() ? { axis, scale: { domain: categories } } : { axis };
-      if (axisHasDates(af)) {
-        layout.timeFormat = axisTimeFormat(labels, categories.some(axisDateHasTime));
-        axis.labelExpr = `utcFormat(toDate(datum.value), ${JSON.stringify(layout.timeFormat)})`;
+      const layout = facetsEnabled() || isPairChart() ? { axis, scale: { domain: categories } } : { axis };
+      const kind = axisTimeKind(af);
+      if (kind) {
+        const clock = kind === "clock";
+        layout.timeFormat = clock ? clockAxisFormat(labels, categories) : axisTimeFormat(labels, categories.some(axisDateHasTime));
+        if (layout.timeFormat) {
+          const value = clock ? "vizdataClock(datum.value)" : "toDate(datum.value)";
+          axis.labelExpr = `utcFormat(${value}, ${JSON.stringify(layout.timeFormat)})`;
+        }
       }
       return layout;
     }
     if (af.type === "temporal") return timeAxisTickLayout(which, af.field, labels, rows);
     // Нормированная диаграмма: шаг задаётся в процентных пунктах (0…100).
     const factor = isBarStackNorm(state.chartType) && which === valueAxisChannel() ? 100 : 1;
-    let [lo, hi] = numericAxisExtent(which, af.field, rows).map(v => v * factor);
+    if (state.chartType === "histogram") histogram ||= histogramData(rows);
+    let [lo, hi] = numericAxisExtent(which, af.field, rows, histogram).map(v => v * factor);
     const range = state.style.axes[which].range;
     const hasMin = range.min != null && range.min !== "" && Number.isFinite(+range.min);
     const hasMax = range.max != null && range.max !== "" && Number.isFinite(+range.max);
@@ -2362,6 +3290,25 @@
     if (hi < lo) { if (hasMin && !hasMax) hi = lo + 5; else if (hasMax && !hasMin) lo = hi - 5; else [lo, hi] = [hi, lo]; }
     if (hi === lo) { if (hasMax && !hasMin) lo -= 5; else hi += 5; }
     const manual = Number.isFinite(+labels.numericStep) && +labels.numericStep > 0;
+    const { values: requested } = readAxisTicks(labels.numericTicks, false);
+    if (histogram && !manual && !requested && !histogram.error) {
+      if (which === "x") {
+        const edges = histogram.edges.filter(v => v >= lo && v <= hi);
+        const stride = Math.max(1, Math.ceil((edges.length - 1) / 10));
+        const values = edges.filter((_, i) => i % stride === 0 || i === edges.length - 1);
+        const step = values.length > 1 ? Number((values[1] - values[0]).toPrecision(8)) : "";
+        return { step, axis: { values, labelOverlap: "greedy" }, scale: { domain: [lo, hi], nice: false, zero: false } };
+      }
+      if (lo === 0 && hi < 5 && !hasMax) {
+        const unit = histogramDensity() ? 10 ** Math.floor(Math.log10(hi / 5)) : 1;
+        const step = niceIntegerStep(hi / unit / 5) * unit;
+        const count = Math.ceil(hi / step - 1e-10);
+        if (Number.isFinite(count) && count > 0 && count <= 5) {
+          const values = Array.from({ length: count + 1 }, (_, i) => Number((step * i).toPrecision(14)));
+          return { step, axis: { values }, scale: { domain: [0, values.at(-1)], nice: false, zero: false } };
+        }
+      }
+    }
     let step = manual ? +labels.numericStep : niceIntegerStep((hi - lo) / 5);
     let start = Math.floor(lo / step) * step;
     // Округление нижней границы может потребовать следующего удобного шага.
@@ -2372,7 +3319,6 @@
     }
     const end = manual ? Math.ceil(hi / step) * step : start + 5 * step;
     const domain = [hasMin || factor === 100 ? lo : start, hasMax || factor === 100 ? hi : end];
-    const { values: requested } = readAxisTicks(labels.numericTicks, false);
     if (requested) {
       if (!hasMin && factor === 1) domain[0] = Math.min(domain[0], requested[0]);
       if (!hasMax && factor === 1) domain[1] = Math.max(domain[1], requested.at(-1));
@@ -2395,30 +3341,59 @@
     if (which === "x") return p === "top" ? "top" : "bottom";
     return p === "right" ? "right" : "left";
   }
-  function alignTickLabels(which, axis, number, percent, timeFormat){
-    const { align, angle, padding } = state.style.axes[which].labels;
-    if (!align || align === "auto" || axis.labels === false || !axisLabelsShow(which)) return;
-    axis.labelAlign = align;
-    axis.labelFlush = false;
+  function axisSides(which){
+    const position = state.style.axes[which].position;
+    if (position === "none") return [];
+    if (position === "both") return which === "x" ? ["bottom", "top"] : ["left", "right"];
+    return [axisOrient(which)];
+  }
+  function layoutTickLabels(which, axis, number, percent, timeFormat, values){
+    const { labels, ticks, grid } = state.style.axes[which];
+    const { align, angle, padding } = labels;
+    const manual = align && align !== "auto";
+    const extend = grid.extent === "labels" && axisGridShow(which);
+    if ((!manual && !extend) || axis.labels === false || !axisLabelsShow(which)) return;
+    if (manual) {
+      axis.labelAlign = align;
+      axis.labelFlush = false;
+    }
 
     // Вдоль оси текст привязан к своей засечке. Поперёк оси сдвигаем
     // общую точку выравнивания внутри полосы самой широкой подписи.
     const radians = angle * Math.PI / 180;
-    const direction = which === "y" ? Math.cos(radians) : Math.sin(radians);
-    const outward = axis.orient === "left" || axis.orient === "top" ? -direction : direction;
-    const shift = align === "center" ? Math.abs(outward) / 2 : align === "left" ? -outward : outward;
-    if (shift < 1e-6 || !axis.values?.length || typeof vega === "undefined") return;
+    const sign = axis.orient === "left" || axis.orient === "top" ? -1 : 1;
+    const outward = sign * (which === "y" ? Math.cos(radians) : Math.sin(radians));
+    const shift = align === "center" ? Math.abs(outward) / 2 : align === "left" ? -outward : align === "right" ? outward : 0;
+    if ((!extend && shift < 1e-6) || !values?.length || typeof vega === "undefined") return;
 
     const style = state.style.text["axisLabel" + which.toUpperCase()];
+    const width = Math.abs(outward) < 1e-6 ? 0 : tickLabelWidth(style, values, number, percent, timeFormat);
+    if (shift > 1e-6) axis.labelPadding = +padding + shift * width;
+    if (extend) {
+      // Выравнивание двигает текст внутри колонки, но не её внешний край.
+      const vertical = sign * (which === "y" ? -Math.sin(radians) : Math.cos(radians));
+      let edge = (ticks.show ? +ticks.length : 0) + +padding + Math.abs(outward) * width;
+      if (Math.abs(vertical) > 1e-6) {
+        // Vega учитывает смещение базовой линии при расчёте высоты текста.
+        const bounds = new vega.Bounds();
+        vega.Marks.text.bound(bounds, { fontSize: style.size, text: "M", baseline: vertical > 0 ? "top" : "bottom" });
+        edge += vertical * (vertical > 0 ? bounds.y2 : bounds.y1);
+      }
+      return sign * edge;
+    }
+  }
+  function tickLabelWidth(style, values, number, percent, timeFormat){
     const font = { font: chartFontFamily(style.font), fontSize: style.size, fontWeight: tw(style), fontStyle: fs(style.italic) };
     const args = number && numberFormatArgs(number, percent);
     const date = timeFormat && vega.timeFormatLocale(dataFormats().time).utcFormat(timeFormat);
     let width = 0;
-    for (const value of axis.values) {
-      const text = args ? formatChartNumber(value, ...args) : date ? date(new Date(value)) : String(value);
+    for (const value of values) {
+      const text = args ? formatChartNumber(value, ...args) : date
+        ? date(typeof value === "string" && /^\d{1,2}:/.test(value) ? clockMilliseconds(value) : new Date(value))
+        : String(value);
       width = Math.max(width, vega.textMetrics.width(font, text));
     }
-    axis.labelPadding = +padding + shift * width;
+    return width;
   }
   function axisTitleGap(which){
     const g = state.style.axes[which]?.title?.gap;
@@ -2455,11 +3430,10 @@
     const cap = which.toUpperCase();
     const lab = state.style.text["axisLabel" + cap];
     const ttl = state.style.text["axisTitle" + cap];
-    const lineCol = withAlpha(a.line.color, a.line.opacity);
     const cfg = {
       orient: axisOrient(which),
-      domain: a.line.show, domainColor: lineCol, domainWidth: a.line.width,
-      ticks: a.ticks.show, tickColor: lineCol, tickWidth: a.ticks.width, tickSize: a.ticks.length,
+      domain: a.line.show, domainColor: withAlpha(a.line.color, a.line.opacity), domainWidth: a.line.width,
+      ticks: a.ticks.show, tickColor: withAlpha(a.ticks.color, a.ticks.opacity), tickWidth: a.ticks.width, tickSize: a.ticks.length,
       grid: axisGridShow(which), gridColor: withAlpha(a.grid.color, a.grid.opacity), gridWidth: a.grid.width,
       labels: axisLabelsShow(which), labelPadding: a.labels.padding, labelAngle: a.labels.angle,
       // 0 = без обрезки и «…»; область построения сжимается (autosize: fit), а не текст.
@@ -2497,9 +3471,13 @@
       percent ? Math.abs(value) / (totals.get(category) || 1) : value
     );
   }
-  function axisReferenceData(which, axis, domain, percent, rows = currentValues()){
+  function axisReferenceData(which, axis, domain, percent, rows = chartValues(), histogram){
     const selected = state.style.axes[which].referenceLines;
     const active = REFERENCE_STATISTICS.filter(([key]) => selected[key] && (key !== "zero" || axis.quant));
+    if (state.chartType === "histogram" && active.some(([key]) => key !== "zero")) {
+      const { values, edges } = histogram || histogramData(rows);
+      rows = which === "y" ? values : rows.filter(row => row[axis.field] >= edges[0] && row[axis.field] <= edges.at(-1));
+    }
     const values = active.some(([key]) => key !== "zero") ? axisReferenceValues(axis, percent, rows).sort((a, b) => a - b) : [];
     const middle = Math.floor(values.length / 2);
     const statistics = {
@@ -2559,7 +3537,7 @@
     const gap = 5;
     const alignLeft = (vertical || side) ? right : !right;
     const aboveAnchor = vertical ? bottom : top;
-    const xOffset = !vertical && side && axisOrient("y") === (right ? "right" : "left")
+    const xOffset = !vertical && side && axisSides("y").includes(right ? "right" : "left")
       ? referenceAxisOffset("y", chartEncoding.y, percent) : 0;
     const verticalY = top ? gap : { expr: bottom ? `height - ${gap}` : "height / 2" };
     return {
@@ -2574,7 +3552,7 @@
       y: vertical ? { value: verticalY } : position
     };
   }
-  function referenceLineLayers(chartEncoding, rows){
+  function referenceLineLayers(chartEncoding, rows, histogram){
     const rules = [], labels = [];
     for (const which of ["x", "y"]) {
       const axis = axisField(which);
@@ -2584,7 +3562,7 @@
       const channel = chartEncoding[which];
       if (!channel?.scale?.domain) continue;
       const percent = isBarStackNorm(state.chartType) && which === valueAxisChannel();
-      const values = axisReferenceData(which, axis, channel.scale.domain, percent, rows);
+      const values = axisReferenceData(which, axis, channel.scale.domain, percent, rows, histogram);
       if (!values.length) continue;
       const data = { values };
       const vertical = which === "x";
@@ -2594,7 +3572,7 @@
       const position = { ...channel, field: "value", stack: null };
       rules.push({
         data,
-        mark: { type: "rule", stroke: "#000000", opacity, clip: true },
+        mark: { type: "rule", stroke: settings.color || "#000000", opacity, clip: true },
         encoding: { [which]: position, [other]: { value: 0 }, [other + "2"]: { value: vertical ? "height" : "width" } }
       });
       if (!settings.showLabels) continue;
@@ -2661,15 +3639,6 @@
   let plotW = 0, plotH = 0;
   let chartLayerIndex = 0;
   let frameContentW = 0;   // ширина контента = W − левое поле − правое поле
-  // Маркер легенды — вектор, а не символ ●/■: этих глифов нет в большинстве
-  // шрифтов, и системная подмена давала в SVG другой размер, чем в превью и PNG.
-  // Доли повторяют метрики прежних глифов, поэтому размер задаётся кеглем маркера.
-  const LEGEND_MARKER_METRICS = {
-    circle: { size: 0.430, cell: 0.604, mid: 0.284 },
-    square: { size: 0.337, cell: 0.542, mid: 0.307 }
-  };
-  const LEGEND_MARKER_GAP_EM = 0.278;   // от маркера до подписи, доли кегля маркера
-  const LEGEND_ITEM_GAP_EM = 1;         // между элементами, доли кегля подписи
   const MIN_CHART_WIDTH = 40;
 
   // Измеритель ширины текста для переноса по словам.
@@ -2698,9 +3667,6 @@
 
   function textAlignCss(align){
     return align === "center" ? "center" : align === "right" ? "right" : "left";
-  }
-  function chromeBlockFlexAlign(align){
-    return align === "center" ? "center" : align === "right" ? "flex-end" : "flex-start";
   }
   function chromeCssFont(T){
     const fam = chartFontFamily(T.font || DEFAULT_CHART_FONT);
@@ -2740,12 +3706,12 @@
     return lineBlock(T.size || 12, wrapped, T.lineHeight);
   }
   function setChromeBlock(el, html, padTop, padBottom, T){
-    if (!el) return 0;
+    if (!el) return;
     if (!html) {
       el.hidden = true;
       el.innerHTML = "";
       el.style.paddingTop = el.style.paddingBottom = "";
-      return 0;
+      return;
     }
     const css = chromeCssFont(T);
     el.hidden = false;
@@ -2754,38 +3720,43 @@
     el.style.paddingBottom = Math.max(0, padBottom || 0) + "px";
     Object.assign(el.style, css);
     el.innerHTML = `<div class="chart-chrome__inner">${html}</div>`;
-    return (padTop || 0) + (padBottom || 0) + measureTextBlockHeight(
-      el.querySelector(".chart-chrome__inner")?.innerText || html.replace(/<[^>]+>/g, " "),
-      T, frameContentW
-    );
-  }
-  function seriesLegendMarkerShape(){
-    return state.style.legend?.markerShape === "circle" ? "circle" : "square";
-  }
-  function legendMarkerFontSizePx(T){
-    const labelPx = T.size || 12;
-    const raw = state.style.legend?.markerFontSize;
-    if (raw == null || raw === "" || isNaN(+raw)) return labelPx;
-    return Math.max(6, Math.min(72, +raw));
-  }
-  // Размеры маркера в пикселях: cell — место под сам маркер, gap — до подписи,
-  // mid — подъём центра маркера над базовой линией строки.
-  function legendMarkerGeom(T, shape){
-    const px = legendMarkerFontSizePx(T);
-    const m = LEGEND_MARKER_METRICS[shape === "circle" ? "circle" : "square"];
-    const size = px * m.size;
-    const cell = px * m.cell;
-    const gap = px * LEGEND_MARKER_GAP_EM;
-    return { px, size, cell, gap, inset: (cell - size) / 2, mid: px * m.mid, advance: cell + gap };
   }
   function setLegendMeasureFont(T){
     const fam = chartFontFamily(T.font || DEFAULT_CHART_FONT);
     _measureCtx.font = `${T.italic ? "italic " : ""}${tw(T)} ${T.size || 12}px ${fam}, sans-serif`;
   }
   function seriesLegendItems(series){
-    const shape = seriesLegendMarkerShape();
+    const shape = state.style.legend.markerShape;
     const T = state.style.text.legendLabel;
     const labelColor = withAlpha(T.color, T.opacity);
+    if (isDumbbell()) {
+      const { first, second } = state.style.dumbbell;
+      const tick = isPairH() ? "tickV" : "tickH";
+      return pairNames().map((name, i) => ({
+        name, labelColor, markerColor: withAlpha(pairColor(i), pairOpacity(i)),
+        shape: (i === 0 ? first : second).shape === "tick" ? tick : "circle"
+      }));
+    }
+    if (isBullet()) {
+      const { first, second } = state.style.bullet;
+      const channel = isPairH() ? "y" : "x";
+      let step;
+      // У фасетов шкала принадлежит внутренней группе. Во время смены типа
+      // currentView ещё может представлять предыдущую диаграмму без этой шкалы.
+      if (!facetsEnabled() && currentView) {
+        try { step = currentView.scale(channel)?.bandwidth?.(); } catch {}
+      }
+      if (!step && first.unit !== second.unit) {
+        step = (isPairH() ? plotH : plotW) / Math.max(1, axisCategories(state.fields.x, chartValues()).length);
+      }
+      step ||= 100;
+      const width = part => part.unit === "percent" ? part.width * step / 100 : part.width;
+      const wide = width(first) >= width(second) ? 0 : 1;
+      return pairNames().map((name, i) => ({
+        name, labelColor, markerColor: withAlpha(pairColor(i), pairOpacity(i)),
+        shape: i === wide ? "wide" : "thin"
+      }));
+    }
     const vals = seriesOrder(series);
     return vals.map(v => ({
       shape,
@@ -2794,98 +3765,272 @@
       labelColor
     }));
   }
-  function measureLegendItemWidth(item, T){
+  function legendMarkerGeom(shape, legend){
+    const h = legend.markerHeight;
+    switch (shape) {
+      case "line": return { width:legend.lineLength, height:legend.lineThickness };
+      // У парных диаграмм сохраняем соотношение двух полос и ориентацию штрихов.
+      case "wide": return { width:2 * h, height:h };
+      case "thin": return { width:2 * h, height:h / 2 };
+      case "tickH": return { width:h, height:h / 5 };
+      case "tickV": return { width:h / 5, height:h };
+      default: return { width:h, height:h };
+    }
+  }
+  // Один расчёт для превью, SVG, PNG и высоты блока. Все координаты локальны.
+  function seriesLegendLayout(width){
+    const series = seriesField();
+    const layout = { width:0, height:0, entries:[] };
+    if ((!series && !isPairChart()) || !state.style.showLegend) return layout;
+    const items = seriesLegendItems(series);
+    if (!items.length) return layout;
+    const T = state.style.text.legendLabel, legend = state.style.legend;
+    const fontSize = T.size || 12;
+    const lineHeight = lineHeightPx(fontSize, T.lineHeight);
+    const baseline = firstBaselineY(T, 0);
     setLegendMeasureFont(T);
-    return legendMarkerGeom(T, item.shape).advance + _measureCtx.measureText(item.name).width;
-  }
-  function measureLegendSepWidth(T){
-    return (T.size || 12) * LEGEND_ITEM_GAP_EM;
-  }
-  function wrapSeriesLegendItemLines(items, T, maxWidth){
-    if (!items.length) return [];
-    const lines = [[]];
-    let lineW = 0;
-    for (const item of items) {
-      const itemW = measureLegendItemWidth(item, T);
-      const row = lines[lines.length - 1];
-      const sepW = row.length ? measureLegendSepWidth(T) : 0;
-      if (row.length && lineW + sepW + itemW > maxWidth) {
-        lines.push([]);
-        lineW = 0;
+    // Верх прописной буквы и базовая линия задают видимые границы подписи.
+    const cap = _measureCtx.measureText("H").actualBoundingBoxAscent || fontSize * 0.7;
+    const align = legend.labelAlign === "top" ? 0 : legend.labelAlign === "bottom" ? 1 : 0.5;
+    const labelGap = Math.round(fontSize * 0.35);
+    let row = [], rowWidth = 0, rowHeight = cap;
+    function finishRow(){
+      const free = Math.max(0, width - rowWidth);
+      const left = T.align === "right" ? free : T.align === "center" ? free / 2 : 0;
+      const top = layout.height + Math.max(0, baseline - cap);
+      for (const entry of row) {
+        entry.x += left;
+        entry.y = top + (rowHeight - entry.height) * align;
+        entry.textX = entry.x + entry.width + labelGap;
+        entry.textY = top + (rowHeight - cap) * align + cap;
+        layout.entries.push(entry);
       }
-      const line = lines[lines.length - 1];
-      const sep = line.length > 0;
-      if (sep) lineW += measureLegendSepWidth(T);
-      line.push({ item, sep });
-      lineW += itemW;
+      layout.width = Math.max(layout.width, rowWidth);
+      layout.height = top + rowHeight + Math.max(0, lineHeight - baseline);
+      row = [];
+      rowWidth = 0;
+      rowHeight = cap;
     }
-    return lines;
-  }
-  function measureSeriesLegendBlockHeight(series, T, maxWidth){
-    const lines = wrapSeriesLegendItemLines(seriesLegendItems(series), T, maxWidth);
-    if (!lines.length) return 0;
-    return lineBlock(T.size || 12, lines, T.lineHeight);
-  }
-  function measureLegendLineWidth(lineEntries, T){
-    let w = 0;
-    for (const e of lineEntries) {
-      if (e.sep) w += measureLegendSepWidth(T);
-      w += measureLegendItemWidth(e.item, T);
+    for (const item of items) {
+      const marker = legendMarkerGeom(item.shape, legend);
+      const itemWidth = marker.width + labelGap + _measureCtx.measureText(item.name).width;
+      if (row.length && rowWidth + legend.itemGap + itemWidth > width) finishRow();
+      if (row.length) rowWidth += legend.itemGap;
+      row.push({ item, ...marker, x:rowWidth });
+      rowWidth += itemWidth;
+      rowHeight = Math.max(rowHeight, marker.height);
     }
-    return w;
-  }
-  function legendItemHtml(item, T){
-    const mc = escHtml(item.markerColor);
-    const lc = escHtml(item.labelColor);
-    const g = legendMarkerGeom(T, item.shape);
-    // Маркер вынесен из потока: высота строки легенды в превью и в экспорте
-    // должна зависеть только от кегля подписи.
-    const marker = `<span class="legend-marker-slot" style="width:${g.advance}px;">`
-      + `<span class="legend-marker" style="width:${g.size}px;height:${g.size}px;`
-      + `left:${g.inset}px;bottom:${g.mid - g.size / 2}px;background:${mc};`
-      + `border-radius:${item.shape === "circle" ? "50%" : "0"};"></span></span>`;
-    return `<span class="chart-legend-item">${marker}`
-      + `<span style="color:${lc};">${escHtml(item.name)}</span></span>`;
+    finishRow();
+    return layout;
   }
   function typographicSeriesLegendHtml(){
-    const series = seriesField();
-    if (!series || !state.style.showLegend) return "";
-    const T = state.style.text.legendLabel;
-    const items = seriesLegendItems(series);
-    if (!items.length) return "";
-    const lines = wrapSeriesLegendItemLines(items, T, frameContentW);
-    const html = lines.map(line => {
-      const inner = line.map(e => {
-        const sep = e.sep
-          ? `<span class="legend-gap" style="width:${measureLegendSepWidth(T)}px;"></span>` : "";
-        return sep + legendItemHtml(e.item, T);
-      }).join("");
-      return `<div class="chart-legend-line">${inner}</div>`;
-    }).join("");
-    return `<div class="chart-legend-body">${html}</div>`;
+    const layout = seriesLegendLayout(frameContentW);
+    if (!layout.entries.length) return "";
+    return `<svg class="chart-legend-body" width="${frameContentW}" height="${layout.height}">`
+      + exportTypographicSeriesLegendSvg(0, 0, layout) + "</svg>";
   }
   function escHtml(s){
     return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
   }
-  function heatmapGradientCss(valField){
-    const stopsCss = heatmapLegendStops(valField)
-      .map(s => `${s.color} ${(s.off * 100).toFixed(2)}%`).join(", ");
-    return `linear-gradient(to right, ${stopsCss})`;
+  // Шкалы цвета и размера делят одну геометрию подписей в превью, SVG и PNG.
+  function legendEndpointMetrics(texts, position, width){
+    const widths = texts.map(text => measureSvgTextWidth(text, state.style.text.legendLabel));
+    const textWidth = widths.reduce((total, w) => total + w, 0);
+    const sideSpace = textWidth + 8 * texts.length;
+    // Если для самой шкалы не остаётся даже 40 px, временно ставим подписи снизу.
+    const sides = position === "sides" && width - sideSpace >= 40;
+    return {
+      texts, widths, textWidth, sides, above: position === "above",
+      sideSpace: sides ? sideSpace : 0,
+      leftSpace: sides && texts.length > 1 ? widths[0] + 8 : 0
+    };
+  }
+  function legendScaleLayout(metrics, left, top, width, height){
+    const T = state.style.text.legendLabel;
+    const { texts, widths, textWidth, sides, above, sideSpace, leftSpace } = metrics;
+    const line = lineHeightPx(T.size || 12, T.lineHeight);
+    const stagger = !sides && texts.length > 1 && textWidth + 4 > width;
+    const rowsHeight = line * (stagger ? 2 : 1);
+    const total = sides ? Math.max(height, line) : height + rowsHeight + 4;
+    const scaleY = top + (sides ? (total - height) / 2 : above ? rowsHeight + 4 : 0);
+    const labelTop = top + (sides ? (total - line) / 2 : above ? 0 : height + 4);
+    const baseline = labelTop + firstBaselineY(T, 0);
+    const labels = texts.map((text, i) => {
+      const align = texts.length === 1 ? (sides ? "right" : "center") : i ? "right" : "left";
+      return {
+        text, align, x: left + (align === "center" ? width / 2 : align === "right" ? width : 0),
+        y: baseline + (stagger && i ? line : 0),
+        maxWidth: widths[i] > width ? width : undefined
+      };
+    });
+    return { scaleX: left + leftSpace, scaleY, scaleWidth: width - sideSpace, labels, bottom: top + total };
+  }
+  function heatmapLegendLayout(width){
+    const { min, max } = heatmapScaleExtent(heatmapValueField());
+    const args = numberFormatArgs(scaleLegendNumberFormat(state.style.heatmap.legendNumberFormat));
+    const texts = [min, max].map(value => formatChartNumber(value, ...args));
+    const metrics = legendEndpointMetrics(texts, state.style.heatmap.legendLabelPosition, width);
+    const w = Math.min(width, heatmapLegendGradientLength() + metrics.sideSpace);
+    const align = state.style.text.legendLabel.align;
+    const left = align === "center" ? (width - w) / 2 : align === "right" ? width - w : 0;
+    const gradHeight = 14;
+    const scale = legendScaleLayout(metrics, left, 0, w, gradHeight);
+    return { gradX: scale.scaleX, gradY: scale.scaleY, gradLen: scale.scaleWidth,
+      gradHeight, labels: scale.labels, totalHeight: scale.bottom };
+  }
+  // Пустой текст оставляет привязку к столбцу, включая переименование и смену таблицы.
+  function legendTitleSource(size){
+    if (size) return state.fields.size || "";
+    if (isHeatmap(state.chartType)) return heatmapValueField() || "";
+    if (isPairChart() && state.fields.pairMode === "columns") return pairAxisTitle();
+    return seriesField() || "";
+  }
+  function legendTitleShown(size){
+    if (size) return state.style.bubble.legendTitleShow !== false;
+    if (state.style.legend.titleShow != null) return state.style.legend.titleShow;
+    // Раньше без заданного текста заголовка не было. У теплокарты был свой флаг.
+    return !(isHeatmap(state.chartType) && state.style.heatmap.legendTitleShow === false)
+      && !!renderText(state.texts.legendTitle).trim();
+  }
+  function legendTitleText(size){
+    if (!legendTitleShown(size)) return "";
+    const custom = size ? state.style.bubble.legendTitle : state.texts.legendTitle;
+    return renderText(custom).trim() || legendTitleSource(size);
+  }
+  // В пузырьковой диаграмме заголовки измеряются внутри своих легенд.
+  function commonLegendTitle(){
+    return state.chartType === "bubble" ? "" : legendTitleText(false);
+  }
+  // Сначала резервируем ширину шкалы размеров. Переносим целые элементы
+  // цветовой легенды, затем выравниваем всю пару по стилю текста легенды.
+  function bubbleLegendColumns(width, natural, colorTitle, sizeTitle, gap){
+    const T = state.style.text.legendLabel, title = state.style.text.legendTitle;
+    const titleWidth = text => Math.max(...text.split("\n").map(line => measureSvgTextWidth(line, title)));
+    const sizeWidth = Math.max(natural, titleWidth(sizeTitle));
+    const budget = width - gap - sizeWidth;
+    if (budget <= 0) return null;
+    const markers = seriesLegendLayout(budget);
+    if (!markers.entries.length) return null;
+    const colorWidth = Math.max(titleWidth(colorTitle), markers.width);
+    if (colorWidth > budget) return null;
+    const extra = budget - colorWidth;
+    const colorX = T.align === "right" ? extra : T.align === "center" ? extra / 2 : 0;
+    return { horizontal: true, colorWidth, colorX, sizeX: colorX + colorWidth + gap, sizeWidth };
+  }
+  // Единая раскладка для экрана, SVG и PNG. Подписи стоят у краёв шкалы.
+  function bubbleLegendLayout(width){
+    const b = normalizeBubbleStyle(state.style.bubble), T = state.style.text.legendLabel;
+    const { samples, diameter, span, max, endpoints } = bubbleGeometry(width, true);
+    const showColor = !!(state.style.showLegend && b.showColorLegend && seriesField() && max);
+    const showSize = !!(state.style.showLegend && b.showSizeLegend && max);
+    const title = state.style.text.legendTitle;
+    const layout = {
+      showColor, horizontal: false, colorX: 0, colorY: 0, colorWidth: width,
+      sizeX: 0, sizeY: 0, sizeWidth: width, circles: [], labels: [],
+      colorTitle: showColor ? legendTitleText(false) : "",
+      title: showSize ? legendTitleText(true) : ""
+    };
+    const count = samples.length;
+    const circlesWidth = diameter * span + (count - 1) * 10;
+    const naturalWidth = endpoints.sides ? circlesWidth + endpoints.sideSpace
+      : Math.max(circlesWidth, endpoints.textWidth + (count > 1 ? 12 : 0));
+    if (showColor && showSize && b.legendLayout === "horizontal") {
+      const columns = bubbleLegendColumns(width, naturalWidth, layout.colorTitle, layout.title, b.legendGap);
+      if (columns) Object.assign(layout, columns);
+    }
+    if (showColor) layout.markers = seriesLegendLayout(layout.colorWidth);
+    const markersHeight = layout.markers?.height || 0;
+    layout.colorBodyY = layout.colorTitle
+      ? measureTextBlockHeight(layout.colorTitle, title, layout.colorWidth) + state.style.padding.legend.titleGap : 0;
+    layout.colorHeight = layout.colorBodyY + markersHeight;
+    layout.totalHeight = Math.ceil(layout.colorHeight);
+    if (!showSize) return layout;
+    layout.sizeY = showColor && !layout.horizontal ? layout.colorHeight + b.legendGap : 0;
+    layout.titleY = layout.sizeY;
+    const top = layout.sizeY + (layout.title ? measureTextBlockHeight(layout.title, title, layout.sizeWidth) + 4 : 0);
+    const w = Math.min(layout.sizeWidth, naturalWidth);
+    const free = layout.sizeWidth - w;
+    const left = layout.sizeX + (T.align === "right" ? free : T.align === "center" ? free / 2 : 0);
+    const scale = legendScaleLayout(endpoints, left, top, w, diameter);
+    const cy = scale.scaleY + diameter / 2;
+    if (layout.horizontal) {
+      // Заголовки на одной линии, короткий ряд цветов — по центру кругов.
+      layout.colorBodyY = Math.max(layout.colorBodyY, cy - markersHeight / 2);
+      layout.colorHeight = layout.colorBodyY + markersHeight;
+    }
+    const gap = count === 1 ? 0 : (scale.scaleWidth - diameter * span) / (count - 1);
+    let cx = scale.scaleX + (count === 1 ? (scale.scaleWidth - diameter) / 2 : 0);
+    for (const { value, ratio } of samples) {
+      const r = diameter * ratio / 2;
+      layout.circles.push({ value, r, cx: cx + r, cy });
+      cx += 2 * r + gap;
+    }
+    layout.labels = scale.labels;
+    layout.fill = seriesField() ? withAlpha(T.color, T.opacity * 0.5)
+      : withAlpha(state.style.markColor, state.style.markOpacity);
+    layout.totalHeight = Math.ceil(Math.max(layout.colorHeight, scale.bottom));
+    return layout;
+  }
+  function legendEndpointSvg(x, y, labels){
+    const T = state.style.text.legendLabel;
+    return labels.map(label => {
+      const fit = label.maxWidth ? ` textLength="${svgNum(label.maxWidth)}" lengthAdjust="spacingAndGlyphs"` : "";
+      return `<text class="chart-export-text" text-anchor="${svgTextAnchor(label.align)}" x="${svgNum(x + label.x)}" y="${svgNum(y + label.y)}"${fit} `
+        + `font-family="${svgFontFamilyAttr(T.font)}" font-size="${T.size}" font-weight="${tw(T)}" font-style="${fs(T.italic)}" `
+        + `fill="${escSvgAttr(withAlpha(T.color, T.opacity))}">${escSvgText(label.text)}</text>`;
+    }).join("");
+  }
+  function exportBubbleLegendSvg(x, y, width, layout = bubbleLegendLayout(width)){
+    let svg = "";
+    if (layout.colorTitle) svg += svgChromeTextBlock(x + layout.colorX, y + layout.colorY, layout.colorWidth,
+      layout.colorTitle, state.style.text.legendTitle, 0, 0);
+    if (layout.showColor) svg += exportTypographicSeriesLegendSvg(x + layout.colorX, y + layout.colorBodyY, layout.markers);
+    if (!layout.circles.length) return svg;
+    svg += '<g class="chart-legend-size">';
+    if (layout.title) svg += svgChromeTextBlock(x + layout.sizeX, y + layout.titleY, layout.sizeWidth, layout.title, state.style.text.legendTitle, 0, 0);
+    for (const c of layout.circles) {
+      svg += `<circle class="chart-legend-bubble" cx="${svgNum(x + c.cx)}" cy="${svgNum(y + c.cy)}" r="${svgNum(c.r)}" fill="${escSvgAttr(layout.fill)}"/>`;
+    }
+    return svg + legendEndpointSvg(x, y, layout.labels) + "</g>";
+  }
+  function typographicBubbleLegendHtml(){
+    const layout = bubbleLegendLayout(frameContentW);
+    const hint = document.getElementById("bubbleLegendHint");
+    if (hint) {
+      hint.hidden = !(layout.showColor && layout.circles.length && state.style.bubble.legendLayout === "horizontal" && !layout.horizontal);
+      hint.textContent = hint.hidden ? "" : L("Для размещения в один ряд уменьшите интервал или увеличьте ширину холста.");
+    }
+    return `<svg class="chart-legend-bubbles" width="${frameContentW}" height="${layout.totalHeight}">`
+      + exportBubbleLegendSvg(0, 0, frameContentW, layout) + "</svg>";
+  }
+  function canvasBubbleLegend(ctx, x, y, width){
+    const layout = bubbleLegendLayout(width);
+    if (layout.colorTitle) canvasTextBlock(ctx, x + layout.colorX, y + layout.colorY, layout.colorWidth,
+      layout.colorTitle, state.style.text.legendTitle, 0);
+    if (layout.showColor) canvasTypographicSeriesLegend(ctx, x + layout.colorX, y + layout.colorBodyY, layout.markers);
+    if (!layout.circles.length) return;
+    if (layout.title) canvasTextBlock(ctx, x + layout.sizeX, y + layout.titleY, layout.sizeWidth, layout.title, state.style.text.legendTitle, 0);
+    ctx.fillStyle = layout.fill;
+    for (const c of layout.circles) {
+      ctx.beginPath();
+      ctx.arc(x + c.cx, y + c.cy, c.r, 0, 2 * Math.PI);
+      ctx.fill();
+    }
+    canvasLegendEndpoints(ctx, x, y, layout.labels);
+  }
+  function canvasLegendEndpoints(ctx, x, y, labels){
+    canvasSetTextStyle(ctx, state.style.text.legendLabel);
+    for (const label of labels) {
+      ctx.textAlign = label.align;
+      if (label.maxWidth) ctx.fillText(label.text, x + label.x, y + label.y, label.maxWidth);
+      else ctx.fillText(label.text, x + label.x, y + label.y);
+    }
   }
   function typographicHeatmapLegendHtml(){
     if (!isHeatmap(state.chartType) || !state.style.showLegend) return "";
-    const valField = heatmapValueField();
-    const gradLen = Math.min(frameContentW, heatmapLegendGradientLength());
-    const grad = heatmapGradientCss(valField);
-    const { min, max } = heatmapScaleExtent(valField);
-    const T = state.style.text.legendLabel;
-    const blockW = `width:${gradLen}px;max-width:100%;`;
-    const labels = `<span style="font-size:${T.size}px;color:${withAlpha(T.color, T.opacity)};">${escHtml(String(min))}</span>`
-      + `<span style="flex:1;"></span>`
-      + `<span style="font-size:${T.size}px;color:${withAlpha(T.color, T.opacity)};">${escHtml(String(max))}</span>`;
-    return `<div class="chart-legend-typo" style="display:flex;flex-direction:column;align-items:${chromeBlockFlexAlign(T.align)};">`
-      + `<div class="chart-legend-hm-gradient" style="${blockW}background:${grad};"></div>`
-      + `<div style="display:flex;justify-content:space-between;margin-top:4px;${blockW}">${labels}</div></div>`;
+    const layout = heatmapLegendLayout(frameContentW);
+    return `<svg class="chart-legend-heatmap" width="${frameContentW}" height="${layout.totalHeight}">`
+      + exportHeatmapLegendSvg(0, 0, frameContentW, 0, layout, "hmGradPreview") + "</svg>";
   }
   function forceChartFrameReflow(){
     const frame = document.getElementById("chartFrame");
@@ -2940,6 +4085,14 @@
       p
     };
   }
+  function showChartLegend(){
+    if (isPairChart()) return state.style.showLegend && chartValues().length > 0;
+    if (state.chartType === "bubble") {
+      const b = state.style.bubble;
+      return !!(state.style.showLegend && (b.showSizeLegend || (b.showColorLegend && seriesField())) && bubbleSizeExtent().max);
+    }
+    return state.style.showLegend && currentValues().length > 0 && (seriesField() || isHeatmap(state.chartType));
+  }
   function chromeHeights(){
     const p = ensurePadding(), tx = state.texts, T = state.style.text;
     const titleTxt = renderText(tx.title).trim();
@@ -2951,18 +4104,18 @@
     if (fs) footLines.push(fs);
     if (fc) footLines.push(fc);
     let legend = 0;
-    if (state.style.showLegend && (seriesField() || isHeatmap(state.chartType))) {
+    if (showChartLegend()) {
       const lp = p.legend;
-      const lt = renderText(tx.legendTitle || "").trim();
-      const hasLt = !!lt && (isHeatmap(state.chartType) ? state.style.heatmap?.legendTitleShow !== false : true);
+      const lt = commonLegendTitle();
       let bodyH = 0;
-      if (isHeatmap(state.chartType)) {
-        // Полоса градиента (14 px) + отступ (4 px) + строка подписей min/max.
-        bodyH = 18 + lineHeightPx(T.legendLabel.size || 12, T.legendLabel.lineHeight);
-      } else if (seriesField()) {
-        bodyH = measureSeriesLegendBlockHeight(seriesField(), T.legendLabel, frameContentW);
+      if (state.chartType === "bubble") {
+        bodyH = bubbleLegendLayout(frameContentW).totalHeight;
+      } else if (isHeatmap(state.chartType)) {
+        bodyH = heatmapLegendLayout(frameContentW).totalHeight;
+      } else if (isPairChart() || seriesField()) {
+        bodyH = seriesLegendLayout(frameContentW).height;
       }
-      if (hasLt) bodyH += measureTextBlockHeight(lt, T.legendTitle, frameContentW) + (lp.titleGap || 0);
+      if (lt) bodyH += measureTextBlockHeight(lt, T.legendTitle, frameContentW) + (lp.titleGap || 0);
       legend = (lp.top || 0) + bodyH + (lp.bottom || 0);
     }
     const title = titleTxt
@@ -2980,37 +4133,41 @@
     return { title, subtitle, legend, comment, footer,
       total: title + subtitle + legend + comment + footer };
   }
-  function renderChartChrome(){
-    // Measure the legend against this frame before it determines the plot height.
-    frameContentW = frameInnerSize().innerW;
-    const p = ensurePadding(), tx = state.texts, T = state.style.text;
+  function renderFrameText(p = ensurePadding()){
+    const tx = state.texts, T = state.style.text;
+    const blockHtml = text => escHtml(text).replace(/\n/g, "<br>");
     const titleTxt = renderText(tx.title).trim();
     const subtitleTxt = renderText(tx.subtitle).trim();
     const commentTxt = renderText(tx.comment).trim();
-    const footLines = [];
-    const fc = renderText(tx.footerCopyright).trim();
-    const fs = renderText(tx.footerSources).trim();
-    if (fs) footLines.push(fs);
-    if (fc) footLines.push(fc);
+    const footer = [renderText(tx.footerSources).trim(), renderText(tx.footerCopyright).trim()]
+      .filter(Boolean).join("\n");
 
-    setChromeBlock($("#chromeTitle"), titleTxt ? escHtml(titleTxt).replace(/\n/g, "<br>") : "",
+    setChromeBlock($("#chromeTitle"), blockHtml(titleTxt),
       p.title.top, subtitleTxt ? p.title.between : p.title.bottom, T.title);
-    setChromeBlock($("#chromeSubtitle"), subtitleTxt ? escHtml(subtitleTxt).replace(/\n/g, "<br>") : "",
+    setChromeBlock($("#chromeSubtitle"), blockHtml(subtitleTxt),
       titleTxt ? 0 : p.title.top, p.title.bottom, T.subtitle);
+    setChromeBlock($("#chromeComment"), blockHtml(commentTxt), p.comment.top, p.comment.bottom, T.comment);
+    setChromeBlock($("#chromeFooter"), blockHtml(footer), p.footer.top, p.footer.bottom, T.footer);
+  }
+  function renderChartChrome(){
+    // Measure the legend against this frame before it determines the plot height.
+    const { p, innerW } = frameInnerSize(), T = state.style.text;
+    frameContentW = innerW;
+    renderFrameText(p);
 
     const legEl = $("#chromeLegend");
     let legH = 0;
-    if (state.style.showLegend && (seriesField() || isHeatmap(state.chartType))) {
+    if (showChartLegend()) {
       const lp = p.legend;
-      const lt = renderText(tx.legendTitle || "").trim();
-      const showLt = !!lt && (!isHeatmap(state.chartType) || state.style.heatmap?.legendTitleShow !== false);
+      const lt = commonLegendTitle();
       let inner = "";
-      if (showLt) {
+      if (lt) {
         const tCss = chromeCssFont(T.legendTitle);
         const titleGap = lp.titleGap || 0;
         inner += `<div class="chart-legend-title" style="font-family:${tCss.fontFamily};font-size:${tCss.fontSize};font-weight:${tCss.fontWeight};font-style:${tCss.fontStyle};color:${tCss.color};line-height:${tCss.lineHeight};text-align:${textAlignCss(T.legendTitle.align)};margin-bottom:${titleGap}px;">${escHtml(lt).replace(/\n/g,"<br>")}</div>`;
       }
-      inner += isHeatmap(state.chartType) ? typographicHeatmapLegendHtml() : typographicSeriesLegendHtml();
+      inner += state.chartType === "bubble" ? typographicBubbleLegendHtml()
+        : isHeatmap(state.chartType) ? typographicHeatmapLegendHtml() : typographicSeriesLegendHtml();
       legEl.hidden = false;
       const lCss = chromeCssFont(T.legendLabel);
       legEl.style.textAlign = textAlignCss(T.legendLabel.align);
@@ -3025,13 +4182,6 @@
       legEl.hidden = true;
       legEl.innerHTML = "";
     }
-
-    setChromeBlock($("#chromeComment"), commentTxt ? escHtml(commentTxt).replace(/\n/g, "<br>") : "",
-      p.comment.top, p.comment.bottom, T.comment);
-    const footHtml = footLines.length
-      ? footLines.map(l => escHtml(l)).join("<br>")
-      : "";
-    setChromeBlock($("#chromeFooter"), footHtml, p.footer.top, p.footer.bottom, T.footer);
 
     const frame = $("#chartFrame");
     if (frame) {
@@ -3057,13 +4207,23 @@
     return legH;
   }
 
-  function buildSpec(cell){
+  function buildSpec(cell, mirroredAxes){
     if (plotW <= 0 || plotH <= 0) {
       const m = measurePlotAreaSize();
       plotW = m.plotW;
       plotH = m.plotH;
     }
 
+    // У очищенной таблицы нет шкал и значений. Пустая ячейка фасетов
+    // по-прежнему получает общие оси всей матрицы.
+    const paired = isPairChart(), pairRows = paired ? cell?.rows ?? chartValues() : null;
+    const histogram = state.chartType === "histogram" ? cell?.histogram || histogramData(cell?.rows) : null;
+    if (!cell && !(histogram?.values ?? pairRows ?? currentValues()).length) {
+      return {
+        width: plotW, height: plotH, padding: 0, background: "transparent",
+        data: { values: [] }, mark: "point", view: { stroke: null }
+      };
+    }
     if (isBarStack(state.chartType)) ensureStackedBarSeries();
     const series = seriesField();
     const stackOn = series && (isBarStack(state.chartType) || state.chartType === "area");
@@ -3072,16 +4232,16 @@
     const chartLayer = {
       width: cell?.cellW ?? Math.max(MIN_CHART_WIDTH, plotW),
       height: cell?.cellH ?? Math.max(MIN_CHART_HEIGHT, plotH),
-      data: { values: plotValues(cell?.rows) }
+      data: { values: histogram?.values ?? (paired ? pairPlotValues(pairRows) : plotValues(cell?.rows)) }
     };
     if (stackOn) chartLayer.transform = [seriesOrderIndexTransform(series)];
-    const chartEncoding = encodingDef(cell);
-    const chartMarks = isLollipop(state.chartType)
+    const chartEncoding = encodingDef(cell, histogram, mirroredAxes);
+    const chartMarks = paired ? pairChartLayers(chartEncoding) : isLollipop(state.chartType)
       ? lollipopChartLayers(chartEncoding)
-      : [{ mark: markDef(), encoding: chartEncoding }];
-    const references = referenceLineLayers(chartEncoding, cell?.rows);
+      : [{ mark: markDef(cell?.rows, chartEncoding), encoding: chartEncoding }];
+    const references = referenceLineLayers(chartEncoding, pairRows ?? cell?.rows, histogram);
     const borderPad = plotBorderPadding();
-    const vlPad = outerValueLabelChartPadding();
+    const vlPad = outerValueLabelChartPadding(cell?.rows);
     if (borderPad || vlPad) {
       chartLayer.padding = {
         top: Math.max(borderPad?.top || 0, vlPad?.top || 0),
@@ -3112,27 +4272,80 @@
     };
   }
 
-  // Vega-Lite даёт одному axis один zindex и для сетки, и для линии оси.
-  // После compile: сетка zindex 0 (под геометрией), остальное zindex 1 (поверх).
-  function patchVegaAxesAboveMarks(vgSpec){
+  // Для непрерывных шкал интервалы могут быть разной длины, в том числе у дат.
+  // У категорий сдвиг зависит от ширины фасета и шага пропуска подписей.
+  function placeGridBetweenTicks(axis, scaleType){
+    const values = axis.values;
+    if (!values?.length) return;
+    if (scaleType === "band" || scaleType === "point") {
+      axis.values = values.slice(0, -1);
+      if (!axis.values.length) return;
+      const pos = value => `scale("${axis.scale}", ${JSON.stringify(value)})`;
+      // У полосовых шкал Vega смещает сами засечки на полпикселя.
+      const offset = scaleType === "band" ? " - 0.5" : "";
+      axis.tickOffset = { signal: `(${pos(values[1])} - ${pos(values[0])}) / 2${offset}` };
+    } else {
+      axis.values = values.slice(1).map((v, i) => v.signal
+        ? { signal: `(time(${values[i].signal}) + time(${v.signal})) / 2` }
+        : (values[i] + v) / 2);
+    }
+  }
+  // После компиляции сетка остаётся под геометрией. Видимые стороны оси
+  // используют общую шкалу и располагаются над геометрией.
+  function patchVegaAxes(vgSpec, mirroredAxes){
     const axes = vgSpec?.axes;
     if (!axes?.length) return;
+    const opposite = { left: "right", right: "left", top: "bottom", bottom: "top" };
+    vgSpec.axes = [];
     for (const ax of axes) {
-      if (ax.grid && ax.domain === false && ax.labels === false) ax.zindex = 0;
-      else if (ax.grid === false) ax.zindex = 1;
+      const other = mirroredAxes[ax.scale];
+      if (ax.grid && ax.domain === false && ax.labels === false) {
+        ax.zindex = 0;
+        // Extend the same grid to the far labels without painting the plot twice.
+        if (other?.farEdge) {
+          const horizontal = ax.scale === "x";
+          ax.encode ??= {};
+          ax.encode.grid ??= { update: {} };
+          ax.encode.grid.update[horizontal ? "y2" : "x2"] = {
+            signal: `${horizontal ? "-height" : "width"} + ${other.farEdge}`
+          };
+        }
+        // Без gridScale второй конец линии всегда на дальней границе области,
+        // даже если поперечная шкала направлена снизу вверх.
+        if (ax.encode?.grid) delete ax.gridScale;
+        if (state.style.axes[ax.scale]?.grid.position === "between") {
+          placeGridBetweenTicks(ax, vgSpec.scales.find(scale => scale.name === ax.scale)?.type);
+        }
+      }
+      else if (ax.grid === false) {
+        if (state.style.axes[ax.scale]?.position === "none") continue;
+        ax.zindex = 1;
+        if (other) {
+          // Both sides use the compiled scale, tick values and label formatter.
+          const mirror = { ...ax, ...other.mirror, aria: false };
+          if (!other.mirror.labelAlign && opposite[ax.labelAlign]) mirror.labelAlign = opposite[ax.labelAlign];
+          if (opposite[ax.labelBaseline]) mirror.labelBaseline = opposite[ax.labelBaseline];
+          if (ax.scale === "y" && opposite[ax.titleAlign]) mirror.titleAlign = opposite[ax.titleAlign];
+          if (!other.primaryLabels) ax.labels = false;
+          vgSpec.axes.push(mirror);
+        }
+      }
+      vgSpec.axes.push(ax);
     }
   }
   function compileChartVegaSpec(cell){
-    const vlSpec = buildSpec(cell);
+    const mirroredAxes = {};
+    const vlSpec = buildSpec(cell, mirroredAxes);
     if (typeof vegaLite === "undefined" || !vegaLite.compile) return vlSpec;
     const out = vegaLite.compile(vlSpec);
-    patchVegaAxesAboveMarks(out.spec);
+    patchVegaAxes(out.spec, mirroredAxes);
     return out.spec;
   }
 
   /* ════════════════════════ РЕНДЕР ════════════════════════ */
   let renderTimer = null;
   let renderGen = 0;
+  let renderedFrame = null;
   let plotResizeTimer = null;
   let plotResizeObserver = null;
   async function waitPlotSlotStable(maxMs = 400){
@@ -3168,7 +4381,7 @@
     if (plotResizeObserver) plotResizeObserver.disconnect();
     plotResizeObserver = new ResizeObserver(entries => {
       const box = entries[0]?.contentRect;
-      if (!box || !currentView) return;
+      if (!box || !currentView || !renderedFrame) return;
       const w = Math.round(box.width), h = Math.round(box.height);
       // The fixed-size facet grid is laid out together with the document on render.
       if (facetsEnabled()) return;
@@ -3331,9 +4544,25 @@
     await primeFontsAndWait(collectFontSpecs());
   }
 
+  function renderTextEdit(id){
+    // Заголовки осей входят в спецификацию Vega. Остальные подписи окружают
+    // график и требуют новой раскладки только при изменении места под него.
+    if (id === "axisTitleX" || id === "axisTitleY" || !renderedFrame ||
+        renderedFrame.project !== state || renderedFrame.view !== currentView) return render();
+    if (id === "legendTitle") renderChartChrome();
+    else renderFrameText();
+    const size = measurePlotVizSize();
+    if (!size || size.w !== renderedFrame.w || size.h !== renderedFrame.h) return render();
+    setStatus(renderedFrame.status);
+  }
+
   function render(opts = {}){
+    // Даже отложенная смена данных или оформления исключает повторное
+    // использование предыдущего графика при следующем вводе текста.
+    renderedFrame = null;
     syncAxisTickControls();
     syncEndLabelControls();
+    syncLegendTitleControls();
     clearTimeout(renderTimer);
     const gen = ++renderGen;
     const delay = opts.immediate ? 0 : 90;
@@ -3360,8 +4589,9 @@
         forceChartFrameReflow();
         if (gen !== renderGen) return;
         await embedOnce();
+        if (gen !== renderGen) return;
         if (!currentView) {
-          setStatus(L("Недостаточно места для фасетов"));
+          setStatus(chartDataWarning() || L("Недостаточно места для фасетов"));
           return;
         }
         // Финальная раскладка обвязки может изменить высоту слота — подгоняем view под него.
@@ -3369,8 +4599,11 @@
         if (gen !== renderGen) return;
         await waitPlotSlotStable(200);
         await fitPlotViewToSlot();
+        if (gen !== renderGen) return;
         bindPlotResizeObserver();
-        setStatus(L("Готово · {type} · {w}×{h}", { type: labelType(), w: state.size.width, h: state.size.height }));
+        const status = chartDataWarning() || L("Готово {type} ({w}×{h})", { type: labelType(), w: state.size.width, h: state.size.height });
+        renderedFrame = { project: state, view: currentView, status, ...measurePlotVizSize() };
+        setStatus(status);
         applyDocGrid();
       } catch(e){ setStatus(L("Ошибка: ") + e.message); console.error(e); }
     };
@@ -3379,868 +4612,37 @@
   }
   function labelType(){
     const ru = {
-      bar:"Столбчатая с группировкой", barStack:"Столбчатая с накоплением", barStackNorm:"Столбчатая нормированая",
+      barSimple:"Столбчатая", barhSimple:"Брусковая",
+      bar:"Столбчатая с группировкой", barStack:"Столбчатая с накоплением", barStackNorm:"Столбчатая нормированная",
       barh:"Брусковая с группировкой", barhStack:"Брусковая с накоплением", barhStackNorm:"Брусковая нормированная",
+      bulletH:"Брусковая с наложением (Bullet)", bullet:"Столбчатая с наложением (Bullet)",
+      dumbbellH:"Гантельная горизонтальная", dumbbell:"Гантельная вертикальная",
+      lollipopH:"Леденцовая горизонтальная", lollipop:"Леденцовая вертикальная",
       line:"Линейный график",
       lineStepBefore:"Ступенчатый график (до значения)",
       lineStepAfter:"Ступенчатый график (после значения)",
-      area:"Площадная с накоплением", point:"Точечная", heatmap:"Тепловая карта"
+      area:"Площадная с накоплением", point:"Точечная", bubble:"Пузырьковая", heatmap:"Тепловая карта", histogram:"Гистограмма"
     }[state.chartType];
     return ru ? L(ru) : ru;
   }
   function setStatus(msg){ $("#status").textContent = msg; }
 
-  /* ════════════════════════ ЭКСПОРТ ════════════════════════ */
-  function downloadURL(url, name){
-    const a = document.createElement("a"); a.href = url; a.download = name;
-    document.body.appendChild(a); a.click(); a.remove();
-  }
-  function downloadBlob(content, name, type){
-    const url = URL.createObjectURL(new Blob([content], {type}));
-    downloadURL(url, name); setTimeout(()=>URL.revokeObjectURL(url), 1500);
-  }
-  function chartFramePlotOffset(){
-    const plot = document.getElementById("chromePlot");
-    const frame = document.getElementById("chartFrame");
-    if (!plot || !frame) return { x: 0, y: 0, w: plotW, h: plotH };
-    return {
-      x: plot.offsetLeft,
-      y: plot.offsetTop,
-      w: plot.offsetWidth || plotW,
-      h: plot.offsetHeight || plotH
-    };
-  }
-  function exportFrameLayout(){
-    const p = ensurePadding();
-    const W = state.size.width;
-    const H = state.size.height;
-    const contentX = p.chart.left;
-    const contentW = Math.max(MIN_CHART_WIDTH, W - p.chart.left - p.chart.right);
-    const innerH = Math.max(MIN_CHART_HEIGHT, H - p.chart.top - p.chart.bottom);
-    frameContentW = contentW;
-    const ch = chromeHeights();
-    const tx = state.texts;
-    const titleTxt = renderText(tx.title).trim();
-    const subtitleTxt = renderText(tx.subtitle).trim();
-    const commentTxt = renderText(tx.comment).trim();
-    const fc = renderText(tx.footerCopyright).trim();
-    const footerSrc = renderText(tx.footerSources).trim();
-    const hasFooter = !!(fc || footerSrc);
-    const hasLegend = state.style.showLegend && (seriesField() || isHeatmap(state.chartType));
-    let y = p.chart.top;
-    const blocks = {};
-    if (titleTxt) {
-      blocks.title = { x: contentX, y, w: contentW };
-      y += ch.title;
-    }
-    if (subtitleTxt) {
-      blocks.subtitle = { x: contentX, y, w: contentW };
-      y += ch.subtitle;
-    }
-    if (hasLegend) {
-      blocks.legend = { x: contentX, y, w: contentW };
-      y += ch.legend;
-    }
-    const plotBlockH = Math.max(MIN_CHART_HEIGHT, innerH - (y - p.chart.top) - ch.comment - (hasFooter ? ch.footer : 0));
-    blocks.plot = { x: contentX, y, w: contentW, h: plotBlockH };
-    y += plotBlockH;
-    if (commentTxt) {
-      blocks.comment = { x: contentX, y, w: contentW };
-      y += ch.comment;
-    }
-    if (hasFooter) {
-      blocks.footer = { x: contentX, y, w: contentW };
-    }
-    return { W, H, p, contentX, contentW, blocks };
-  }
-  function flattenVegaSvgInner(chartSvg){
-    const m = String(chartSvg || "").match(/<svg[^>]*>([\s\S]*)<\/svg>/i);
-    return (m ? m[1] : chartSvg).trim();
-  }
-  function parseVegaSvgRoot(chartSvg, fallbackW, fallbackH){
-    const tag = String(chartSvg || "").match(/<svg[^>]*>/i)?.[0] || "";
-    const wM = tag.match(/\bwidth=["']([^"']+)["']/i);
-    const hM = tag.match(/\bheight=["']([^"']+)["']/i);
-    const vbM = tag.match(/viewBox=["']([^"']+)["']/i);
-    const w = wM ? parseFloat(wM[1]) : fallbackW;
-    const h = hM ? parseFloat(hM[1]) : fallbackH;
-    const viewBox = vbM ? vbM[1] : `0 0 ${w} ${h}`;
-    return {
-      inner: flattenVegaSvgInner(chartSvg),
-      w: isFinite(w) && w > 0 ? w : fallbackW,
-      h: isFinite(h) && h > 0 ? h : fallbackH,
-      viewBox
-    };
-  }
-  function exportPlotSlotFromDom(){
-    const plot = document.getElementById("chromePlot");
-    const p = ensurePadding();
-    const contentX = p.chart.left;
-    const contentW = Math.max(MIN_CHART_WIDTH, state.size.width - p.chart.left - p.chart.right);
-    if (!plot) {
-      const outer = { x: contentX, y: p.chart.top, w: contentW, h: Math.max(MIN_CHART_HEIGHT, plotH || 200) };
-      return plotChartSlot(outer);
-    }
-    const outer = {
-      x: plot.offsetLeft,
-      y: plot.offsetTop,
-      w: Math.max(MIN_CHART_WIDTH, plot.clientWidth || plotW),
-      h: Math.max(MIN_CHART_HEIGHT, plot.clientHeight || plotH)
-    };
-    return plotChartSlot(outer);
-  }
-  function chromeRectsForExport(){
-    const frame = document.getElementById("chartFrame");
-    if (!frame) return null;
-    const fr = frame.getBoundingClientRect();
-    const rel = id => {
-      const el = document.getElementById(id);
-      if (!el || el.hidden) return null;
-      const r = el.getBoundingClientRect();
-      return {
-        x: Math.round((r.left - fr.left) * 100) / 100,
-        y: Math.round((r.top - fr.top) * 100) / 100,
-        w: Math.round(r.width * 100) / 100,
-        h: Math.round(r.height * 100) / 100
-      };
-    };
-    return {
-      title: rel("chromeTitle"),
-      subtitle: rel("chromeSubtitle"),
-      legend: rel("chromeLegend"),
-      plot: rel("chromePlot"),
-      comment: rel("chromeComment"),
-      footer: rel("chromeFooter")
-    };
-  }
-  function measureVegaSvgBBox(chartSvg, plotW, plotH){
-    const root = parseVegaSvgRoot(chartSvg, plotW, plotH);
-    const NS = "http://www.w3.org/2000/svg";
-    const probe = document.createElementNS(NS, "svg");
-    probe.setAttribute("width", String(plotW));
-    probe.setAttribute("height", String(plotH));
-    probe.setAttribute("viewBox", root.viewBox);
-    probe.setAttribute("xmlns", NS);
-    probe.innerHTML = root.inner;
-    probe.setAttribute("aria-hidden", "true");
-    Object.assign(probe.style, {
-      position: "fixed", left: "-99999px", top: "0",
-      visibility: "hidden", pointerEvents: "none"
-    });
-    document.body.appendChild(probe);
-    let box;
-    try {
-      box = probe.getBBox();
-    } catch (e) {
-      box = { x: 0, y: 0, width: plotW, height: plotH };
-    }
-    document.body.removeChild(probe);
-    const pad = 1;
-    return {
-      x: box.x - pad,
-      y: box.y - pad,
-      w: Math.max(1, box.width + pad * 2),
-      h: Math.max(1, box.height + pad * 2)
-    };
-  }
-  function vegaPlotSvgFragment(chartSvg, plot){
-    const slotW = Math.round(plot.w);
-    const slotH = Math.round(plot.h);
-    const root = parseVegaSvgRoot(chartSvg, slotW, slotH);
-    const vb = root.viewBox || `0 0 ${slotW} ${slotH}`;
-    const markup = `<svg class="chart-export-plot" xmlns="http://www.w3.org/2000/svg" `
-      + `x="${plot.x}" y="${plot.y}" width="${slotW}" height="${slotH}" viewBox="${vb}" `
-      + `preserveAspectRatio="xMidYMid meet" overflow="${hasEndLabels() ? "visible" : "hidden"}">${root.inner}</svg>`;
-    return { defs: "", markup };
-  }
-  function escSvgText(s){
-    return String(s)
-      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  }
-  function escSvgAttr(s){
-    return escSvgText(s).replace(/"/g, "&quot;");
-  }
-  function svgNum(v){
-    return Math.round((+v || 0) * 100) / 100;
-  }
-  function svgTextAnchor(align){
-    return align === "center" ? "middle" : align === "right" ? "end" : "start";
-  }
-  function svgFontFamilyAttr(fontCss){
-    return escSvgAttr(chartFontFamily(fontCss || DEFAULT_CHART_FONT));
-  }
-  function svgChromeTextLines(text, T, maxWidth){
-    const raw = renderText(text).trim();
-    if (!raw) return [];
-    const wrapped = wrapText(raw, {
-      font: T.font, size: T.size, weight: tw(T), bold: T.bold, italic: T.italic
-    }, maxWidth);
-    return Array.isArray(wrapped) ? wrapped : [wrapped];
-  }
-  function svgChromeTextBlock(x, y, width, text, T, padTop, padBottom){
-    const lines = svgChromeTextLines(text, T, width);
-    if (!lines.length) return "";
-    const lh = lineHeightPx(T.size || 12, T.lineHeight);
-    const size = T.size || 12;
-    const anchor = svgTextAnchor(T.align);
-    const tx = T.align === "center" ? x + width / 2 : T.align === "right" ? x + width : x;
-    const y0 = y + firstBaselineY(T, padTop);
-    const fam = svgFontFamilyAttr(T.font);
-    const fill = escSvgAttr(withAlpha(T.color, T.opacity));
-    const tspans = lines.map((line, i) =>
-      `<tspan x="${tx}" ${i === 0 ? `y="${y0}"` : `dy="${lh}"`}>${escSvgText(line)}</tspan>`
-    ).join("");
-    return `<text class="chart-export-text" text-anchor="${anchor}" font-family="${fam}" font-size="${size}" font-weight="${tw(T)}" font-style="${fs(T.italic)}" fill="${fill}">${tspans}</text>`;
-  }
-  function measureSvgTextWidth(text, T){
-    const fam = chartFontFamily(T.font || DEFAULT_CHART_FONT);
-    const w = T.weight != null ? T.weight : (T.bold ? boldWeightFor(T.font) : regularWeightFor(T.font));
-    _measureCtx.font = `${T.italic ? "italic " : ""}${w} ${T.size || 12}px ${fam}, sans-serif`;
-    return _measureCtx.measureText(text).width;
-  }
-  function exportTypographicSeriesLegendSvg(x, y, width, padTop){
-    const series = seriesField();
-    if (!series || !state.style.showLegend) return "";
-    const T = state.style.text.legendLabel;
-    const items = seriesLegendItems(series);
-    if (!items.length) return "";
-    const lines = wrapSeriesLegendItemLines(items, T, width);
-    const lh = lineHeightPx(T.size || 12, T.lineHeight);
-    const size = T.size || 12;
-    const fam = svgFontFamilyAttr(T.font);
-    const y0 = y + firstBaselineY(T, padTop);
-    let body = "";
-    lines.forEach((lineEntries, li) => {
-      const lineW = measureLegendLineWidth(lineEntries, T);
-      let cx = x;
-      if (T.align === "center") cx = x + Math.max(0, (width - lineW) / 2);
-      else if (T.align === "right") cx = x + Math.max(0, width - lineW);
-      const cy = y0 + li * lh;
-      for (const e of lineEntries) {
-        if (e.sep) cx += measureLegendSepWidth(T);
-        const g = legendMarkerGeom(T, e.item.shape);
-        body += svgLegendMarker(g, e.item.shape, cx, cy, e.item.markerColor);
-        cx += g.advance;
-        body += `<text class="chart-export-text" x="${svgNum(cx)}" y="${svgNum(cy)}" `
-          + `fill="${escSvgAttr(e.item.labelColor)}">${escSvgText(e.item.name)}</text>`;
-        setLegendMeasureFont(T);
-        cx += _measureCtx.measureText(e.item.name).width;
-      }
-    });
-    return `<g class="chart-legend-series" text-anchor="start" font-family="${fam}" `
-      + `font-size="${size}" font-weight="${tw(T)}" font-style="${fs(T.italic)}">${body}</g>`;
-  }
-  function svgLegendMarker(g, shape, cx, cy, color){
-    const fill = escSvgAttr(color);
-    if (shape === "circle") {
-      return `<circle class="chart-legend-marker" cx="${svgNum(cx + g.cell / 2)}" `
-        + `cy="${svgNum(cy - g.mid)}" r="${svgNum(g.size / 2)}" fill="${fill}"/>`;
-    }
-    return `<rect class="chart-legend-marker" x="${svgNum(cx + g.inset)}" `
-      + `y="${svgNum(cy - g.mid - g.size / 2)}" width="${svgNum(g.size)}" `
-      + `height="${svgNum(g.size)}" fill="${fill}"/>`;
-  }
-  function exportHeatmapLegendSvg(x, y, width, padTop){
-    if (!isHeatmap(state.chartType) || !state.style.showLegend) return "";
-    const valField = heatmapValueField();
-    const gradLen = Math.min(width, heatmapLegendGradientLength());
-    const { min, max } = heatmapScaleExtent(valField);
-    const T = state.style.text.legendLabel;
-    const gradX = T.align === "center" ? x + (width - gradLen) / 2
-      : T.align === "right" ? x + width - gradLen : x;
-    const gradY = y + (padTop || 0);
-    const gradId = "hmGradExport";
-    const stopsSvg = heatmapLegendStops(valField).map(s =>
-      `<stop offset="${(s.off * 100).toFixed(2)}%" stop-color="${escSvgAttr(s.color)}"/>`
-    ).join("");
-    const fam = svgFontFamilyAttr(T.font);
-    const fill = escSvgAttr(withAlpha(T.color, T.opacity));
-    let out = `<defs><linearGradient id="${gradId}" x1="0" y1="0" x2="1" y2="0">${stopsSvg}</linearGradient></defs>`;
-    out += `<rect x="${gradX}" y="${gradY}" width="${gradLen}" height="14" fill="url(#${gradId})"/>`;
-    const ly = gradY + 18 + firstBaselineY(T, 0);
-    out += `<text class="chart-export-text" x="${gradX}" y="${ly}" font-family="${fam}" font-size="${T.size || 11}" fill="${fill}">${escSvgText(String(min))}</text>`;
-    out += `<text class="chart-export-text" x="${gradX + gradLen}" y="${ly}" text-anchor="end" font-family="${fam}" font-size="${T.size || 11}" fill="${fill}">${escSvgText(String(max))}</text>`;
-    return out;
-  }
-  function exportChromeLegendSvg(block){
-    if (!block) return "";
-    const p = ensurePadding(), tx = state.texts, T = state.style.text;
-    const lp = p.legend;
-    const x = block.x, y = block.y, width = block.w;
-    const lt = renderText(tx.legendTitle || "").trim();
-    const showLt = !!lt && (!isHeatmap(state.chartType) || state.style.heatmap?.legendTitleShow !== false);
-    let out = "";
-    let bodyY = y + (lp.top || 0);
-    if (showLt) {
-      out += svgChromeTextBlock(x, y, width, lt, T.legendTitle, lp.top, 0);
-      bodyY += measureTextBlockHeight(lt, T.legendTitle, width) + (lp.titleGap || 0);
-    }
-    out += isHeatmap(state.chartType)
-      ? exportHeatmapLegendSvg(x, bodyY, width, 0)
-      : exportTypographicSeriesLegendSvg(x, bodyY, width, 0);
-    return out;
-  }
-  function buildExportChromeTextSvg(which, layout){
-    const p = ensurePadding(), tx = state.texts, T = state.style.text;
-    const b = (layout || exportFrameLayout()).blocks;
-    const titleTxt = renderText(tx.title).trim();
-    const subtitleTxt = renderText(tx.subtitle).trim();
-    const commentTxt = renderText(tx.comment).trim();
-    const footLines = [];
-    const fc = renderText(tx.footerCopyright).trim();
-    const footerSrc = renderText(tx.footerSources).trim();
-    if (footerSrc) footLines.push(footerSrc);
-    if (fc) footLines.push(fc);
-    const footerTxt = footLines.length === 1 ? footLines[0] : footLines.join("\n");
-    let svg = "";
-    const top = which === "top" || which === "all";
-    const bottom = which === "bottom" || which === "all";
-    if (top && b.title && titleTxt) {
-      svg += `<g id="chart-text-title">${svgChromeTextBlock(b.title.x, b.title.y, b.title.w, titleTxt, T.title,
-        p.title.top, subtitleTxt ? p.title.between : p.title.bottom)}</g>`;
-    }
-    if (top && b.subtitle && subtitleTxt) {
-      svg += `<g id="chart-text-subtitle">${svgChromeTextBlock(b.subtitle.x, b.subtitle.y, b.subtitle.w, subtitleTxt, T.subtitle,
-        titleTxt ? 0 : p.title.top, p.title.bottom)}</g>`;
-    }
-    if (top && b.legend) {
-      svg += `<g id="chart-legend">${exportChromeLegendSvg(b.legend)}</g>`;
-    }
-    if (bottom && b.comment && commentTxt) {
-      svg += `<g id="chart-text-comment">${svgChromeTextBlock(b.comment.x, b.comment.y, b.comment.w, commentTxt, T.comment,
-        p.comment.top, p.comment.bottom)}</g>`;
-    }
-    if (bottom && b.footer && footLines.length) {
-      svg += `<g id="chart-text-footer">${svgChromeTextBlock(b.footer.x, b.footer.y, b.footer.w, footerTxt, T.footer,
-        p.footer.top, p.footer.bottom)}</g>`;
-    }
-    return svg;
-  }
-  async function prepareExportLayout(){
-    renderChartChrome();
-    forceChartFrameReflow();
-    await waitPlotSlotStable(200);
-    // Только расчётная вёрстка: getBoundingClientRect() зависит от zoom/pan превью,
-    // а заголовки экспортируются из blocks — иначе диаграмма «съезжает» относительно текста.
-    const layout = exportFrameLayout();
-    frameContentW = layout.contentW;
-    const plotOuter = layout.blocks.plot;
-    if (!plotOuter) throw new Error(L("нет области графика"));
-    const plotInner = plotChartSlot(plotOuter);
-    plotW = Math.round(plotInner.w);
-    plotH = Math.round(plotInner.h);
-    await ensureSpecFonts();
-    layout.view = await embedOnce();
-    if (!layout.view) throw new Error(L("Недостаточно места для фасетов"));
-    layout.plotChart = facetsEnabled() ? { ...plotInner, w: plotW, h: plotH } : plotInner;
-    return layout;
-  }
-  async function buildExportFrameSvg(existingLayout){
-    const layout = existingLayout || await prepareExportLayout();
-    const plotSlot = layout.plotChart || plotChartSlot(layout.blocks.plot);
-    const { w, h } = docFrameSize();
-    const chartSvg = await (layout.view || currentView).toSVG();
-    const chromeTop = buildExportChromeTextSvg("top", layout);
-    const chromeBottom = buildExportChromeTextSvg("bottom", layout);
-    const plotPart = vegaPlotSvgFragment(chartSvg, plotSlot);
-    const bg = escSvgAttr(withAlpha(state.style.backgroundColor, state.style.bgOpacity));
-    return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" `
-      + `width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" overflow="hidden">`
-      + (plotPart.defs ? `<defs>${plotPart.defs}</defs>` : "")
-      + `<rect width="${w}" height="${h}" fill="${bg}"/>`
-      + chromeTop
-      + plotPart.markup
-      + chromeBottom
-      + `</svg>`;
-  }
-  // Export our generated SVG without requiring an importer to implement nested
-  // viewports, CSS font loading or rgba() paint. Work on a detached document.
-  function svgPlotPlacement(x, y, width, height, viewBox){
-    const [vx, vy, vw, vh] = viewBox;
-    const scale = Math.min(width / vw, height / vh); // xMidYMid meet
-    return {
-      x: x + (width - vw * scale) / 2 - vx * scale,
-      y: y + (height - vh * scale) / 2 - vy * scale,
-      scale
-    };
-  }
-  function simplifySvgPaint(el, attr){
-    const value = el.getAttribute(attr);
-    if (!value) return;
-    const rgba = value === "transparent" ? [0, 0, 0, 0]
-      : value.match(/^rgba?\(([^)]+)\)$/i)?.[1].split(",").map(Number);
-    if (!rgba || rgba.length < 3 || !rgba.every(Number.isFinite)) return;
-    const [r, g, b, alpha = 1] = rgba;
-    const hex = [r, g, b].map(v => Math.round(v).toString(16).padStart(2, "0")).join("");
-    el.setAttribute(attr, "#" + hex);
-    if (alpha < 1) {
-      const key = attr === "stop-color" ? "stop-opacity" : attr + "-opacity";
-      el.setAttribute(key, alpha * Number(el.getAttribute(key) ?? 1));
-    }
-  }
-  function simplifySvgLines(text){
-    // Both Vega and the document header/footer use one tspan per line.
-    let x = Number(text.getAttribute("x")), y = Number(text.getAttribute("y"));
-    for (const span of text.children) {
-      if (span.hasAttribute("x")) x = Number(span.getAttribute("x"));
-      if (span.hasAttribute("y")) y = Number(span.getAttribute("y"));
-      x += Number(span.getAttribute("dx"));
-      y += Number(span.getAttribute("dy"));
-      const line = text.cloneNode(false);
-      line.setAttribute("x", x);
-      line.setAttribute("y", y);
-      line.textContent = span.textContent;
-      text.before(line);
-    }
-    text.remove();
-  }
-  function simplifyExportSvg(svg){
-    const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
-    const root = doc.documentElement;
-    const plot = root.querySelector("svg.chart-export-plot");
-    if (!plot || doc.querySelector("parsererror")) throw new Error(L("Не удалось упростить SVG"));
-    const make = tag => doc.createElementNS(root.namespaceURI, tag);
-    const [x, y, w, h] = ["x","y","width","height"].map(key => Number(plot.getAttribute(key)));
-    const box = plot.getAttribute("viewBox").trim().split(/[\s,]+/).map(Number);
-    const pos = svgPlotPlacement(x, y, w, h, box);
-    const frame = make("g");
-    frame.id = "chart-plot";
-    if (plot.getAttribute("overflow") === "hidden") {
-      const defs = make("defs"), clip = make("clipPath"), rect = make("rect");
-      clip.id = "chart-plot-clip";
-      for (const key of ["x","y","width","height"]) rect.setAttribute(key, plot.getAttribute(key));
-      clip.append(rect);
-      defs.append(clip);
-      root.prepend(defs);
-      frame.setAttribute("clip-path", "url(#chart-plot-clip)");
-    }
-    frame.append(...plot.childNodes);
-    plot.replaceWith(frame);
-    for (const text of root.querySelectorAll("text")) {
-      if (text.firstElementChild?.localName === "tspan") simplifySvgLines(text);
-    }
-    for (const stop of root.querySelectorAll("stop")) simplifySvgPaint(stop, "stop-color");
-
-    const identity = new DOMMatrix();
-    const plotMatrix = identity.translate(pos.x, pos.y).scale(pos.scale);
-    const inherited = ["fill", "stroke", "stroke-width", "stroke-miterlimit", "text-anchor",
-      "font-family", "font-size", "font-style", "font-weight"];
-    let facet = 0;
-    function visit(el, parentMatrix){
-      const tag = el.localName;
-      if (tag === "defs") return;
-      if (el.getAttribute("display") === "none" || (tag === "path" && !el.getAttribute("d"))) {
-        el.remove();
-        return;
-      }
-      const transform = el.transform?.baseVal.consolidate();
-      const m = transform ? parentMatrix.multiply(transform.matrix) : parentMatrix;
-      el.removeAttribute("transform");
-      if (el.classList.contains("role-scope")) el.id = "chart-facet-" + (++facet);
-      for (const attr of ["class", "role", "aria-roledescription", "aria-hidden", "pointer-events"]) {
-        el.removeAttribute(attr);
-      }
-      const group = tag === "g";
-      // Clip paths use the local coordinates of the element referencing them.
-      const keepTransform = el.hasAttribute("clip-path");
-      if (group) {
-        for (const name of inherited) {
-          if (!el.hasAttribute(name)) continue;
-          for (const child of el.children) {
-            if (child.localName !== "defs" && !child.hasAttribute(name)) child.setAttribute(name, el.getAttribute(name));
-          }
-          el.removeAttribute(name);
-        }
-        const next = el === frame ? plotMatrix : keepTransform ? identity : m;
-        for (const child of [...el.children]) visit(child, next);
-        if (!el.childElementCount) { el.remove(); return; }
-        if (!el.hasAttributes() && el.childElementCount === 1) el.replaceWith(el.firstElementChild);
-        if (!keepTransform) return;
-      } else {
-        if (tag === "path" && el.getAttribute("fill") === "none" && !el.hasAttribute("stroke")) {
-          el.remove();
-          return;
-        }
-        simplifySvgPaint(el, "fill");
-        simplifySvgPaint(el, "stroke");
-      }
-      if (m.isIdentity) return;
-      if (m.a === 1 && m.b === 0 && m.c === 0 && m.d === 1) {
-        const shift = (key, delta) => el.setAttribute(key, Number(el.getAttribute(key)) + delta);
-        if (!keepTransform && tag === "line") {
-          shift("x1", m.e); shift("y1", m.f); shift("x2", m.e); shift("y2", m.f);
-        } else if (!keepTransform && (tag === "text" || tag === "rect")) {
-          shift("x", m.e); shift("y", m.f);
-        } else if (!keepTransform && tag === "circle") {
-          shift("cx", m.e); shift("cy", m.f);
-        } else {
-          el.setAttribute("transform", `translate(${m.e} ${m.f})`);
-        }
-      } else {
-        el.setAttribute("transform", `matrix(${[m.a,m.b,m.c,m.d,m.e,m.f].join(" ")})`);
-      }
-    }
-    for (const child of [...root.children]) visit(child, identity);
-    return new XMLSerializer().serializeToString(root);
-  }
-  function loadImageFromUrl(url){
-    return new Promise((resolve, reject) => {
-      const img = new Image();
-      img.onload = () => resolve(img);
-      img.onerror = () => reject(new Error("image load"));
-      img.src = url;
-    });
-  }
-  function canvasSetTextStyle(ctx, T){
-    const fam = chartFontFamily(T.font || DEFAULT_CHART_FONT);
-    ctx.font = `${T.italic ? "italic " : ""}${tw(T)} ${T.size || 12}px "${fam}", sans-serif`;
-    ctx.fillStyle = withAlpha(T.color, T.opacity);
-    ctx.textBaseline = "alphabetic";
-  }
-  function canvasTextBlock(ctx, x, y, width, text, T, padTop){
-    const lines = svgChromeTextLines(text, T, width);
-    if (!lines.length) return;
-    const lh = lineHeightPx(T.size || 12, T.lineHeight);
-    canvasSetTextStyle(ctx, T);
-    ctx.textAlign = T.align === "center" ? "center" : T.align === "right" ? "right" : "left";
-    const tx = T.align === "center" ? x + width / 2 : T.align === "right" ? x + width : x;
-    let ty = y + firstBaselineY(T, padTop);
-    lines.forEach(line => {
-      ctx.fillText(line, tx, ty);
-      ty += lh;
-    });
-  }
-  function canvasLegendMarker(ctx, g, shape, cx, cy, color){
-    ctx.fillStyle = color;
-    if (shape === "circle") {
-      ctx.beginPath();
-      ctx.arc(cx + g.cell / 2, cy - g.mid, g.size / 2, 0, Math.PI * 2);
-      ctx.fill();
-      return;
-    }
-    ctx.fillRect(cx + g.inset, cy - g.mid - g.size / 2, g.size, g.size);
-  }
-  function canvasTypographicSeriesLegend(ctx, x, y, width, padTop){
-    const series = seriesField();
-    if (!series || !state.style.showLegend) return;
-    const T = state.style.text.legendLabel;
-    const items = seriesLegendItems(series);
-    if (!items.length) return;
-    const lines = wrapSeriesLegendItemLines(items, T, width);
-    const lh = lineHeightPx(T.size || 12, T.lineHeight);
-    const y0 = y + firstBaselineY(T, padTop);
-    ctx.textAlign = "left";
-    ctx.textBaseline = "alphabetic";
-    lines.forEach((lineEntries, li) => {
-      const lineW = measureLegendLineWidth(lineEntries, T);
-      let cx = x;
-      if (T.align === "center") cx = x + Math.max(0, (width - lineW) / 2);
-      else if (T.align === "right") cx = x + Math.max(0, width - lineW);
-      const cy = y0 + li * lh;
-      setLegendMeasureFont(T);
-      ctx.font = _measureCtx.font;
-      for (const e of lineEntries) {
-        if (e.sep) cx += measureLegendSepWidth(T);
-        const g = legendMarkerGeom(T, e.item.shape);
-        canvasLegendMarker(ctx, g, e.item.shape, cx, cy, e.item.markerColor);
-        cx += g.advance;
-        ctx.fillStyle = e.item.labelColor;
-        ctx.fillText(e.item.name, cx, cy);
-        cx += ctx.measureText(e.item.name).width;
-      }
-    });
-  }
-  function canvasHeatmapLegend(ctx, x, y, width, padTop){
-    if (!isHeatmap(state.chartType) || !state.style.showLegend) return;
-    const valField = heatmapValueField();
-    const gradLen = Math.min(width, heatmapLegendGradientLength());
-    const { min, max } = heatmapScaleExtent(valField);
-    const T = state.style.text.legendLabel;
-    const gradX = T.align === "center" ? x + (width - gradLen) / 2
-      : T.align === "right" ? x + width - gradLen : x;
-    const gradY = y + (padTop || 0);
-    const g = ctx.createLinearGradient(gradX, gradY, gradX + gradLen, gradY);
-    heatmapLegendStops(valField).forEach(s => g.addColorStop(s.off, s.color));
-    ctx.fillStyle = g;
-    ctx.fillRect(gradX, gradY, gradLen, 14);
-    canvasSetTextStyle(ctx, T);
-    const ly = gradY + 18 + firstBaselineY(T, 0);
-    ctx.textAlign = "left";
-    ctx.fillText(String(min), gradX, ly);
-    ctx.textAlign = "right";
-    ctx.fillText(String(max), gradX + gradLen, ly);
-  }
-  function canvasChromeLegend(ctx, block){
-    if (!block) return;
-    const p = ensurePadding(), tx = state.texts, T = state.style.text;
-    const lp = p.legend;
-    const x = block.x, y = block.y, width = block.w;
-    const lt = renderText(tx.legendTitle || "").trim();
-    const showLt = !!lt && (!isHeatmap(state.chartType) || state.style.heatmap?.legendTitleShow !== false);
-    let bodyY = y + (lp.top || 0);
-    if (showLt) {
-      canvasTextBlock(ctx, x, y, width, lt, T.legendTitle, lp.top);
-      bodyY += measureTextBlockHeight(lt, T.legendTitle, width) + (lp.titleGap || 0);
-    }
-    if (isHeatmap(state.chartType)) canvasHeatmapLegend(ctx, x, bodyY, width, 0);
-    else canvasTypographicSeriesLegend(ctx, x, bodyY, width, 0);
-  }
-  function drawExportChromeOnCanvas(ctx, layout){
-    const p = ensurePadding(), tx = state.texts, T = state.style.text;
-    const b = layout.blocks;
-    const titleTxt = renderText(tx.title).trim();
-    const subtitleTxt = renderText(tx.subtitle).trim();
-    const commentTxt = renderText(tx.comment).trim();
-    const footLines = [];
-    const fc = renderText(tx.footerCopyright).trim();
-    const footerSrc = renderText(tx.footerSources).trim();
-    if (footerSrc) footLines.push(footerSrc);
-    if (fc) footLines.push(fc);
-    const footerTxt = footLines.length === 1 ? footLines[0] : footLines.join("\n");
-    if (b.title && titleTxt) {
-      canvasTextBlock(ctx, b.title.x, b.title.y, b.title.w, titleTxt, T.title, p.title.top);
-    }
-    if (b.subtitle && subtitleTxt) {
-      const subTop = titleTxt ? 0 : p.title.top;
-      canvasTextBlock(ctx, b.subtitle.x, b.subtitle.y, b.subtitle.w, subtitleTxt, T.subtitle, subTop);
-    }
-    if (b.legend) canvasChromeLegend(ctx, b.legend);
-    if (b.comment && commentTxt) {
-      canvasTextBlock(ctx, b.comment.x, b.comment.y, b.comment.w, commentTxt, T.comment, p.comment.top);
-    }
-    if (b.footer && footLines.length) {
-      canvasTextBlock(ctx, b.footer.x, b.footer.y, b.footer.w, footerTxt, T.footer, p.footer.top);
-    }
-  }
-  async function rasterizeChartToPng(scale){
-    const layout = await prepareExportLayout();
-    const plot = layout.plotChart || plotChartSlot(layout.blocks.plot);
-    if (!plot) throw new Error(L("нет области графика"));
-    await ensureSpecFonts();
-    await document.fonts.ready;
-    setStatus(L("PNG {n}×: график…", { n: scale }));
-    if (hasEndLabels()) {
-      // Растрируем весь документ: отдельный PNG от Vega уже обрезан слотом графика.
-      const embedded = await embedFontsInExportSvg(await buildExportFrameSvg(layout));
-      const url = URL.createObjectURL(new Blob([embedded.svg], { type: "image/svg+xml;charset=utf-8" }));
-      try {
-        const img = await loadImageFromUrl(url);
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.round(layout.W * scale);
-        canvas.height = Math.round(layout.H * scale);
-        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-        return { canvas, note: embedded.note };
-      } finally { URL.revokeObjectURL(url); }
-    }
-    const view = layout.view || currentView;
-    if (typeof view.toImageURL !== "function") {
-      throw new Error(L("экспорт графика недоступен"));
-    }
-    const plotUrl = await view.toImageURL("png", scale);
-    const plotImg = await loadImageFromUrl(plotUrl);
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(layout.W * scale);
-    canvas.height = Math.round(layout.H * scale);
-    const ctx = canvas.getContext("2d");
-    ctx.scale(scale, scale);
-    ctx.fillStyle = withAlpha(state.style.backgroundColor, state.style.bgOpacity);
-    ctx.fillRect(0, 0, layout.W, layout.H);
-    const slotW = plot.w;
-    const slotH = plot.h;
-    ctx.drawImage(plotImg, plot.x, plot.y, slotW, slotH);
-    setStatus(L("PNG {n}×: надписи…", { n: scale }));
-    drawExportChromeOnCanvas(ctx, layout);
-    return { canvas, note: L(" · шрифты как в превью") };
-  }
-  async function exportPNG(scale){
-    if (!currentView) return;
-    setStatus(L("Экспорт PNG {n}×…", { n: scale }));
-    try {
-      const { canvas, note } = await rasterizeChartToPng(scale);
-      const blob = await new Promise((resolve, reject) => {
-        canvas.toBlob(b => b ? resolve(b) : reject(new Error("PNG")), "image/png");
-      });
-      if (!blob) throw new Error("PNG");
-      const url = URL.createObjectURL(blob);
-      downloadURL(url, `chart@${scale}x.png`);
-      URL.revokeObjectURL(url);
-      setStatus(L("Сохранено: PNG {n}×", { n: scale }) + note);
-    } catch (e) {
-      setStatus(L("Ошибка PNG: ") + e.message);
-      console.error(e);
-    } finally {
-      render({ immediate: true });
-    }
-  }
-  function chartFontCssFamilies(){
-    const set = new Set();
-    for (const k in state.style.text) {
-      const fam = state.style.text[k]?.font;
-      if (fam) set.add(fam);
-    }
-    return [...set];
-  }
-  function fontCssForExportFamilyName(name){
-    if (!name) return null;
-    const opt = FONT_OPTIONS.find(([, label]) => label === name);
-    if (opt) return opt[0];
-    for (const css of LOCAL_FONT_CSS) if (primaryFamily(css) === name) return css;
-    if (name === "system-ui") return SYSTEM_FONT;
-    if (SVG_SKIP_FONT_LABELS.has(name)) return null;
-    return `'${name}', ${guessFontCategory(name)}`;
-  }
-  function fontFamiliesFromExportSvg(svg){
-    const set = new Set();
-    const re = /font-family="([^"]+)"/gi;
-    let m;
-    while ((m = re.exec(svg))) {
-      const first = m[1].split(",")[0].trim().replace(/^['"]|['"]$/g, "");
-      if (first) set.add(first);
-    }
-    return [...set];
-  }
-  function collectExportFontFamilies(svg){
-    const set = new Set(chartFontCssFamilies());
-    set.add(DEFAULT_CHART_FONT);
-    for (const s of collectFontSpecs()) set.add(s.fam);
-    if (svg) {
-      for (const name of fontFamiliesFromExportSvg(svg)) {
-        const css = fontCssForExportFamilyName(name);
-        if (css) set.add(css);
-      }
-    }
-    return [...set];
-  }
-  const SVG_SKIP_FONT_LABELS = new Set(["Системный", "Arial", "Verdana", "Times New Roman", "Georgia"]);
-  async function fetchAsDataUri(url){
-    const abs = new URL(url, document.baseURI).href;
-    const res = await fetch(abs);
-    if (!res.ok) throw new Error(res.status + " " + abs);
-    const blob = await res.blob();
-    const buf = await blob.arrayBuffer();
-    const bytes = new Uint8Array(buf);
-    let bin = "";
-    const step = 0x8000;
-    for (let i = 0; i < bytes.length; i += step) {
-      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
-    }
-    const ext = abs.split("?")[0].match(/\.(woff2|woff|otf|ttf)$/i);
-    const mime = ext
-      ? ({ woff2: "font/woff2", woff: "font/woff", otf: "font/otf", ttf: "font/ttf" })[ext[1].toLowerCase()] || blob.type
-      : blob.type || "application/octet-stream";
-    return `data:${mime};base64,${btoa(bin)}`;
-  }
-  async function localFontFaceCssForExport(famCss){
-    const name = primaryFamily(famCss);
-    const faces = LOCAL_FONT_FACE_LIST.filter(f => f.family === name);
-    if (!faces.length) return "";
-    const blocks = [];
-    for (const face of faces) {
-      try {
-        // Use the URL registered for the preview. Its path is already encoded.
-        const data = await fetchAsDataUri(face.url);
-        blocks.push(`@font-face{font-family:${JSON.stringify(face.family)};src:url(${JSON.stringify(data)}) format(${JSON.stringify(face.format)});font-weight:${face.weight};font-style:${face.style};}`);
-      } catch (e) { console.warn("SVG font:", face.url, e); }
-    }
-    return blocks.join("\n");
-  }
-  function svgEscapeStyleCss(css){
-    return String(css).replace(/&/g, "&amp;").replace(/</g, "&lt;");
-  }
-  function extractSvgFontFaceRules(css){
-    const blocks = [];
-    const re = /@font-face\s*\{[^}]*\}/g;
-    let m;
-    while ((m = re.exec(String(css || "")))) blocks.push(m[0]);
-    return blocks.join("\n");
-  }
-  async function buildSvgEmbeddedFontCss(families){
-    const parts = [];
-    const list = families || collectExportFontFamilies();
-    for (const fam of list) {
-      try {
-        if (isLocalFontFamily(fam)) parts.push(await localFontFaceCssForExport(fam));
-        else parts.push(await ensureBundledFontCss(fam));
-      } catch (e) { console.warn("SVG embed font:", fam, e); }
-    }
-    return parts.filter(Boolean).join("\n");
-  }
-  function injectSvgEmbeddedFonts(svg, fontCss){
-    if (!fontCss.trim()) return svg;
-    const safe = extractSvgFontFaceRules(fontCss);
-    if (!safe.trim()) return svg;
-    const styleBlock = `<style type="text/css">\n${svgEscapeStyleCss(safe)}\n</style>`;
-    if (/<defs[\s>]/i.test(svg)) {
-      return svg.replace(/<defs([^>]*)>/i, `<defs$1>${styleBlock}`);
-    }
-    const m = svg.match(/^(\s*<svg[\s\S]*?>)/i);
-    return m ? m[1] + `<defs>${styleBlock}</defs>` + svg.slice(m[1].length) : svg;
-  }
-  function injectPlotSvgFontStyles(svg, fontCss){
-    if (!fontCss.trim() || !/<svg[^>]*class="chart-export-plot"/i.test(svg)) return svg;
-    const safe = extractSvgFontFaceRules(fontCss);
-    if (!safe.trim()) return svg;
-    const styleBlock = `<style type="text/css">\n${svgEscapeStyleCss(safe)}\n</style>`;
-    return svg.replace(/(<svg[^>]*class="chart-export-plot"[^>]*>)/i, `$1${styleBlock}`);
-  }
-  async function embedFontsInExportSvg(svg, opts = {}){
-    if (opts.skipEmbedFonts) {
-      return { svg, embedded: false, note: L(" · без встраивания шрифтов") };
-    }
-    try {
-      await ensureSpecFonts();
-      const fontCss = await buildSvgEmbeddedFontCss(collectExportFontFamilies(svg));
-      let out = fontCss.trim() ? injectSvgEmbeddedFonts(svg, fontCss) : svg;
-      if (fontCss.trim()) out = injectPlotSvgFontStyles(out, fontCss);
-      return {
-        svg: out,
-        embedded: !!fontCss.trim(),
-        note: fontCss.trim() ? L(" · шрифты встроены") : L(" · шрифты не встроены")
-      };
-    } catch (e) {
-      console.warn("export font embed:", e);
-      return { svg, embedded: false, note: L(" · шрифты не встроены") };
-    }
-  }
-  async function exportSVG(opts = {}){
-    if (!currentView) return;
-    setStatus(L("Экспорт SVG…"));
-    try {
-      const layout = await prepareExportLayout();
-      const svg = await buildExportFrameSvg(layout);
-      const result = opts.simplify
-        ? { svg: simplifyExportSvg(svg), note: L(" · упрощённый, без шрифтов") }
-        : await embedFontsInExportSvg(svg, opts);
-      downloadBlob(result.svg, "chart.svg", "image/svg+xml");
-      setStatus(L("Сохранено: SVG") + result.note);
-    } finally {
-      render({ immediate: true });
-    }
-  }
-
   /* ════════════════════════ СОХРАНЕНИЕ / ЗАГРУЗКА ПРОЕКТА ════════════════════════ */
   function cloneState(obj){
     return JSON.parse(JSON.stringify(obj));
   }
-  function flushStateFromUI(){
+  function flushStateFromUI(target = state){
+    function flush(el, path, type){
+      const value = readControlValue(el, type);
+      if (value !== undefined) setPath(target, path, value);
+    }
     document.querySelectorAll("[data-path]").forEach(el => {
       const path = el.dataset.path, type = el.dataset.type;
-      if (!path) return;
-      let v;
-      if (el.type === "checkbox" || type === "bool") v = el.checked;
-      else if (type === "num") { v = parseFloat(el.value); if (isNaN(v)) return; }
-      else if (type === "numOrNull") {
-        v = el.value.trim() === "" ? null : parseFloat(el.value);
-        if (v != null && isNaN(v)) return;
-      } else v = el.value;
-      setPath(state, path, v);
+      if (path) flush(el, path, type);
     });
     for (const [id, path, type] of BINDINGS){
       const el = document.getElementById(id);
-      if (!el) continue;
-      let v = type === "bool" ? el.checked : (type === "num" ? parseFloat(el.value) : el.value);
-      if (type === "num" && isNaN(v)) continue;
-      setPath(state, path, v);
+      if (el) flush(el, path, type);
     }
   }
   function hasCsvProjectData(src){
@@ -4254,6 +4656,7 @@
       fields: src.fields,
       facets: src.facets,
       lineMissingValues: src.lineMissingValues,
+      histogram: src.histogram,
       csv: src.csv,
       csvFileName: src.csvFileName || "",
       csvRawText: src.csvRawText ?? null,
@@ -4261,9 +4664,10 @@
     };
   }
   function buildProjectPayload(){
-    flushStateFromUI();
+    // Чтение нормализованных значений из формы не должно создавать шаг отмены.
     const s = cloneState(state);
-    if (s.dataset === BILLIONAIRE_DATASET || Object.hasOwn(EXAMPLE_PROJECTS, s.dataset)) {
+    flushStateFromUI(s);
+    if (Object.hasOwn(EXAMPLE_PROJECTS, s.dataset)) {
       Object.assign(s, { csvFileName: "", csvRawText: null, csvValues: null });
     } else if (hasCsvProjectData(s)) s.dataset = "__csv__";
     return {
@@ -4280,17 +4684,47 @@
     downloadBlob(JSON.stringify(payload, null, 2), "chart-project.json", "application/json");
     const n = payload.data.csvValues?.length;
     setStatus(n
-      ? L("Проект сохранён ({n} строк CSV в файле)", { n })
+      ? L("Проект сохранён ({rows})", { rows: csvRowCount(n) })
       : L("Проект сохранён в JSON"));
   }
+  // Старые проекты сохраняли только идентификатор этого удалённого набора.
+  // При первом открытии восстанавливаем строки как обычный редактируемый CSV.
+  function migrateLegacyIncomeTable(loaded){
+    const header = i18nLang() === "ru"
+      ? "Дата;Вера Прокрастинова;Семён Очередин;Нина Шуршалкина;Лев Облачников;Ада Скобочкина;Фёдор Носочкин;Алиса Крошкина;Борис Тишин;Рита Копипастова;Григорий Согласов"
+      : "Date;Vera Prokrastinova;Semyon Ocheredin;Nina Shurshalkina;Lev Oblachnikov;Ada Skobochkina;Fyodor Nosochkin;Alisa Kroshkina;Boris Tishin;Rita Kopipastova;Grigory Soglasov";
+    const text = [
+      header,
+      "2026-01-01;91;111;12.5;4;42;18;3.1;7;22;99",
+      "2026-02-01;96;112;25;5;42;20;3.12;0;22;98",
+      "2026-03-01;111;117;37.5;7;42;28;3.14;9;44;100",
+      "2026-04-01;0;132;50;14;42;32;3.16;10;44;101",
+      "2026-05-01;132;144;62.5;29;42;36;3.18;12;66;103",
+      "2026-06-01;138;157;75;47;42;42;3.2;12;66;106",
+      "2026-07-01;144;171;87.5;72;42;48;3.22;8;88;109",
+      "2026-08-01;155;188;100;81;42;52;3.24;9;88;110",
+      "2026-09-01;162;204;112.5;35;42;58;3.26;11;110;115",
+      "2026-10-01;177;222;125;16;42;66;3.28;13;110;120"
+    ].join("\n");
+    const [x, y] = header.split(";");
+    const { rows } = csvParser.parse(text, { delimiter: ";", autoDelimiter: false, decimal: "." });
+    const csvRawText = CsvParser.stringify(rows, {
+      delimiter: state.csv.delimiter, decimal: state.csv.decimal || dataFormats().decimal
+    });
+    return { ...loaded, csvValues: rows, csvRawText, fields: { x, y, ...loaded.fields } };
+  }
   function restoreProjectData(loaded){
-    if (!hasCsvProjectData(loaded)) return false;
+    if (!hasCsvProjectData(loaded)) {
+      if (loaded?.dataset !== "billionaires") return false;
+      loaded = migrateLegacyIncomeTable(loaded);
+    }
     state.csv = { ...defaultState().csv, ...(loaded.csv || {}) };
+    if (loaded.csvRawText) state.csv.sourceDecimal ||= state.csv.decimal || dataFormats().decimal;
     state.csvFileName = loaded.csvFileName || "";
     if (loaded.fields) state.fields = { ...defaultState().fields, ...loaded.fields };
     const hasValues = Array.isArray(loaded.csvValues) && loaded.csvValues.length > 0;
     if (hasValues) {
-      state.csvValues = loaded.csvValues;
+      state.csvValues = state.csv.grouping ? loaded.csvValues : normalizedProjectRows(loaded.csvValues);
       if (typeof loaded.csvRawText === "string") state.csvRawText = loaded.csvRawText;
       state.dataset = "__csv__";
       return true;
@@ -4298,8 +4732,7 @@
     if (typeof loaded.csvRawText === "string" && loaded.csvRawText.trim()) {
       state.csvRawText = loaded.csvRawText;
       try {
-        const { rows } = parseCsvText(state.csvRawText, { autoDelimiter: false });
-        state.csvValues = rows;
+        state.csvValues = readStoredTable();
         state.dataset = "__csv__";
         return true;
       } catch (e) {
@@ -4326,22 +4759,29 @@
       style: migrateStyle(style),
       dataLocale: projectDataLocale(loaded.dataLocale ?? loaded.numberLocale, base.dataLocale),
       lineMissingValues: loaded.lineMissingValues === "connect" ? "connect" : "gap",
+      histogram: { ...base.histogram, ...loaded.histogram },
       csv: { ...base.csv, ...loaded.csv }
     };
   }
-  async function showOpenedProject(){
+  function syncProjectControls({ fromHistory = false } = {}){
     plotW = plotH = 0;
     textShiftX = 0;
-    refreshDatasetSelect();
-    refreshFieldSelects();
-    syncAxisTitlesFromFields(true);
-    state.style = normalizeStyleFonts(state.style);
-    buildAxes();
-    buildHeatmapStopsUI();
+    refreshFieldSelects({ syncControls: false });
+    if (!fromHistory) {
+      syncAxisTitlesFromFields(true);
+      state.style = normalizeStyleFonts(state.style);
+      buildAxes();
+      buildHeatmapStopsUI();
+    }
     applyStateToControls();
-    syncChartTypeUI();
+  }
+  async function showOpenedProject({ resetHistory = false } = {}){
+    const opened = state;
+    syncProjectControls();
+    openDocumentView();
+    if (resetHistory) projectHistory?.reset();
     await ensureChartFontsLoaded();
-    render({ fontRefresh: true });
+    if (state === opened) render({ fontRefresh: true });
   }
   function loadProject(file){
     const reader = new FileReader();
@@ -4352,11 +4792,11 @@
         if (parsed.lang) applyProjectLanguage(parsed.lang);
         const loaded = { ...(parsed.state || parsed), ...(parsed.data || {}) };
         state = projectState(loaded);
-        if (!restoreProjectData(loaded) && state.dataset === BILLIONAIRE_DATASET) migrateBillionaireExampleTexts();
-        await showOpenedProject();
+        restoreProjectData(loaded);
+        await showOpenedProject({ resetHistory: true });
         const n = state.csvValues?.length;
         setStatus(n
-          ? L("Проект загружен · {n} строк CSV{name}", { n, name: state.csvFileName ? " · " + state.csvFileName : "" })
+          ? L("Проект загружен ({rows}){name}", { rows: csvRowCount(n), name: state.csvFileName ? " " + state.csvFileName : "" })
           : L("Проект загружен из JSON"));
       } catch(e){ setStatus(L("Не удалось прочитать JSON: ") + e.message); }
     };
@@ -4364,13 +4804,18 @@
   }
 
   /* ════════════════════════ CSV ════════════════════════ */
-  const CSV_DELIM_LABELS = { ",": ",", ";": ";", "\t": "таб", "|": "|" };
+  const CSV_DELIM_LABELS = { ",": "запятая", ";": "точка с запятой", "\t": "табуляция", "|": "вертикальная черта" };
   function csvDelimLabel(d){ return L(CSV_DELIM_LABELS[d] || d); }
 
   const csvParser = CsvParser.create({
     read: (text, format) => vega.read(text, format),
     translate: text => L(text)
   });
+  function normalizedProjectRows(rows){
+    const values = rows.map(row => ({ ...row }));
+    if (values.length) CsvParser.normalizeTemporalColumns(values, Object.keys(values[0]), state.dataLocale);
+    return values;
+  }
   function parseCsvText(text, opts = {}){
     return csvParser.parse(text, {
       ...opts,
@@ -4380,20 +4825,20 @@
     });
   }
 
-  function exportCSV(){
-    const rows = currentValues();
-    const csv = CsvParser.stringify(rows, {
-      delimiter: state.csv.delimiter,
-      decimal: state.csv.decimal || dataFormats().decimal
-    });
+  function exportCSV(csv, source, rowCount){
     if (!csv) {
       setStatus(L("Нет данных для экспорта CSV"));
       return;
     }
-    const source = state.dataset === "__csv__" ? state.csvFileName : "";
     const name = source ? source.replace(/\.csv$/i, "") + "-export.csv" : "vizdata.csv";
     downloadBlob("\uFEFF" + csv, name, "text/csv;charset=utf-8");
-    setStatus(L("CSV выгружен · {n} строк", { n: rows.length }));
+    setStatus(L("CSV выгружен ({rows})", { rows: csvRowCount(rowCount) }));
+  }
+
+  function csvRowCount(n){
+    const category = new Intl.PluralRules(i18nLang()).select(n);
+    const key = category === "one" ? "{n} строка" : category === "few" ? "{n} строки" : "{n} строк";
+    return L(key, { n: n.toLocaleString(i18nLang()) });
   }
 
   function updateCsvNameLabel(){
@@ -4401,35 +4846,108 @@
     if (!el) return;
     if (!state.csvValues?.length) { el.textContent = ""; return; }
     const d = csvDelimLabel(state.csv.delimiter);
-    const dec = L((state.csv.decimal || dataFormats().decimal) === "," ? "запятая" : "точка");
+    const dec = L(dataFormats().decimal === "," ? "запятая" : "точка");
     const n = state.csvValues.length;
-    el.textContent = state.csvFileName
-      ? L("{file} · {n} строк · «{d}» · {dec}", { file: state.csvFileName, n, d, dec })
-      : L("{n} строк · «{d}» · {dec}", { n, d, dec });
+    const rows = csvRowCount(n);
+    const summary = state.csvFileName ? state.csvFileName + " (" + rows + ")" : rows;
+    el.textContent = [summary, L("Разделитель полей — {d}", { d }), L("Десятичный знак — {dec}", { dec })].join("\n");
   }
 
   function applyCsvRows(rows, fileName, opts = {}){
+    // Учитываем перестановку осей и поля теплокарты до замены данных.
+    const refill = state.dataset === "__csv__" && !currentValues().length;
+    const previous = state.fields;
+    const autoTitles = (opts.rename || refill || !rows.length) && ["x", "y"].filter(axis =>
+      state.texts["axisTitle" + axis.toUpperCase()] === automaticAxisTitle(axis));
     state.csvValues = rows;
     state.dataset = "__csv__";
+    if (!opts.rename && !opts.keepFields) delete state.histogram.previousTitles;
     refreshDatasetSelect();
     const cols = Object.keys(rows[0] || {});
-    if (!opts.keepFields && cols.length) {
+    if (!rows.length) {
+      state.fields = { ...state.fields, x: "", y: "", series: "", pointLabel: "" };
+      delete state.fields.size;
+      delete state.fields.histogram;
+      for (const key of ["pairFirst", "pairSecond", "pairMode"]) delete state.fields[key];
       state.facets = facetDefaults();
-      state.fields = opts.fields ?? autoMapFields(cols);
-      syncAxisTitlesFromFields(false);
+    } else if (opts.rename) {
+      remapCsvFields(opts.rename);
+      if (opts.rename.size < cols.length) {
+        // Вставка могла заполнить новые столбцы рядом с опустевшими осями.
+        const populated = populatedCsvColumns(cols, 2);
+        for (const axis of ["x", "y"]) {
+          if (!populated.includes(state.fields[axis])) state.fields[axis] = "";
+        }
+      }
+      fillMissingCsvAxes(cols);
+    } else if (!opts.keepFields) {
+      state.facets = facetDefaults();
+      state.fields = opts.fields ?? autoMapFields(populatedCsvColumns(cols, 2));
+      if (cols.includes(previous.histogram)) state.fields.histogram = previous.histogram;
+      if (isPairChart() && !opts.fields && previous.pairMode && cols.includes(previous.x)) {
+        const wide = previous.pairMode === "columns";
+        const required = wide ? [previous.pairFirst, previous.pairSecond] : [previous.y, previous.series];
+        if (required.every(name => cols.includes(name))) {
+          Object.assign(state.fields, {
+            x: previous.x, pairMode: previous.pairMode, pairFirst: previous.pairFirst, pairSecond: previous.pairSecond,
+            ...(wide ? { y: previous.pairFirst } : { y: previous.y, series: previous.series })
+          });
+        }
+      }
+      fillMissingCsvAxes(cols);
+      if (state.chartType === "bubble") chooseBubbleSizeField();
     }
+    if (rows.length && isPairChart()) autoMapPairFields();
+    if (autoTitles) {
+      for (const axis of autoTitles) {
+        state.texts["axisTitle" + axis.toUpperCase()] = automaticAxisTitle(axis);
+      }
+      syncAxisTitleInputs();
+    } else if (!opts.keepFields) syncAxisTitlesFromFields(false);
     refreshFieldSelects();
     updateCsvNameLabel();
     if (opts.render !== false) render();
   }
 
-  function reparseCsvIfLoaded(){
+  // В исходном CSV храним всю сетку. Только для диаграммы даём столбцам
+  // уникальные имена и пропускаем целиком пустые строки.
+  function csvChartRows(records, headers, delimiter, decimal, text, format){
+    const data = records.slice(1).filter(row => row.some(value => String(value ?? "").trim()));
+    if (!data.length) return [];
+    if (data.length !== records.length - 1 || headers.some((name, i) => name !== records[0][i])) {
+      text = CsvParser.stringifyRecords([headers, ...data], delimiter);
+    }
+    return parseCsvText(text, {
+      delimiter, autoDelimiter: false, decimal: decimal || dataFormats().decimal, ...format
+    }).rows;
+  }
+  // Keep the grid (including empty rows and duplicate headings) separate
+  // from chart rows. Store recognised dates in ISO before changing locale.
+  function normalizeTableDates(records, locale){
+    return CsvParser.normalizeTemporalColumns(records.slice(1), records[0].keys(), locale);
+  }
+  function readStoredTable(previousLocale = state.dataLocale){
+    const { delimiter, decimal, sourceDecimal } = state.csv;
+    const { records } = csvParser.readMatrix(state.csvRawText, delimiter, { checkLimits: true });
+    const headers = csvParser.uniqueColumnNames(records[0]);
+    if (state.csv.grouping) {
+      return csvChartRows(records, headers, delimiter, decimal, state.csvRawText, CsvParser.sourceFormat(previousLocale, state.csv));
+    }
+    // Older projects and generated projects may still contain local dates.
+    const changed = normalizeTableDates(records, previousLocale);
+    const text = changed ? CsvParser.stringifyRecords(records, delimiter) : state.csvRawText;
+    // The automatic setting follows the new locale for display, but the
+    // original decimal mark still determines whether 1.234 means 1.234 or 1234.
+    const inputDecimal = sourceDecimal || decimal || dataFormats(previousLocale).decimal;
+    const rows = csvChartRows(records, headers, delimiter, inputDecimal, text);
+    state.csv.sourceDecimal = inputDecimal;
+    state.csvRawText = text;
+    return rows;
+  }
+  function reparseCsvIfLoaded(previousLocale){
     if (!state.csvRawText) return false;
     try {
-      const { rows, delimiter } = parseCsvText(state.csvRawText, { autoDelimiter: false });
-      state.csv.delimiter = delimiter;
-      const delimEl = document.getElementById("csvDelimiter");
-      if (delimEl) delimEl.value = delimiter;
+      const rows = readStoredTable(previousLocale);
       if (state.dataset === "__csv__") applyCsvRows(rows, state.csvFileName, { keepFields: true });
       else {
         state.csvValues = rows;
@@ -4441,191 +4959,110 @@
     return false;
   }
 
-  function importCsvRows({ rows, delimiter }, text, fileName, opts){
+  // Сопоставляем только уцелевшие столбцы. Имя удалённого могло достаться другому.
+  function remapCsvFields(rename){
+    if (state.fields.pairMode === "columns") {
+      for (const key of ["seriesColors", "seriesOpacity"]) {
+        const prev = state.style[key];
+        const updates = pairNames().filter(name => rename.has(name) && Object.hasOwn(prev, name))
+          .map(name => [rename.get(name), prev[name]]);
+        state.style[key] = { ...prev, ...Object.fromEntries(updates) };
+      }
+      for (const key of ["pairFirst", "pairSecond"]) {
+        state.fields[key] = rename.get(state.fields[key]) ?? "";
+      }
+    }
+    if (state.fields.size) state.fields.size = rename.get(state.fields.size) ?? "";
+    if (state.fields.histogram) state.fields.histogram = rename.get(state.fields.histogram) ?? "";
+    for (const key of ["x", "y", "series", "pointLabel"]) {
+      state.fields[key] = rename.get(state.fields[key]) ?? "";
+    }
+    const f = state.facets;
+    const defaults = facetDefaults();
+    let removed = false;
+    for (const dim of ["row", "column"]) {
+      if (!f[dim]) continue;
+      f[dim] = rename.get(f[dim]) ?? "";
+      if (!f[dim]) {
+        f[dim + "Titles"] = {};
+        f[dim + "Format"] = defaults[dim + "Format"];
+        removed = true;
+      }
+    }
+    if (!removed || f.mode === "off") return;
+    // Единственное измерение матрицы переходит в обычную сетку вместе с подписями.
+    if (f.mode === "matrix" && !f.column && f.row) {
+      for (const suffix of ["", "Titles", "Format"]) {
+        f["column" + suffix] = f["row" + suffix];
+        f["row" + suffix] = defaults["row" + suffix];
+      }
+    }
+    f.mode = f.column ? "wrap" : "off";
+  }
+
+  function populatedCsvColumns(cols, minimum){
+    const rows = currentValues();
+    const populated = cols.filter(c => rows.some(r => String(r[c] ?? "").trim()));
+    return populated.length >= minimum ? populated : cols;
+  }
+  function fillMissingCsvAxes(cols){
+    const fields = state.fields;
+    if (cols.length === 1) {
+      Object.assign(fields, autoMapFields(cols));
+      return;
+    }
+    if (fields.x && fields.y) return;
+    const bound = new Set([fields.series, fields.pointLabel, fields.size, ...facetFields()]);
+    const candidates = cols.filter(c => c !== fields.x && c !== fields.y);
+    const both = !fields.x && !fields.y;
+    const available = populatedCsvColumns(candidates, both ? 2 : 1);
+    const free = available.filter(c => !bound.has(c));
+    const choices = free.length >= (both ? 2 : 1) ? free : available;
+    if (!fields.y) {
+      const numbers = choices.filter(isQuantitative);
+      fields.y = (both && numbers[1]) || numbers[0] || choices[both ? 1 : 0];
+    }
+    if (!fields.x) fields.x = choices.find(c => c !== fields.y);
+    for (const key of ["series", "pointLabel"]) {
+      if (fields[key] === fields.x || fields[key] === fields.y) fields[key] = "";
+    }
+  }
+
+  function commitCsvTable({ records, delimiter, decimal, sourceDecimal, format, fileName, originalColumns, matrixFields }){
+    const headers = csvParser.uniqueColumnNames(records[0]);
+    if (!headers.length) throw new Error(L("Нужны строка заголовков и хотя бы одна строка данных."));
+    csvParser.checkSize(records.length - 1, headers.length);
+    // Keep the original tokens alongside the selected format. Older grids
+    // without an explicit date order still need ISO to survive locale changes.
+    if (!format) normalizeTableDates(records, state.dataLocale);
+    const text = CsvParser.stringifyRecords(records, delimiter);
+    if (new Blob([text]).size > CsvParser.limits.bytes) throw new Error(L("Размер CSV превышает 10 МиБ."));
+    const inputDecimal = format?.decimal || decimal || sourceDecimal || dataFormats().decimal;
+    const rows = csvChartRows(records, headers, delimiter, inputDecimal, text, format);
+    const options = {};
+    if (matrixFields) {
+      const { row, column, value } = matrixFields;
+      const heatmap = isHeatmap(state.chartType);
+      options.fields = {
+        x: headers[heatmap ? column : row] ?? "", y: headers[value] ?? "",
+        series: headers[heatmap ? row : column] ?? ""
+      };
+    } else if (originalColumns) {
+      options.rename = new Map();
+      originalColumns.forEach((name, i) => {
+        if (name != null) options.rename.set(name, headers[i]);
+      });
+    } else {
+      options.keepFields = rows.length > 0 && state.dataset === "__csv__" &&
+        [state.fields.x, state.fields.y].every(field => Object.hasOwn(rows[0], field));
+    }
+    state.csv = { delimiter, decimal, sourceDecimal: inputDecimal, ...format };
     state.csvRawText = text;
     state.csvFileName = fileName;
-    state.csv.delimiter = delimiter;
-    const delimEl = document.getElementById("csvDelimiter");
-    if (delimEl) delimEl.value = delimiter;
-    applyCsvRows(rows, fileName, opts);
-  }
-
-  function loadCSV(file){
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const parsed = parseCsvText(reader.result, { autoDelimiter: true });
-        const keepFields = state.dataset === "__csv__" && [state.fields.x, state.fields.y]
-          .every(field => Object.hasOwn(parsed.rows[0], field));
-        importCsvRows(parsed, reader.result, file.name, { keepFields });
-        setStatus(L("CSV загружен"));
-      } catch(e){ setStatus(L("Ошибка CSV: ") + e.message); }
-    };
-    reader.readAsText(file, "UTF-8");
-  }
-
-  function dataPreviewTable(headers, rows){
-    const head = headers.map(row =>
-      `<tr>${row.map(cell => `<th scope="col">${escHtml(cell)}</th>`).join("")}</tr>`
-    ).join("");
-    const body = rows.map(row => `<tr>${row.map(cell => `<td>${escHtml(cell)}</td>`).join("")}</tr>`).join("");
-    return `<table><thead>${head}</thead><tbody>${body}</tbody></table>`;
-  }
-
-  function openCurrentTablePreview(){
-    const dialog = $("#csvTablePreviewDialog");
-    const values = currentValues();
-    const fields = columns();
-    const rows = values.map(row => fields.map(field => row[field] ?? ""));
-    const table = $("#csvTablePreview");
-    table.hidden = fields.length === 0;
-    table.innerHTML = fields.length ? dataPreviewTable([fields], rows) : "";
-    $("#csvTablePreviewSummary").textContent = fields.length
-      ? L("{rows} строк × {columns} столбцов", { rows: rows.length, columns: fields.length })
-      : L("В таблице пока нет строк.");
-    dialog.showModal();
-    table.scrollTop = table.scrollLeft = 0;
-  }
-
-  function bindCsvMatrixControls(){
-    const dialog = $("#csvMatrixDialog");
-    const file = $("#csvMatrixFile");
-    const sourceInfo = $("#csvMatrixSource");
-    const rowInput = $("#csvMatrixHeaderRows");
-    const columnInput = $("#csvMatrixHeaderColumns");
-    const sourceSection = $("#csvMatrixSourceSection");
-    const sourcePreview = $("#csvMatrixSourcePreview");
-    const previewSection = $("#csvMatrixPreviewSection");
-    const preview = $("#csvMatrixPreview");
-    const summary = $("#csvMatrixSummary");
-    const apply = $("#csvMatrixApply");
-    const previewLimit = 5;
-    let source = null;
-    let fileRequest = 0;
-    const matrixOptions = () => {
-      const options = {
-        headerRows: rowInput.valueAsNumber, headerColumns: columnInput.valueAsNumber,
-        decimal: state.csv.decimal || dataFormats().decimal, locale: state.dataLocale
-      };
-      if (source?.billionaireExample && options.headerRows === 1 && options.headerColumns === 1) {
-        options.columnName = sampleFieldName(BILLIONAIRE_SERIES);
-        options.valueName = sampleFieldName(BILLIONAIRE_VALUE);
-      }
-      return options;
-    };
-    const updateSourcePreview = () => {
-      sourceSection.hidden = !source;
-      if (sourceSection.hidden) {
-        sourcePreview.replaceChildren();
-        return;
-      }
-      const { records, width } = source;
-      const headerCount = rowInput.validity.valid ? rowInput.valueAsNumber : 1;
-      const fullWidth = row => Array.from({ length: width }, (_, i) => row[i] ?? "");
-      const headers = records.slice(0, Math.min(headerCount, previewLimit)).map(fullWidth);
-      const rows = records.slice(headerCount, headerCount + previewLimit).map(fullWidth);
-      sourcePreview.innerHTML = dataPreviewTable(headers, rows);
-    };
-    const updatePreview = () => {
-      previewSection.hidden = apply.disabled = true;
-      preview.replaceChildren();
-      summary.textContent = "";
-      rowInput.disabled = columnInput.disabled = !source;
-      updateSourcePreview();
-      if (!source) return;
-      try {
-        const { columns, rows, rowCount } = csvParser.flattenMatrix(source, { ...matrixOptions(), limit: previewLimit });
-        preview.innerHTML = dataPreviewTable([columns], rows.map(row => columns.map(column => row[column])));
-        previewSection.hidden = apply.disabled = false;
-        summary.textContent = L("Результат: {n} строк. В предпросмотре — {shown}.", { n: rowCount, shown: rows.length });
-      } catch (error) {
-        summary.textContent = error.message;
-      }
-    };
-    const setSource = (text, name, delimiter) => {
-      source = null;
-      sourceInfo.textContent = name;
-      rowInput.value = columnInput.value = "1";
-      try {
-        const normalized = text.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").trimEnd();
-        const billionaireExample = normalized === BILLIONAIRE_CSV || normalized === billionaireExampleCsv("en");
-        source = { ...csvParser.readMatrix(text, delimiter), name, billionaireExample };
-        rowInput.max = source.records.length - 1;
-        columnInput.max = source.width - 1;
-        sourceInfo.textContent = [name, L("{rows} строк × {columns} столбцов",
-          { rows: source.records.length, columns: source.width }),
-          billionaireExample ? L(BILLIONAIRE_SUBTITLE) : ""
-        ].filter(Boolean).join(" · ");
-        updatePreview();
-      } catch (error) {
-        updatePreview();
-        summary.textContent = error.message;
-      }
-    };
-    $("#csvMatrixBtn").addEventListener("click", () => {
-      source = null;
-      sourceInfo.textContent = "";
-      updatePreview();
-      dialog.showModal();
-      if (state.dataset === BILLIONAIRE_DATASET) {
-        setSource(billionaireExampleCsv(i18nLang()), BILLIONAIRE_CSV_FILE, ";");
-      } else if (state.dataset === "__csv__" && state.csvRawText) {
-        setSource(state.csvRawText, state.csvFileName, state.csv.delimiter);
-      } else {
-        const delimiter = state.csv.delimiter;
-        const decimal = state.csv.decimal || dataFormats().decimal;
-        const text = CsvParser.stringify(currentValues(), { delimiter, decimal });
-        const name = state.dataset === "__csv__" ? state.csvFileName : SAMPLES[state.dataset].name;
-        if (text) setSource(text, name, delimiter);
-      }
-    });
-    $("#csvMatrixChoose").addEventListener("click", () => file.click());
-    $("#csvMatrixExample").addEventListener("click", () => {
-      fileRequest++;
-      setSource(billionaireExampleCsv(i18nLang()), BILLIONAIRE_CSV_FILE, ";");
-    });
-    file.addEventListener("change", async () => {
-      const selected = file.files[0];
-      file.value = "";
-      if (!selected) return;
-      const request = ++fileRequest;
-      source = null;
-      sourceInfo.textContent = selected.name;
-      updatePreview();
-      try {
-        const text = await selected.text();
-        if (dialog.open && request === fileRequest) setSource(text, selected.name);
-      } catch {
-        if (dialog.open && request === fileRequest) summary.textContent = L("Не удалось прочитать файл CSV.");
-      }
-    });
-    dialog.addEventListener("close", () => {
-      fileRequest++;
-      source = null;
-    });
-    rowInput.addEventListener("input", updatePreview);
-    columnInput.addEventListener("input", updatePreview);
-    $("#csvMatrixCancel").addEventListener("click", () => dialog.close());
-    dialog.querySelector("form").addEventListener("submit", event => {
-      event.preventDefault();
-      if (!source || apply.disabled) return;
-      try {
-        const options = matrixOptions();
-        const { rows, fields: matrixFields } = csvParser.flattenMatrix(source, options);
-        const text = CsvParser.stringify(rows, { delimiter: source.delimiter });
-        const parsed = parseCsvText(text, { delimiter: source.delimiter, autoDelimiter: false });
-        const { row, column, value } = matrixFields;
-        const heatmap = isHeatmap(state.chartType);
-        const fields = { x: heatmap ? column : row, y: value, series: heatmap ? row : column };
-        const name = `${source.name.replace(/\.csv$/i, "") || "table"}-flat.csv`;
-        if (options.valueName) updateBillionaireExampleTexts(state.dataset, true);
-        importCsvRows(parsed, text, name, { fields });
-        dialog.close();
-        setStatus(L("Таблица преобразована · {n} строк", { n: parsed.rows.length }));
-      } catch (error) {
-        summary.textContent = error.message;
-      }
-    });
+    applyCsvRows(rows, fileName, options);
+    projectHistory?.record();
+    setStatus(matrixFields ? L("Таблица преобразована ({rows})", { rows: csvRowCount(rows.length) })
+      : L(originalColumns || !fileName ? "Таблица обновлена" : "CSV загружен"));
   }
 
   /* ── Палитры Vega (d3-scale-chromatic) ── */
@@ -4683,14 +5120,11 @@
   /* ════════════════════════ СВЯЗЫВАНИЕ КОНТРОЛОВ ════════════════════════ */
   // [id, путь в state, тип]
   const BINDINGS = [
-    ["title","texts.title","text"],["subtitle","texts.subtitle","text"],["legendTitle","texts.legendTitle","text"],
-    ["axisTitleX","texts.axisTitleX","text"],["axisTitleY","texts.axisTitleY","text"],
-    ["comment","texts.comment","text"],["footCopy","texts.footerCopyright","text"],
-    ["footSrc","texts.footerSources","text"],
+    ...TEXT_PANEL_BINDINGS,
     ["width","size.width","num"],["height","size.height","num"],
-    ["workspaceBgColor","workspaceBg.color","text"],["workspaceBgOpacity","workspaceBg.opacity","num"],
+    ["workspaceBgColor","workspaceBg.color","text"],["workspaceBgOpacity","workspaceBg.opacity","opacity"],
     ["docGridShow","docGrid.show","bool"],["docGridColor","docGrid.color","text"],
-    ["docGridOpacity","docGrid.opacity","num"],["docGridCell","docGrid.cellSize","num"],
+    ["docGridOpacity","docGrid.opacity","opacity"],["docGridCell","docGrid.cellSize","num"],
     ["padChartTop","style.padding.chart.top","num"],["padChartBottom","style.padding.chart.bottom","num"],
     ["padChartLeft","style.padding.chart.left","num"],["padChartRight","style.padding.chart.right","num"],
     ["padPlotTop","style.padding.plot.top","num"],["padPlotBottom","style.padding.plot.bottom","num"],
@@ -4707,11 +5141,11 @@
     ["pointSize","style.pointDiameter","num"],
     ["lollipopStemWidth","style.lollipopStemWidth","num"],
     ["lollipopHeadDiameter","style.lollipopHeadDiameter","num"],
-    ["areaOpacity","style.areaOpacity","num"],
+    ["areaOpacity","style.areaOpacity","opacity"],
     ["showLegend","style.showLegend","bool"],
     ["chartType","chartType","text"],
-    ["fieldX","fields.x","text"],["fieldY","fields.y","text"],["lineMissingValues","lineMissingValues","text"],
-    ["dataLocale","dataLocale","text"],["csvDelimiter","csv.delimiter","text"],["csvDecimal","csv.decimal","text"]
+    ["lineMissingValues","lineMissingValues","text"],
+    ["dataLocale","dataLocale","text"]
   ];
 
   /* ── Локальные шрифты (папка Fonts/) ── */
@@ -4729,17 +5163,15 @@
   const LOCAL_FONT_FACE_LIST = [];
   function fontsBaseUrl(){ return new URL("./Fonts/", document.baseURI); }
   function fontFileUrl(fileName){
-    const name = String(fileName || "").replace(/^Fonts\/?/i, "");
-    return new URL(name, fontsBaseUrl()).href;
+    return new URL(fontFileRel(fileName), document.baseURI).href;
   }
   function fontFileRel(fileName){
-    const name = String(fileName || "").replace(/^Fonts\/?/i, "");
+    const name = String(fileName || "").replace(/^Fonts\//i, "");
     return "./Fonts/" + name.split("/").map(encodeURIComponent).join("/");
   }
   function resolveFontAssetUrl(url){
     if (!url || /^(https?:|blob:|data:)/i.test(url)) return url;
-    const name = String(url).replace(/^Fonts\/?/i, "").split("/").pop();
-    return fontFileRel(name);
+    return fontFileRel(String(url).split("/").pop());
   }
   const WEIGHT_FROM_TOKEN = {
     thin: 100, hairline: 100, extralight: 200, ultralight: 200, light: 300,
@@ -4757,7 +5189,7 @@
     return `'${name}', ${category || guessFontCategory(name)}`;
   }
   function parseFontFilename(name){
-    const base = String(name || "").replace(/\.(woff2?|ttf|otf)$/i, "");
+    const base = String(name || "").split("/").pop().replace(/\.(woff2?|ttf|otf)$/i, "");
     let style = "normal", weight = 400, fam = base;
     const suffixRe = /[-_]?(italic|oblique|regular|normal|book|thin|hairline|extralight|ultralight|light|medium|semibold|demibold|bold|extrabold|ultrabold|black|heavy)(italic|oblique)?$/i;
     for (let guard = 0; guard < 6; guard++) {
@@ -4810,28 +5242,23 @@
       const label = LOCAL_FONT_LABELS[family] || ent.label || family;
       const srcFaces = ent.faces || [];
       if (!srcFaces.length) continue;
-      const weights = new Set();
       const faceVariants = [];
       for (const face of srcFaces) {
         if (!face?.url) continue;
         appendFontFaceRule(family, face);
         const w = face.weight ?? 400;
         const italic = face.style === "italic" || face.style === "oblique";
-        weights.add(w);
         faceVariants.push({ weight: w, italic });
       }
-      if (!weights.size) continue;
-      const wArr = [...weights].sort((a, b) => a - b);
-      const faceArr = dedupeFontFaces(faceVariants);
+      if (!faceVariants.length) continue;
+      const previous = LOCAL_FONT_CSS.has(cssVal) ? FONT_FACES[cssVal] : [];
+      const faceArr = dedupeFontFaces([...previous, ...faceVariants]);
       FONT_FACES[cssVal] = faceArr;
-      FONT_WEIGHTS[cssVal] = wArr;
+      FONT_WEIGHTS[cssVal] = [...new Set(faceArr.map(face => face.weight))];
       LOCAL_FONT_CSS.add(cssVal);
       if (!LOCAL_FONT_OPTIONS.some(([v]) => v === cssVal)) {
         LOCAL_FONT_OPTIONS.push([cssVal, label]);
         added++;
-      } else {
-        FONT_WEIGHTS[cssVal] = [...new Set([...(FONT_WEIGHTS[cssVal] || []), ...wArr])].sort((a, b) => a - b);
-        FONT_FACES[cssVal] = dedupeFontFaces([...(FONT_FACES[cssVal] || []), ...faceArr]);
       }
     }
     LOCAL_FONT_OPTIONS.sort((a, b) => a[1].localeCompare(b[1], "ru"));
@@ -4862,17 +5289,16 @@
       if (!family) continue;
       const faces = (item.faces || item.sources || []).map(f => {
         if (typeof f === "string") {
-          const m = parseFontFilename(f.split("/").pop());
+          const m = parseFontFilename(f);
           return { url: resolveFontAssetUrl(f), weight: m.weight, style: m.style };
         }
         const src = f.src || f.file || f.path || f.url;
-        const fileName = String(src || "").split("/").pop();
-        const m = parseFontFilename(fileName);
+        const m = parseFontFilename(src);
         return { url: resolveFontAssetUrl(src), weight: f.weight ?? m.weight, style: f.style || m.style, format: f.format };
       }).filter(f => f.url);
       if (!faces.length && item.file) {
         const src = item.file;
-        const m = parseFontFilename(String(src).split("/").pop());
+        const m = parseFontFilename(src);
         faces.push({ url: resolveFontAssetUrl(src), weight: item.weight ?? m.weight, style: item.style || m.style });
       }
       out.push({ family, label: item.label || family, category: item.category, faces });
@@ -4967,24 +5393,22 @@
       return groupFilesIntoFamilies(files);
     } catch (e) { return []; }
   }
-  async function collectLocalFontEntries(){
+  async function collectLocalFontEntries({ refresh = false } = {}){
     await loadFontsManifestScript();
     const fromEmbedded = loadLocalFontsFromEmbeddedManifest();
-    const chunks = [fromEmbedded];
-    // Кэш localStorage — только если манифеста нет; иначе там остаются удалённые с диска шрифты
-    if (!fromEmbedded.length) chunks.push(loadLocalFontsFromStoredFileList());
-    if (location.protocol !== "file:") {
+    // Both manifests describe the same folder. Fetch a fresh copy only on
+    // explicit reload or when the embedded manifest is unavailable.
+    if (location.protocol !== "file:" && (refresh || !fromEmbedded.length)) {
       const fromJson = await loadLocalFontsFromManifest();
-      if (fromJson.length) chunks.push(fromJson);
-      else chunks.push(await loadLocalFontsFromDirectoryListing());
+      if (fromJson.length) return mergeFontEntries(fromJson);
+      const listing = await loadLocalFontsFromDirectoryListing();
+      if (listing.length) return mergeFontEntries(listing);
     }
-    const merged = mergeFontEntries(chunks.flat());
-    if (fromEmbedded.length) saveFontsFileList(merged);
-    return merged;
+    return mergeFontEntries(fromEmbedded.length ? fromEmbedded : loadLocalFontsFromStoredFileList());
   }
   async function loadLocalFontsFromFolder(opts = {}){
     const replace = opts.replace !== false;
-    const entries = await collectLocalFontEntries();
+    const entries = await collectLocalFontEntries(opts);
     if (!entries.length) {
       if (replace) updateLocalFontsStatus(0, opts.silent);
       return 0;
@@ -4999,7 +5423,7 @@
     const files = [...(fileList || [])].filter(f => /\.(woff2?|ttf|otf)$/i.test(f.name));
     if (!files.length) { updateLocalFontsStatus(0); return 0; }
     const entries = groupFilesIntoFamilies(files.map(f => ({
-      name: f.webkitRelativePath || f.name,
+      name: f.name,
       url: URL.createObjectURL(f)
     })));
     const n = registerLocalFontFamilies(entries, replace);
@@ -5031,7 +5455,9 @@
     if (byLabel) return byLabel[0];
     const byFam = FONT_OPTIONS.find(([v]) => primaryFamily(v) === name);
     if (byFam) return byFam[0];
-    const local = LOCAL_FONT_OPTIONS.find(([v]) => primaryFamily(v) === name);
+    // Older projects saved the selected directory as part of the family name.
+    const localName = name.split("/").pop();
+    const local = LOCAL_FONT_OPTIONS.find(([v]) => primaryFamily(v) === localName);
     if (local) return local[0];
     return s;
   }
@@ -5043,21 +5469,25 @@
     }
     return style;
   }
+  function selectTextFont(sel, font){
+    // Keep an unavailable project font visible until the user picks a replacement.
+    const missing = sel.querySelector("option[data-project-font]");
+    if (missing && missing.value !== font) missing.remove();
+    sel.value = font || "";
+    if (font && sel.selectedIndex === -1) {
+      const option = new Option(primaryFamily(font) || font, font);
+      option.dataset.projectFont = "";
+      sel.add(option);
+      sel.value = font;
+    }
+  }
   function refreshFontSelects(){
+    const options = fontOptionsHTML();
     document.querySelectorAll('select[data-path$=".font"]').forEach(sel => {
-      const path = sel.getAttribute("data-path");
-      const cur = path ? getPath(state, path) : sel.value;
-      sel.innerHTML = fontOptionsHTML();
-      if (cur != null && cur !== "") {
-        if (![...sel.options].some(o => o.value === cur)) {
-          const opt = document.createElement("option");
-          opt.value = cur;
-          opt.textContent = primaryFamily(cur) || cur;
-          sel.appendChild(opt);
-        }
-        sel.value = cur;
-      }
+      sel.innerHTML = options;
+      selectTextFont(sel, getPath(state, sel.dataset.path));
     });
+    initAllTextsFontOptions();
     syncAllFaceDropdowns();
   }
   async function ensureChartFontsLoaded(){
@@ -5071,7 +5501,7 @@
   }
   function bindLocalFontsUI(){
     document.getElementById("btnReloadLocalFonts")?.addEventListener("click", async () => {
-      const n = await loadLocalFontsFromFolder({ replace: true, silent: false });
+      const n = await loadLocalFontsFromFolder({ replace: true, silent: false, refresh: true });
       if (n) render({ fontRefresh: true });
     });
     document.getElementById("localFontsPicker")?.addEventListener("change", e => {
@@ -5139,7 +5569,10 @@
   };
   // Доступные начертания по семейству (веса; курсив — где есть в Google Fonts / Fonts/).
   const FONT_FACES = {};
-  const WEB_FONT_NO_ITALIC = new Set(["'PT Mono', monospace"]);
+  const WEB_FONT_NO_ITALIC = new Set([
+    "'PT Mono', monospace", "'PT Sans Narrow', sans-serif", "'PT Sans Caption', sans-serif",
+    "'Vollkorn SC', serif", "'Golos Text', sans-serif", "'Roboto Slab', serif"
+  ]);
   const FONT_WEIGHTS = {
     "system-ui, sans-serif":           [100, 200, 300, 400, 500, 600, 700, 800, 900],
     "Arial, sans-serif":               [100, 200, 300, 400, 500, 600, 700, 800, 900],
@@ -5232,7 +5665,20 @@
     return w[w.length - 1];
   }
   function isBoldWeight(fontCss, weight){
-    return weight >= boldWeightFor(fontCss);
+    return weight >= 600 && weight >= boldWeightFor(fontCss);
+  }
+  // Кнопка доступна, только если она действительно изменит начертание.
+  function nextTextFace(t, kind, faces = fontFacesFor(t.font)){
+    const italic = !!t.italic;
+    const weight = t.weight ?? 400;
+    if (kind === "italic") {
+      const face = nearestFace({ weight, italic: !italic }, faces);
+      return face.italic !== italic ? face : null;
+    }
+    const bold = isBoldWeight(t.font, weight);
+    const target = bold ? regularWeightFor(t.font) : boldWeightFor(t.font);
+    const face = nearestFace({ weight: target, italic }, faces);
+    return isBoldWeight(t.font, face.weight) !== bold ? face : null;
   }
   function faceSelectValue(weight, italic){
     return `${weight}:${italic ? 1 : 0}`;
@@ -5258,25 +5704,27 @@
     t.bold = isBoldWeight(t.font, t.weight);
     sel.innerHTML = faceOptionsHTML(faces);
     sel.value = faceSelectValue(t.weight, t.italic);
-    syncBoldButton(textKey);
-    syncItalicButton(textKey);
+    syncFontButtons(textKey, faces);
   }
-  function syncBoldButton(textKey){
-    const btn = document.querySelector(`[data-toggle="style.text.${textKey}.bold"]`);
-    if (btn) btn.classList.toggle("on", !!state.style.text[textKey]?.bold);
-  }
-  function syncItalicButton(textKey){
-    const btn = document.querySelector(`[data-toggle="style.text.${textKey}.italic"]`);
-    if (btn) btn.classList.toggle("on", !!state.style.text[textKey]?.italic);
+  function syncFontButtons(textKey, faces){
+    const t = state.style.text[textKey];
+    if (!t) return;
+    for (const kind of ["bold", "italic"]) {
+      const btn = document.querySelector(`[data-toggle="style.text.${textKey}.${kind}"]`);
+      if (!btn) continue;
+      btn.disabled = !nextTextFace(t, kind, faces);
+      btn.classList.toggle("on", !!t[kind] && !btn.disabled);
+      btn.setAttribute("aria-pressed", String(!!t[kind]));
+    }
   }
   function syncAllFaceDropdowns(){ TEXTS.forEach(t => syncFaceDropdown(t.key)); }
-  function syncAllBoldButtons(){ TEXTS.forEach(t => syncBoldButton(t.key)); }
-  function syncAllItalicButtons(){ TEXTS.forEach(t => syncItalicButton(t.key)); }
 
-  function visibleTextKeys(){
-    const isPt = state.chartType === "point";
-    return TEXTS.filter(t => !t.pointOnly || isPt).map(t => t.key);
+  function visibleTextStyles(){
+    const isPt = isPointChart(state.chartType);
+    const lineEnds = supportsLineEnds();
+    return TEXTS.filter(t => (!t.pointOnly || isPt) && (!t.lineEndOnly || lineEnds));
   }
+  function visibleTextKeys(){ return visibleTextStyles().map(t => t.key); }
   function commonAllTextsFont(){
     const fonts = [...new Set(visibleTextKeys().map(k => state.style.text[k]?.font).filter(Boolean))];
     return fonts.length === 1 ? fonts[0] : "";
@@ -5320,7 +5768,7 @@
   function syncAllTextsFontSelect(){
     const sel = document.getElementById("allTextsFont");
     if (!sel) return;
-    const common = commonAllTextsFont();
+    const common = commonAllTextsFont() || state.style.text.title?.font;
     if (common && [...sel.options].some(o => o.value === common)) sel.value = common;
   }
   function syncTextColorInputs(){
@@ -5352,38 +5800,22 @@
       applyFontToAllTexts(font);
       document.querySelectorAll("[data-path$='.font'][data-type='text']").forEach(el => {
         if (el.id === "allTextsFont") return;
-        el.value = font;
+        selectTextFont(el, font);
       });
-      refreshFontSelects();
       syncAllFaceDropdowns();
-      syncAllBoldButtons();
       await ensureSpecFonts();
       render({ immediate: true, fontRefresh: true });
     });
   }
   function bindAllTextsColor(){
     const inp = document.getElementById("allTextsColor");
-    const field = inp?.closest(".color-field");
-    if (!inp || !field || inp._allTextsColorBound) return;
-    inp._allTextsColorBound = true;
-    let hex = field.querySelector(".color-hex");
-    if (!hex) {
-      hex = document.createElement("input");
-      hex.type = "text";
-      hex.className = "color-hex";
-      hex.autocomplete = "off";
-      hex.spellcheck = false;
-      hex.placeholder = "#RRGGBB";
-      hex.title = L("HEX — вставьте цвет из Figma");
-      field.appendChild(hex);
-    }
-    inp.dataset.colorCtrl = "1";
+    if (!inp || inp.dataset.colorCtrl) return;
     const applyAll = h => {
       applyColorToAllTexts(h);
       syncTextColorInputs();
       render({ immediate: true });
     };
-    bindColorHexInput(inp, hex, applyAll);
+    wrapColorInputWithHex(inp, applyAll);
     const onApply = () => applyAll(colorInputHex(inp.value));
     inp.addEventListener("input", onApply);
     inp.addEventListener("change", onApply);
@@ -5407,62 +5839,66 @@
       </div>` : "";
     return `<div class="field text-style">
       <label class="panel-element-title">${label}</label>
-      <select data-path="${b}.font" data-type="text">${fontOptionsHTML()}</select>
       <div class="row">
-        <input type="number" data-path="${b}.size" data-type="num" min="6" max="72" step="1" />
-        <input type="color" data-path="${b}.color" data-type="text" />
-        <input type="number" class="op" title="Прозрачность" data-path="${b}.opacity" data-type="num" min="0" max="1" step="0.05" />
-        <button type="button" class="tgl" data-toggle="${b}.bold" title="Жирный">Ж</button>
-        <button type="button" class="tgl" data-toggle="${b}.italic" title="Курсив">К</button>
+        <select data-path="${b}.font" data-type="text">${fontOptionsHTML()}</select>
+        <span class="unit-field" data-unit="px"><input type="number" aria-label="Размер шрифта" data-path="${b}.size" data-type="num" min="6" max="72" step="1" /></span>
       </div>
-      <div class="row" style="margin:6px 0 0;">
-        <select data-face-for="${key}" title="Начертание" style="flex:1;">${faceOptionsHTML(fontFacesFor(def.font))}</select>
+      <div class="row">
+        <select data-face-for="${key}" title="Начертание">${faceOptionsHTML(fontFacesFor(def.font))}</select>
+        <button type="button" class="tgl" data-toggle="${b}.bold" title="Жирный" aria-label="Жирный">Ж</button>
+        <button type="button" class="tgl" data-toggle="${b}.italic" title="Курсив" aria-label="Курсив"><span>К</span></button>
+      </div>
+      <div class="row">
+        <input type="color" data-path="${b}.color" data-type="text" />
+        <span class="unit-field" data-unit="%"><input type="number" class="op" title="Прозрачность" data-path="${b}.opacity" data-type="opacity" min="0" max="100" step="1" /></span>
       </div>
       ${alignRow}
       <div class="row" style="margin:6px 0 0;gap:6px;">
         <span class="panel-field-label">Интерлиньяж</span>
-        <input type="number" data-path="${b}.lineHeight.value" data-type="num" min="0" max="500" step="1" style="width:56px;" title="Значение" />
-        <select data-path="${b}.lineHeight.unit" data-type="text" style="width:52px;flex:none;">
-          <option value="percent">%</option>
-          <option value="px">px</option>
-        </select>
+        <span class="unit-field unit-picker">
+          <input type="number" data-path="${b}.lineHeight.value" data-type="num" min="0" max="500" step="1" title="Значение" />
+          <select aria-label="Единицы интерлиньяжа" data-path="${b}.lineHeight.unit" data-type="text">
+            <option value="percent">%</option>
+            <option value="px">px</option>
+          </select>
+        </span>
       </div>
     </div>`;
   }
   function buildTextStyles(){
-    const isPt = state.chartType === "point";
-    document.getElementById("textStyles").innerHTML =
-      TEXTS.filter(t => !t.pointOnly || isPt).map(t => textStyleRow(t.key, t.label)).join("");
-    initAllTextsFontOptions();
+    const panel = document.getElementById("textStyles");
+    // Сохраняем элементы и обработчики, пока набор доступных надписей не меняется.
+    const rows = visibleTextStyles();
+    const keys = rows.map(t => t.key).join(" ");
+    if (panel.dataset.textKeys === keys) return;
+    panel.dataset.textKeys = keys;
+    panel.innerHTML = rows.map(t => textStyleRow(t.key, t.label)).join("");
+    if (!document.getElementById("allTextsFont").options.length) initAllTextsFontOptions();
     bindAllTextsFont();
     bindAllTextsColor();
-    syncAllTextsColorInput();
     bindGeneric();
-    enhanceColorInputs(document.getElementById("textStyles"));
-    syncAllFaceDropdowns();
-    syncAllBoldButtons();
-    syncAllItalicButtons();
-    syncAllTextsFontSelect();
+    enhanceColorInputs(panel);
   }
 
   /* ── Генерация правой панели: настройки оси ── */
   function axisBlock(which){
     const a = `style.axes.${which}`;
+    const colorRow = (part, label = "Цвет") => `
+      <div class="row"><label for="axisColor-${part}-${which}">${label}</label>
+        <input id="axisColor-${part}-${which}" type="color" data-path="${a}.${part}.color" data-type="text" />
+        <span class="unit-field" data-unit="%"><input type="number" title="Прозрачность" data-path="${a}.${part}.opacity" data-type="opacity" min="0" max="100" step="1" /></span>
+      </div>`;
     const sw = (path, id) => `<span class="switch"><input type="checkbox"${id ? ` id="${id}"` : ""} data-path="${path}" data-type="bool" /><span class="track"></span></span>`;
     const sub = txt => `<p class="panel-sub">${txt}</p>`;
-    const posFld = which === "x"
-      ? `<div class="field"><label>Расположение</label>
-          <select data-path="${a}.position" data-type="text">
-            <option value="bottom">Снизу</option>
-            <option value="top">Сверху</option>
-          </select></div>`
-      : `<div class="field"><label>Расположение</label>
-          <select data-path="${a}.position" data-type="text">
-            <option value="left">Слева</option>
-            <option value="right">Справа</option>
-          </select></div>`;
     return `
-      ${posFld}
+      <div class="field"><label for="axisPosition-${which}">Расположение</label>
+        <select id="axisPosition-${which}" data-path="${a}.position" data-type="text">
+          ${which === "x"
+            ? `<option value="bottom">Снизу</option><option value="top">Сверху</option>`
+            : `<option value="left">Слева</option><option value="right">Справа</option>`}
+          <option value="both">С обеих сторон</option>
+          <option value="none">Убрать ось</option>
+        </select></div>
       ${sub("Заголовок оси")}
       <div class="row"><label for="axisTitleShow-${which}">Показывать заголовок оси</label>${sw(a+".title.show", `axisTitleShow-${which}`)}</div>
       <div class="field"><label for="axisTitleAlign-${which}">Выравнивание</label>
@@ -5472,15 +5908,16 @@
             ? `<option value="left">Слева</option><option value="right">Справа</option>`
             : `<option value="top">Сверху</option><option value="bottom">Снизу</option>`}
         </select></div>
-      <div class="row"><label>До подписей засечек, px</label><input type="number" data-path="${a}.title.gap" data-type="num" min="0" max="120" step="1" /></div>
+      <div class="row"><label>До подписей засечек</label><span class="unit-field" data-unit="px"><input type="number" data-path="${a}.title.gap" data-type="num" min="0" max="120" step="1" /></span></div>
       <p class="panel-sub">Линия оси</p>
       <div class="row"><label>Показывать</label>${sw(a+".line.show")}</div>
-      <div class="row"><label>Цвет</label><input type="color" data-path="${a}.line.color" data-type="text" /><input type="number" class="op" title="Прозрачность" data-path="${a}.line.opacity" data-type="num" min="0" max="1" step="0.05" /></div>
-      <div class="row"><label>Толщина</label><input type="number" data-path="${a}.line.width" data-type="num" min="0" max="8" step="0.5" /></div>
+      ${colorRow("line")}
+      <div class="row"><label>Толщина</label><span class="unit-field" data-unit="px"><input type="number" data-path="${a}.line.width" data-type="num" min="0" max="8" step="0.5" /></span></div>
       ${sub("Засечки и подписи")}
       <div class="row"><label for="axisTicksShow-${which}">Показывать засечки</label>${sw(a+".ticks.show", `axisTicksShow-${which}`)}</div>
-      <div class="row"><label>Толщина</label><input type="number" data-path="${a}.ticks.width" data-type="num" min="0" max="8" step="0.5" /></div>
-      <div class="row"><label>Длина</label><input type="number" data-path="${a}.ticks.length" data-type="num" min="0" max="40" step="1" /></div>
+      ${colorRow("ticks", "Цвет засечек")}
+      <div class="row"><label>Толщина</label><span class="unit-field" data-unit="px"><input type="number" data-path="${a}.ticks.width" data-type="num" min="0" max="8" step="0.5" /></span></div>
+      <div class="row"><label>Длина</label><span class="unit-field" data-unit="px"><input type="number" data-path="${a}.ticks.length" data-type="num" min="0" max="40" step="1" /></span></div>
       <div class="row"><label for="axisTickLabelsShow-${which}">Показывать подписи</label>${sw(a+".labels.show", `axisTickLabelsShow-${which}`)}</div>
       <div class="field"><label for="axisTickLabelsAlign-${which}">Выравнивание подписей</label>
         <select id="axisTickLabelsAlign-${which}" data-path="${a}.labels.align" data-type="text">
@@ -5489,7 +5926,7 @@
           <option value="center">По центру</option>
           <option value="right">По правому краю</option>
         </select></div>
-      <div class="row"><label>Отступ от засечки</label><input type="number" data-path="${a}.labels.padding" data-type="num" min="0" max="40" step="1" /></div>
+      <div class="row"><label>Отступ от засечки</label><span class="unit-field" data-unit="px"><input type="number" data-path="${a}.labels.padding" data-type="num" min="0" max="40" step="1" /></span></div>
       <div id="axisTickControls-${which}"></div>
       <div class="field"><label>Ориентация</label>
         <select data-path="${a}.labels.angle" data-type="num">
@@ -5500,8 +5937,19 @@
       </div>
       ${sub("Сетка")}
       <div class="row"><label>Показывать</label>${sw(a+".grid.show")}</div>
-      <div class="row"><label>Цвет</label><input type="color" data-path="${a}.grid.color" data-type="text" /><input type="number" class="op" title="Прозрачность" data-path="${a}.grid.opacity" data-type="num" min="0" max="1" step="0.05" /></div>
-      <div class="row"><label>Толщина</label><input type="number" data-path="${a}.grid.width" data-type="num" min="0" max="8" step="0.5" /></div>
+      <div class="field"><label for="axisGridPosition-${which}">Положение линий</label>
+        <select id="axisGridPosition-${which}" data-path="${a}.grid.position" data-type="text">
+          <option value="ticks">По засечкам</option>
+          <option value="between">Между засечками</option>
+        </select></div>
+      <div class="field"><label for="axisGridExtent-${which}">Протяжённость линий</label>
+        <select id="axisGridExtent-${which}" data-path="${a}.grid.extent" data-type="text">
+          <option value="plot">В области построения</option>
+          <option value="labels">До внешнего края подписей</option>
+        </select></div>
+      <div class="row"><label for="axisGridContinuous-${which}">Непрерывная сетка в фасетах</label>${sw(a+".grid.continuous", `axisGridContinuous-${which}`)}</div>
+      ${colorRow("grid")}
+      <div class="row"><label>Толщина</label><span class="unit-field" data-unit="px"><input type="number" data-path="${a}.grid.width" data-type="num" min="0" max="8" step="0.5" /></span></div>
       ${sub("Диапазон значений (для числовой оси)")}
       <div id="axisNumericRange-${which}">
         <p class="panel-note">Пустые минимум и максимум — шкала по данным автоматически.</p>
@@ -5514,9 +5962,7 @@
           const id = `axisReference-${which}-${key}`;
           return `<div class="row"><label for="${id}">${label}</label>${sw(`${a}.referenceLines.${key}`, id)}</div>`;
         }).join("")}
-        <div class="row"><label for="axisReferenceOpacity-${which}">Прозрачность</label>
-          <input id="axisReferenceOpacity-${which}" type="number" data-path="${a}.referenceLines.opacity" data-type="num" min="0" max="1" step="0.05" />
-        </div>
+        ${colorRow("referenceLines")}
         <div class="row"><label for="axisReferenceLabels-${which}">Показывать подписи линий</label>${sw(`${a}.referenceLines.showLabels`, `axisReferenceLabels-${which}`)}</div>
         <div class="field"><label for="axisReferencePosition-${which}">
           ${which === "x" ? "Подписи вертикальных линий" : "Подписи горизонтальных линий"}
@@ -5555,17 +6001,6 @@
         </div>
         <p class="panel-note axis-input-error" id="axisManualTicksError-${which}" role="status" hidden></p>
       </div>`;
-    const format = axisHasDates(axis) ? `
-      <div class="field"><label for="axisTimeFormat-${which}">Формат даты и времени</label>
-        <select id="axisTimeFormat-${which}" data-path="${path}.timeFormat" data-type="text">
-          ${TIME_FORMAT_PRESETS.map(([key, label]) => `<option value="${key}">${label}</option>`).join("")}
-        </select></div>
-      <div class="field" id="customTimeFormatRow-${which}" hidden>
-        <label for="customTimeFormat-${which}">Свой формат</label>
-        <input id="customTimeFormat-${which}" type="text" data-path="${path}.customTimeFormat" data-type="text"
-          placeholder="%-d %b %Y" aria-describedby="customTimeFormatHint-${which}" />
-        <p class="panel-note" id="customTimeFormatHint-${which}">Используйте %d для дня, %m для номера месяца, %b или %B для его названия, %Y для года, %H:%M:%S для времени. Минус убирает ведущий ноль (%-d), %% выводит знак процента. Пробелы и знаки препинания выводятся как есть.</p>
-      </div>` : "";
     if (temporal) return `
       <div class="field"><label for="axisTimeStart-${which}">Начало шкалы</label>
         <input id="axisTimeStart-${which}" type="text" data-path="style.axes.${which}.range.start" data-type="text"
@@ -5579,14 +6014,59 @@
       <p class="panel-note axis-input-error" id="axisTimeRangeError-${which}" role="status" hidden></p>
       <div class="row"><label>Количество отрезков</label><input type="number" data-path="${path}.divisions" data-type="num" min="1" max="1000" step="1" /></div>
       <div class="field"><label>Опорная дата</label><select data-path="${path}.anchor" data-type="text"><option value="first">Первая</option><option value="last">Последняя</option></select></div>
-      ${tickList}
-      ${format}`;
+      ${tickList}`;
     if (type === "quantitative") return `
       <div class="row"><label>${isBarStackNorm(state.chartType) && which === valueAxisChannel() ? "Шаг, п. п." : "Шаг значений"}</label><input type="number" data-path="${path}.numericStep" data-type="numOrNull" min="0" step="any" /></div>
       <p class="panel-note">Пустой шаг — автоматически на 5 отрезков.</p>
-      ${tickList}
-      ${numberFormatControls(`axisNumberFormat-${which}`, `${path}.numberFormat`)}`;
-    return `<div class="row"><label>Пропускать подписей</label><input type="number" data-path="${path}.skip" data-type="num" min="0" step="1" /></div>${format}`;
+      ${tickList}`;
+    return `<div class="row"><label>Пропускать подписей</label><input type="number" data-path="${path}.skip" data-type="num" min="0" step="1" /></div>`;
+  }
+  function timeFormatControls(which, kind){
+    if (!kind) return "";
+    const clock = kind === "clock";
+    const presets = clock ? CLOCK_FORMAT_PRESETS : TIME_FORMAT_PRESETS;
+    const hint = clock
+      ? "Используйте %H для часов, %M для минут, %S для секунд. Для 12-часового формата используйте %I:%M %p."
+      : "Используйте %d для дня, %m для номера месяца, %b или %B для его названия, %Y для года, %H:%M:%S для времени. Минус убирает ведущий ноль (%-d), %% выводит знак процента. Пробелы и знаки препинания выводятся как есть.";
+    return `
+      <div class="field"><label for="axisTimeFormat-${which}">${L(which === "x" ? "Ось X" : "Ось Y")}</label>
+        <select id="axisTimeFormat-${which}">
+          ${presets.map(([key, label]) => `<option value="${key}">${L(label)}</option>`).join("")}
+        </select></div>
+      <div class="field" id="customTimeFormatRow-${which}" hidden>
+        <label for="customTimeFormat-${which}">${L("Код формата D3")}</label>
+        <input id="customTimeFormat-${which}" type="text" spellcheck="false"
+          placeholder="${clock ? "%H:%M" : "%-d %b %Y"}" aria-describedby="customTimeFormatHint-${which}" />
+        <p class="panel-note" id="customTimeFormatHint-${which}">${L(hint)}</p>
+      </div>`;
+  }
+  function syncTimeFormatAxis(which, kind){
+    const host = document.getElementById(`timeFormatControls-${which}`);
+    if (!host) return;
+    const key = kind + "|" + i18nLang();
+    if (host.dataset.formatKey !== key) {
+      host.dataset.formatKey = key;
+      host.hidden = !kind;
+      host.innerHTML = timeFormatControls(which, kind);
+      if (kind) {
+        host.querySelector("select").addEventListener("change", event => {
+          state.style.axes[which].labels.timeFormat = event.target.value;
+          render();
+        });
+        host.querySelector("input").addEventListener("input", event => {
+          state.style.axes[which].labels.customTimeFormat = event.target.value;
+          render();
+        });
+      }
+    }
+    if (!kind) return;
+    const labels = state.style.axes[which].labels;
+    const select = host.querySelector("select"), input = host.querySelector("input");
+    // При смене данных сохраняем ранее выбранный календарный формат в проекте.
+    select.value = labels.timeFormat;
+    if (!select.value) select.value = "auto";
+    if (input.value !== labels.customTimeFormat) input.value = labels.customTimeFormat || "";
+    document.getElementById(`customTimeFormatRow-${which}`).hidden = select.value !== "custom";
   }
   function showAxisInputError(id, message){
     const el = document.getElementById(id);
@@ -5618,7 +6098,7 @@
           data-path="${path}.value" data-type="numOrNull" value="${line.value ?? ""}" />
         <input type="text" aria-label="Подпись линии" placeholder="Подпись линии"
           data-path="${path}.label" data-type="text" value="${escHtml(line.label)}" />
-        <button type="button" class="btn icon" data-reference-remove="${index}" title="Удалить опорную линию" aria-label="Удалить опорную линию">×</button>
+        <button type="button" class="btn icon" data-reference-remove="${index}" title="Удалить опорную линию" aria-label="Удалить опорную линию">${uiIcon("close")}</button>
       </div>`;
     }).join("");
     bindGeneric();
@@ -5639,10 +6119,15 @@
     });
   }
   function syncAxisTickControls(){
+    const histogram = state.chartType === "histogram" ? histogramData() : null;
+    let hasTime = false;
     for (const which of ["x", "y"]) {
       const host = document.getElementById(`axisTickControls-${which}`);
       if (!host) continue;
       const axis = axisField(which);
+      const kind = axisTimeKind(axis);
+      syncTimeFormatAxis(which, kind);
+      if (kind) hasTime = true;
       const numericRange = document.getElementById(`axisNumericRange-${which}`)?.closest(".panel-group");
       if (numericRange) numericRange.hidden = !axis?.quant;
       const references = document.getElementById(`axisReferences-${which}`);
@@ -5654,7 +6139,7 @@
         if (zero) zero.style.display = axis?.quant ? "" : "none";
         syncCustomReferenceControls(which, axis?.quant);
       }
-      const type = [axis?.type, axisHasDates(axis), isBarStackNorm(state.chartType), state.dataLocale, i18nLang()].join("|");
+      const type = [axis?.type, kind, isBarStackNorm(state.chartType), state.dataLocale, i18nLang()].join("|");
       if (host.dataset.axisType !== type) {
         host.innerHTML = axisTickControls(which);
         host.dataset.axisType = type;
@@ -5663,10 +6148,8 @@
       }
       host.querySelectorAll("[data-path]").forEach(el => {
         if (document.activeElement !== el) el.value = getPath(state, el.dataset.path) ?? "";
-        if (el.dataset.path.endsWith(".numericStep")) el.placeholder = String(axisTickLayout(which).step);
+        if (el.dataset.path.endsWith(".numericStep")) el.placeholder = String(axisTickLayout(which, undefined, histogram).step);
       });
-      const custom = document.getElementById(`customTimeFormatRow-${which}`);
-      if (custom) custom.hidden = state.style.axes[which].labels.timeFormat !== "custom";
       const ticks = document.getElementById(`axisManualTicks-${which}`);
       if (ticks) {
         const { error } = readAxisTicks(getPath(state, ticks.dataset.path), axis.type === "temporal");
@@ -5683,6 +6166,11 @@
           : (invalidStart || invalidEnd ? L("Проверьте формат даты в границах шкалы.") : "");
         showAxisInputError(`axisTimeRangeError-${which}`, message);
       }
+    }
+    const section = document.getElementById("rightSec-time-format");
+    if (section && section.hidden === hasTime) {
+      section.hidden = !hasTime;
+      refreshRightPanelJump();
     }
   }
   function buildAxes(){
@@ -5744,18 +6232,18 @@
     return `
       <p class="panel-sub">${label}</p>
       <div class="row"><label>Показывать маркер</label>${emSwitch(b + ".marker")}</div>
-      <div class="row"><label>Диаметр маркера, px</label><input type="number" data-path="${b}.markerSize" data-type="num" min="0" max="40" step="1" /></div>
+      <div class="row"><label>Диаметр маркера</label><span class="unit-field" data-unit="px"><input type="number" data-path="${b}.markerSize" data-type="num" min="0" max="40" step="1" /></span></div>
       <div class="row"><label>Обводка маркера</label>${emSwitch(b + ".markerStroke")}</div>
-      <div class="row"><label>Цвет обводки</label><input type="color" data-path="${b}.markerStrokeColor" data-type="text" /><input type="number" class="op" title="Прозрачность" data-path="${b}.markerStrokeOpacity" data-type="num" min="0" max="1" step="0.05" /></div>
-      <div class="row"><label>Толщина обводки, px</label><input type="number" data-path="${b}.markerStrokeWidth" data-type="num" min="0" max="10" step="0.5" /></div>
+      <div class="row"><label>Цвет обводки</label><input type="color" data-path="${b}.markerStrokeColor" data-type="text" /><span class="unit-field" data-unit="%"><input type="number" class="op" title="Прозрачность" data-path="${b}.markerStrokeOpacity" data-type="opacity" min="0" max="100" step="1" /></span></div>
+      <div class="row"><label>Толщина обводки</label><span class="unit-field" data-unit="px"><input type="number" data-path="${b}.markerStrokeWidth" data-type="num" min="0" max="10" step="0.5" /></span></div>
     `;
   }
   function endMarkerLabelCfg(key, label){
     const b = `style.endMarkers.${key}`;
     return `
       <p class="panel-sub">${escHtml(L("{label} — смещение от маркера", { label: L(label) }))}</p>
-      <div class="row"><label>По горизонтали, px</label><input type="number" data-path="${b}.dx" data-type="num" min="-200" max="200" step="1" /></div>
-      <div class="row"><label>По вертикали, px</label><input type="number" data-path="${b}.dy" data-type="num" min="-200" max="200" step="1" /></div>
+      <div class="row"><label>По горизонтали</label><span class="unit-field" data-unit="px"><input type="number" data-path="${b}.dx" data-type="num" min="-200" max="200" step="1" /></span></div>
+      <div class="row"><label>По вертикали</label><span class="unit-field" data-unit="px"><input type="number" data-path="${b}.dy" data-type="num" min="-200" max="200" step="1" /></span></div>
     `;
   }
   function buildEndMarkers(){
@@ -5781,7 +6269,6 @@
         </div>`
       + endMarkerLabelCfg("name", "Подпись ряда")
       + endMarkerLabelCfg("value", "Подпись значения")
-      + numberFormatControls("endNumberFormat", "style.endMarkers.value.numberFormat")
       + `<p class="panel-note" style="margin-top:10px;">Шрифт, размер, цвет и начертание — в разделе «Надписи» (Концевая подпись — ряд / значение).</p>`;
     refreshPanelSubGroups(document.getElementById("endMarkers"));
     refreshPanelSubGroups(document.getElementById("endLabels"));
@@ -5808,32 +6295,238 @@
       const c = sc[key] || state.style.markColor, op = so[key] ?? 1;
       return `<div class="row"><label>${safe}</label>`
         + `<input type="color" class="js-sc" data-key="${safe}" value="${c}" />`
-        + `<input type="number" class="op js-so" data-key="${safe}" min="0" max="1" step="0.05" value="${op}" /></div>`;
+        + `<span class="unit-field" data-unit="%"><input type="number" class="op js-so" title="Прозрачность" data-key="${safe}" min="0" max="100" step="1" value="${opacityPercent(op)}" /></span></div>`;
     }).join("");
-    cont.querySelectorAll(".js-sc").forEach(inp => inp.addEventListener("input", () => {
-      state.style.seriesColors[inp.dataset.key] = inp.value; render();
-    }));
+    cont.querySelectorAll(".js-sc").forEach(inp => {
+      const setColor = color => {
+        state.style.seriesColors[inp.dataset.key] = color;
+        render();
+      };
+      wrapColorInputWithHex(inp, setColor);
+      inp.addEventListener("input", () => setColor(inp.value));
+    });
     cont.querySelectorAll(".js-so").forEach(inp => inp.addEventListener("change", () => {
-      const v = parseFloat(inp.value); if (isNaN(v)) return;
-      state.style.seriesOpacity[inp.dataset.key] = v; render();
+      const key = inp.dataset.key;
+      state.style.seriesOpacity[key] = commitOpacity(inp, state.style.seriesOpacity[key] ?? 1);
+      render();
     }));
     refreshPanelSubGroups(cont);
   }
   function syncColorUI(){
     const custom = state.style.colorMode === "custom";
     const sf = document.getElementById("schemeField");
-    if (sf) sf.style.display = custom ? "none" : "";
-    buildSeriesColors();
+    if (sf) sf.style.display = custom || hasNoSeries() || isHeatmap(state.chartType) ? "none" : "";
+    if (isPairChart()) syncPairColors();
+    else buildSeriesColors();
   }
 
-  function syncHeatmapFieldLabels(){
-    const isHm = isHeatmap(state.chartType);
+  const PAIR_CONTROLS = [
+    { key: "pairFirst", role: "first", label: "Первый ряд" },
+    { key: "pairSecond", role: "second", label: "Второй ряд" }
+  ];
+  function syncPairColors(){
+    const custom = state.style.colorMode === "custom";
+    PAIR_CONTROLS.forEach(({ key, label }, i) => {
+      const name = state.fields[key];
+      const color = document.getElementById(key + "Color");
+      const opacity = document.getElementById(key + "Opacity");
+      const editable = isBullet() || !!name;
+      document.getElementById(key + "Name").textContent = name || L(label);
+      color.disabled = !custom || !editable;
+      syncColorHexField(color, pairColor(i));
+      const hex = color.closest(".color-field")?.querySelector(".color-hex");
+      if (hex) hex.hidden = color.disabled;
+      opacity.disabled = !editable;
+      opacity.value = opacityPercent(pairOpacity(i));
+    });
+  }
+  const HISTOGRAM_INPUTS = { count: "#histogramCount", width: "#histogramWidth", manual: "#histogramBounds" };
+  function syncHistogramStatus(){
+    const bins = histogramData();
+    const status = $("#histogramStatus");
+    status.textContent = histogramMessage(bins, true);
+    status.classList.toggle("axis-input-error", !!bins.error);
+    for (const [mode, selector] of Object.entries(HISTOGRAM_INPUTS)) {
+      $(selector).setAttribute("aria-invalid", String(!!bins.error && bins.error !== "empty" && mode === state.histogram.mode));
+    }
+    return bins;
+  }
+  function syncHistogramControls(){
+    const active = state.chartType === "histogram";
+    $("#histogramFields").hidden = !active;
+    $("#histogramGapRow").hidden = !active;
+    $("#rightSec-display").style.display = hasNoSeries() ? "none" : "";
+    $("#fieldX").parentElement.parentElement.style.display = active ? "none" : "";
+    if (!active) return;
+    const field = $("#fieldHistogram");
+    state.fields.histogram = histogramField();
+    field.replaceChildren(...columns().map(name => new Option(name, name)));
+    field.value = state.fields.histogram;
+    const config = state.histogram;
+    const display = n => String(n ?? "").replace(".", dataFormats().decimal);
+    $("#histogramMode").value = config.mode;
+    $("#histogramCount").value = config.count;
+    $("#histogramWidth").value = display(config.width);
+    $("#histogramBounds").value = Array.isArray(config.bounds) ? config.bounds.map(display).join("; ") : config.bounds;
+    $("#histogramDensity").checked = !!config.density;
+    $("#histogramGap").max = state.style.histogramGap.unit === "percent" ? 95 : 500;
+    for (const [mode, selector] of Object.entries(HISTOGRAM_INPUTS)) $(selector).parentElement.hidden = mode !== config.mode;
+    syncHistogramStatus();
+  }
+  function bindHistogramControls(){
+    $("#fieldHistogram").addEventListener("change", e => {
+      state.fields.histogram = e.target.value;
+      state.texts.axisTitleX = state.fields.histogram;
+      syncAxisTitleInputs();
+      syncHistogramStatus();
+      render();
+    });
+    const changeMode = () => {
+      const config = state.histogram;
+      const mode = $("#histogramMode").value;
+      const previousMeasure = histogramMeasure();
+      // Начните ручную настройку с границ, которые уже видны на графике.
+      if (mode === "manual" && !config.bounds) config.bounds = histogramData().edges;
+      if (mode === "width" && config.width == null) {
+        const { edges } = histogramData();
+        config.width = edges.length > 1 ? Number((edges[1] - edges[0]).toPrecision(12)) : 1;
+      }
+      config.mode = mode;
+      config.density = $("#histogramDensity").checked;
+      if (state.texts.axisTitleY === previousMeasure) {
+        state.texts.axisTitleY = histogramMeasure();
+        syncAxisTitleInputs();
+      }
+      syncHistogramControls();
+      render();
+    };
+    $("#histogramMode").addEventListener("change", changeMode);
+    $("#histogramDensity").addEventListener("change", changeMode);
+    for (const [mode, selector] of Object.entries(HISTOGRAM_INPUTS)) {
+      $(selector).addEventListener("input", e => {
+        const raw = e.target.value;
+        const key = mode === "manual" ? "bounds" : mode;
+        const value = Number(raw.replace(",", "."));
+        state.histogram[key] = mode !== "manual" && raw.trim() && Number.isFinite(value) ? value : raw;
+        const bins = syncHistogramStatus();
+        if (mode === "manual" && !bins.error) state.histogram.bounds = bins.edges;
+        render();
+      });
+    }
+  }
+  function syncPairFields(){
+    const paired = isPairChart(), f = state.fields;
+    const separate = paired && f.pairMode === "columns";
+    $("#pairModeRow").hidden = !paired;
+    $("#pairFields").hidden = !paired;
+    $("#pairColors").hidden = !paired;
+    $("#fieldSeries").parentElement.hidden = separate || hasNoSeries();
+    $("#fieldX").parentElement.hidden = separate && fieldControlKey("x") === "y";
+    $("#fieldY").parentElement.hidden = separate && fieldControlKey("y") === "y";
+    if (!paired) return;
+    $("#pairMode").value = separate ? "columns" : "series";
+    ensurePairFields();
+    const choices = pairChoices();
+    PAIR_CONTROLS.forEach(({ key }, i) => {
+      const select = document.getElementById(key);
+      const other = f[PAIR_CONTROLS[1 - i].key];
+      const options = document.createDocumentFragment();
+      options.append(new Option(L(separate ? "— Выберите поле —" : "— Выберите ряд —"), ""));
+      for (const name of choices) {
+        const option = new Option(name, name);
+        option.disabled = name === other;
+        options.append(option);
+      }
+      select.replaceChildren(options);
+      select.value = choices.includes(f[key]) ? f[key] : "";
+    });
+    $("#pairSwap").disabled = !$("#pairFirst").value || !$("#pairSecond").value;
+    const hint = $("#pairHint");
+    hint.textContent = pairDataWarning();
+    hint.hidden = !hint.textContent;
+    syncPairColors();
+  }
+  function syncPairShapes(){
+    $("#bulletShapes").hidden = !isBullet();
+    $("#dumbbellShapes").hidden = !isDumbbell();
+    $("#connectorColorRow").hidden = state.style.dumbbell.connector.mode !== "custom";
+    let showTickHint = false;
+    for (const role of ["first", "second"]) {
+      const settings = state.style.bullet[role];
+      const input = document.querySelector(`[data-path="style.bullet.${role}.width"]`);
+      input.max = settings.unit === "percent" ? 100 : 200;
+      settings.width = Math.min(settings.width, Number(input.max));
+      input.value = settings.width;
+      const point = state.style.dumbbell[role];
+      const prefix = role === "first" ? "dumbbellFirst" : "dumbbellSecond";
+      const tick = point.shape === "tick";
+      $("#" + prefix + "DiameterRow").style.display = tick ? "none" : "flex";
+      syncTickControls(prefix + "Tick", point.tick, tick);
+      showTickHint ||= tick;
+    }
+    $("#dumbbellTickHint").style.display = showTickHint ? "block" : "none";
+  }
+  function bindPairControls(){
+    function updatePair(change){
+      const key = valueAxisChannel() === "x" ? "axisTitleX" : "axisTitleY";
+      const auto = state.texts[key] === pairAxisTitle();
+      change(state.fields);
+      syncPairFields();
+      if (auto) {
+        state.texts[key] = pairAxisTitle();
+        syncAxisTitleInputs();
+      }
+      render();
+    }
+    $("#pairMode").addEventListener("change", e => updatePair(f => {
+      f.pairMode = e.target.value;
+      f.pairFirst = f.pairSecond = "";
+    }));
+    $("#pairSwap").addEventListener("click", () => updatePair(f => {
+      [f.pairFirst, f.pairSecond] = [f.pairSecond, f.pairFirst];
+    }));
+    for (const { key, role } of PAIR_CONTROLS) {
+      document.getElementById(key).addEventListener("change", e => updatePair(f => {
+        f[key] = e.target.value;
+      }));
+      // У полос цвет закреплён за ролью, у точек — за выбранным рядом.
+      function setAppearance(property, value){
+        if (isBullet()) state.style.bullet[role][property] = value;
+        else if (isDumbbell() && state.fields[key]) {
+          const map = property === "color" ? "seriesColors" : "seriesOpacity";
+          state.style[map] = { ...state.style[map], [state.fields[key]]: value };
+        }
+        render();
+      }
+      const color = document.getElementById(key + "Color");
+      wrapColorInputWithHex(color, value => setAppearance("color", value));
+      color.addEventListener("input", () => setAppearance("color", color.value));
+      const opacity = document.getElementById(key + "Opacity");
+      opacity.addEventListener("change", () => {
+        const value = readOpacity(opacity);
+        if (value !== undefined) setAppearance("opacity", value);
+        syncPairColors();
+      });
+    }
+  }
+
+  function syncFieldControls(){
+    const t = state.chartType, isHm = isHeatmap(t);
+    const horizontal = valueAxisChannel(t) === "x";
+    const fx = document.getElementById("fieldX");
+    const fy = document.getElementById("fieldY");
+    if (fx) fx.value = state.fields[fieldControlKey("x")] ?? "";
+    if (fy) fy.value = state.fields[fieldControlKey("y")] ?? "";
     const lx = document.getElementById("fieldXLabel");
     const ly = document.getElementById("fieldYLabel");
     const ls = document.getElementById("fieldSeriesLabel");
-    if (lx) lx.textContent = L(isHm ? "Ось X / столбцы" : "Ось X / категория");
-    if (ly) ly.textContent = L(isHm ? "Значение (цвет)" : "Ось Y / значение");
-    if (ls) ls.textContent = L(isHm ? "Ось Y / строки" : "Ряд / серия (цвет)");
+    const [labelX, labelY] = isHm ? ["Ось X / столбцы", "Значение (цвет)"]
+      : isPointChart(t) ? ["Ось X", "Ось Y"]
+      : horizontal ? ["Ось X / значение", "Ось Y / категория"]
+      : ["Ось X / категория", "Ось Y / значение"];
+    if (lx) lx.textContent = L(labelX);
+    if (ly) ly.textContent = L(labelY);
+    if (ls) ls.textContent = L(isHm ? "Ось Y / строки" : isPairChart() ? "Столбец с названиями рядов" : "Ряд / серия (цвет)");
   }
   function buildHeatmapStopsUI(){
     const list = document.getElementById("heatmapStopsList");
@@ -5844,17 +6537,11 @@
     list.innerHTML = stops.map((st, i) => {
       const hc = colorInputHex(st.color).toUpperCase();
       return `
-      <div class="heatmap-stop-row" data-idx="${i}">
+      <div class="heatmap-stop-row color-field" data-idx="${i}">
         <input type="number" class="hm-stop-val" step="any" value="${st.value}" title="Значение" />
-        <div class="color-field color-field--compact">
-          <div class="color-field-head">
-            <span class="color-ctrl-swatch">
-              <input type="color" class="hm-stop-color" value="${hc}" title="Цвет" />
-            </span>
-          </div>
-          <input type="text" class="color-hex hm-stop-hex" value="${hc}" spellcheck="false" autocomplete="off" placeholder="#RRGGBB" title="HEX" />
-        </div>
-        <button type="button" class="btn icon hm-stop-del" title="Удалить точку" ${stops.length <= 2 ? "disabled" : ""}>×</button>
+        <input type="color" class="hm-stop-color" value="${hc}" title="Цвет" />
+        <input type="text" class="color-hex hm-stop-hex" value="${hc}" spellcheck="false" autocomplete="off" placeholder="#RRGGBB" title="HEX" />
+        <button type="button" class="btn icon hm-stop-del" title="Удалить точку" aria-label="Удалить точку" ${stops.length <= 2 ? "disabled" : ""}>${uiIcon("close")}</button>
       </div>`;
     }).join("");
     list.querySelectorAll(".hm-stop-color").forEach((inp, i) => {
@@ -5877,10 +6564,14 @@
     const isHm = isHeatmap(state.chartType);
     const el = id => document.getElementById(id);
     if (el("rightSec-heatmap")) el("rightSec-heatmap").style.display = isHm ? "block" : "none";
-    if (el("markColorRow")) el("markColorRow").style.display = isHm ? "none" : "flex";
-    if (el("chartColorModeRow")) el("chartColorModeRow").style.display = isHm ? "none" : "block";
-    if (el("schemeField")) el("schemeField").style.display = isHm ? "none" : (state.style.colorMode === "custom" ? "none" : "block");
-    if (el("seriesColors")) el("seriesColors").style.display = isHm ? "none" : "";
+    if (el("heatmapLegendRows")) el("heatmapLegendRows").hidden = !isHm;
+    if (el("heatmapCellRows")) el("heatmapCellRows").hidden = !isHm;
+    if (el("seriesLegendMarkerRows")) el("seriesLegendMarkerRows").hidden = isHm;
+    if (el("markColorRow")) el("markColorRow").style.display = isHm || isPairChart() ? "none" : "";
+    const noSeries = isHm || hasNoSeries();
+    if (el("chartColorModeRow")) el("chartColorModeRow").style.display = noSeries ? "none" : "block";
+    if (el("schemeField")) el("schemeField").style.display = noSeries || state.style.colorMode === "custom" ? "none" : "block";
+    if (el("seriesColors")) el("seriesColors").style.display = noSeries || isPairChart() ? "none" : "";
     const hm = state.style.heatmap || {};
     const modeSel = el("heatmapColorMode");
     if (modeSel) modeSel.value = hm.colorMode || "scheme";
@@ -5894,7 +6585,6 @@
     const schemeSel = el("heatmapScheme");
     if (schemeSel && hm.scheme) schemeSel.value = hm.scheme;
     buildHeatmapStopsUI();
-    syncHeatmapFieldLabels();
   }
   function bindHeatmapUI(){
     const modeSel = document.getElementById("heatmapColorMode");
@@ -5969,53 +6659,146 @@
   }
 
   /* ── Универсальное связывание контролов по data-path / data-toggle ── */
-  function numberFormatControls(id, path){
-    return `
-      <div data-number-format-path="${path}">
-        <div class="field"><label for="${id}">Числовой формат</label>
-          <select id="${id}" data-path="${path}.preset" data-type="text">
-            ${NUMBER_FORMAT_PRESETS.map(([key, label]) => `<option value="${key}">${label}</option>`).join("")}
-          </select>
-        </div>
-        <div class="field" data-number-format-custom hidden>
-          <label for="${id}-custom">Свой формат</label>
-          <input id="${id}-custom" type="text" data-path="${path}.custom" data-type="text"
-            placeholder=",.2f" spellcheck="false" aria-describedby="${id}-hint ${id}-error" />
-          <div class="panel-note" id="${id}-hint">
-            <p>Введите формат D3. Например, .2f показывает два десятичных знака, ,.2f ещё и группирует разряды, а .1% превращает долю 0,125 в 12,5%.</p>
-            <p>Единицу измерения или знак валюты можно добавить в поля префикса и суффикса.</p>
-            <a href="https://d3js.org/d3-format#locale_format" target="_blank" rel="noopener noreferrer">Синтаксис числовых форматов D3</a>
-          </div>
-          <p class="panel-note axis-input-error" id="${id}-error" role="status" hidden></p>
-        </div>
-        <div class="field"><label for="${id}-prefix">Префикс</label>
-          <input id="${id}-prefix" type="text" data-path="${path}.prefix" data-type="text" />
-        </div>
-        <div class="field"><label for="${id}-suffix">Суффикс</label>
-          <input id="${id}-suffix" type="text" data-path="${path}.suffix" data-type="text" />
-        </div>
-      </div>`;
+  function editNumberFormat(path, key, value){
+    const target = getPath(state.style, path);
+    if (path !== "globalNumberFormat") {
+      // Первое изменение отделяет настройку от общей, сохраняя видимые поля.
+      if (!hasOwnNumberFormat(target)) Object.assign(target, state.style.globalNumberFormat);
+      target.independent = true;
+    }
+    if (key === "preset" && value === "custom" && !target.custom) {
+      const { preset } = resolvedNumberFormat(target, path.startsWith("axes.") ? state.style.axisNumberFormat : undefined);
+      target.custom = NUMBER_FORMAT_PRESETS.find(([name]) => name === preset)?.[2] || "";
+    }
+    if (key === "thousands" || key === "decimal") {
+      target.separators = { ...target.separators, [key]:value };
+    } else {
+      target[key] = value;
+    }
+  }
+  function resetNumberFormat(path){
+    const target = getPath(state.style, path);
+    Object.assign(target, numberDisplayDefault());
+    delete target.independent;
+    delete target.separators;
+  }
+  const NUMBER_FORMAT_FIELDS = {
+    preset:"numberFormatPreset", custom:"numberFormatCustom",
+    prefix:"numberFormatPrefix", suffix:"numberFormatSuffix",
+    thousands:"numberFormatThousands", decimal:"numberFormatDecimal"
+  };
+  function numberFormatTargets(){
+    const targets = [["globalNumberFormat", "Общий формат"]];
+    if (isHeatmap(state.chartType)) targets.push(["heatmap.legendNumberFormat", "Легенда градиента"]);
+    if (state.chartType === "bubble") targets.push(["bubble.legendNumberFormat", "Шкала размеров пузырьков"]);
+    for (const which of ["x", "y"]) {
+      const axis = axisField(which);
+      // Числа могут быть и категориями, например номерами серий на тепловой карте.
+      if (axis?.quant || (axis?.type === "nominal" && axis.field && isQuantitative(axis.field))) {
+        targets.push([`axes.${which}.labels.numberFormat`, which === "x" ? "Засечки оси X" : "Засечки оси Y"]);
+      }
+    }
+    targets.push(["valueLabels.numberFormat", "Подписи значений"]);
+    if (supportsLineEnds()) targets.push(["endMarkers.value.numberFormat", "Концевые значения"]);
+    return targets;
+  }
+  function syncNumberFormatTargets(){
+    const select = document.getElementById("numberFormatTarget");
+    if (!select) return;
+    const targets = numberFormatTargets();
+    if (select.options.length !== targets.length || targets.some(([path, label], i) =>
+        select.options[i].value !== path || select.options[i].text !== L(label))) {
+      const previous = select.value;
+      select.replaceChildren(...targets.map(([path, label]) => new Option(L(label), path)));
+      select.value = targets.some(([path]) => path === previous) ? previous : "globalNumberFormat";
+    }
+    syncNumberFormatPanel();
+  }
+  function bindNumberFormatPanel(){
+    const target = $("#numberFormatTarget");
+    target.addEventListener("change", syncNumberFormatPanel);
+    for (const [key, id] of Object.entries(NUMBER_FORMAT_FIELDS)) {
+      const field = document.getElementById(id);
+      if (key === "preset") {
+        for (const [name, label] of NUMBER_FORMAT_PRESETS) field.add(new Option(label, name));
+      }
+      field.addEventListener(field.tagName === "SELECT" ? "change" : "input", () => {
+        editNumberFormat(target.value, key, field.value);
+        if (key === "thousands" || key === "decimal") syncTypograph?.();
+        syncNumberFormatPanel();
+        render();
+      });
+    }
+    $("#numberFormatReset").addEventListener("click", () => {
+      resetNumberFormat(target.value);
+      syncTypograph?.();
+      syncNumberFormatPanel();
+      $("#numberFormatPreset").focus({preventScroll:true});
+      render();
+    });
+  }
+  function numberFormatExampleRows(format){
+    const sample = (value, spec) => formatChartNumber(value, spec, format.decimal, format.thousands, "", "");
+    return [[".2f", 12.5], [",.2f", 12345.6], [".1%", 0.125]].map(([spec, value]) =>
+      [spec, sample(value, ".3~f"), sample(value, spec)]);
+  }
+  function syncNumberFormatPanel(){
+    const target = document.getElementById("numberFormatTarget");
+    if (!target) return;
+    const path = target.value;
+    const global = path === "globalNumberFormat";
+    const local = getPath(state.style, path);
+    const own = !global && hasOwnNumberFormat(local);
+    const format = resolvedNumberFormat(local, path.startsWith("axes.") ? state.style.axisNumberFormat : undefined);
+    const settings = numberSeparatorSettings(format);
+    if (settings.thousands === "none") settings.thousands = "auto";
+    for (const [key, id] of Object.entries(NUMBER_FORMAT_FIELDS)) {
+      const field = document.getElementById(id);
+      const value = settings[key] ?? format[key] ?? "";
+      if (field.value !== value) field.value = value;
+    }
+    const scope = $("#numberFormatScope");
+    if (global) {
+      const exceptions = [...target.options].filter(option =>
+        option.value !== path && hasOwnNumberFormat(getPath(state.style, option.value)));
+      scope.textContent = exceptions.length
+        ? L("Отдельно настроены") + " — " + exceptions.map(option => option.text).join(", ")
+        : L("Применяется ко всем числовым подписям.");
+    } else {
+      scope.textContent = own ? L("Действует отдельный формат.") : L("Сейчас действует общий формат.");
+    }
+    $("#numberFormatResetRow").hidden = !own;
+    const custom = format.preset === "custom";
+    $("#numberFormatCustomField").hidden = $("#numberFormatHint").hidden = !custom;
+    const invalid = custom && !!format.custom && !validCustomNumberFormat(format.custom);
+    $("#numberFormatCustom").setAttribute("aria-invalid", String(invalid));
+    showAxisInputError("numberFormatError", invalid ? L("Проверьте числовой формат. Пока используется автоматический.") : "");
+    const percent = isBarStackNorm(state.chartType) &&
+      (path === "valueLabels.numberFormat" || path === `axes.${valueAxisChannel()}.labels.numberFormat`);
+    const preview = path.endsWith(".legendNumberFormat") ? scaleLegendNumberFormat(local) : format;
+    const args = numberFormatArgs(preview, percent);
+    const usage = numberSeparatorUsage(args[0]);
+    const thousands = $("#numberFormatThousands");
+    thousands.closest(".field").hidden = !usage.thousands;
+    $("#numberFormatDecimal").closest(".field").hidden = !usage.decimal;
+    const group = thousands.closest(".panel-group");
+    if (group) group.hidden = !usage.thousands && !usage.decimal;
+    const example = /[%p]$/.test(args[0]) ? 0.125 : 12345.678;
+    $("#numberFormatPreview").textContent = formatChartNumber(example, ...args);
+    if (custom) {
+      const examples = $("#numberFormatExamples");
+      const locale = JSON.stringify([format.decimal, format.thousands]);
+      if (examples.dataset.locale !== locale) {
+        examples.dataset.locale = locale;
+        examples.innerHTML = numberFormatExampleRows(format).map(([spec, from, to]) =>
+          `<tr><td><code>${spec}</code></td><td>${escHtml(from)}</td><td>→</td><td>${escHtml(to)}</td></tr>`).join("");
+      }
+    }
   }
   function syncNumberFormatControls(){
-    for (const [id, format] of [
-      ["axisDecimal", state.style.axisNumberFormat],
-      ["valueDecimal", state.style.valueLabels.numberFormat]
-    ]) {
-      const el = document.getElementById(id);
-      if (!el) continue;
-      const auto = format.separator === "auto";
-      el.disabled = auto;
-      el.value = auto ? normalizeNumberFormat(format).decimal : format.decimal;
-    }
-    document.querySelectorAll("[data-number-format-path]").forEach(host => {
-      const { preset, custom } = getPath(state, host.dataset.numberFormatPath);
-      const row = host.querySelector("[data-number-format-custom]");
-      row.hidden = preset !== "custom";
-      const input = row.querySelector("input");
-      const invalid = !row.hidden && Boolean(custom) && !validCustomNumberFormat(custom);
-      input.setAttribute("aria-invalid", String(invalid));
-      showAxisInputError(input.id.replace(/-custom$/, "-error"), invalid ? L("Проверьте числовой формат. Пока используется автоматический.") : "");
-    });
+    syncDataLocalePickers?.();
+    syncTypograph?.();
+    syncNumberFormatTargets();
   }
   function applyGeneric(){
     syncAxisTickControls();
@@ -6027,14 +6810,13 @@
         el.checked = axis ? axisLabelsShow(axis[1]) : !!val;
       }
       else if (el.type === "color") syncColorHexField(el);
-      else el.value = (val == null ? "" : val);
+      else if (el.dataset.path.endsWith(".font")) selectTextFont(el, val);
+      else setControlValue(el, val ?? "");
     });
     document.querySelectorAll("[data-toggle]").forEach(btn => {
       btn.classList.toggle("on", !!getPath(state, btn.dataset.toggle));
     });
     syncAllFaceDropdowns();
-    syncAllBoldButtons();
-    syncAllItalicButtons();
     syncBarSizeUI();
     syncNumberFormatControls();
   }
@@ -6053,8 +6835,7 @@
         t.weight = w;
         t.italic = italic;
         t.bold = isBoldWeight(t.font, w);
-        syncBoldButton(key);
-        syncItalicButton(key);
+        syncFontButtons(key);
         await preloadTextFonts(key);
         render({ immediate: true, fontRefresh: true });
       });
@@ -6064,32 +6845,56 @@
     document.querySelectorAll("[data-path]").forEach(el => {
       if (el._bound) return; el._bound = true;
       const type = el.dataset.type, path = el.dataset.path;
-      const evt = (el.tagName === "SELECT" || el.type === "color" || type === "bool" || type === "num" || type === "numOrNull") ? "change" : "input";
+      const evt = (el.tagName === "SELECT" || el.type === "color" || ["bool", "num", "numOrNull", "opacity"].includes(type)) ? "change" : "input";
       el.addEventListener(evt, async () => {
-        let v;
-        if (type === "bool") v = el.checked;
-        else if (type === "num") { v = parseFloat(el.value); if (isNaN(v)) return; }
-        else if (type === "numOrNull") { v = el.value.trim() === "" ? null : parseFloat(el.value); if (v != null && isNaN(v)) return; }
-        else v = el.value;
-        const formatHost = el.closest("[data-number-format-path]");
-        const formatPath = formatHost?.dataset.numberFormatPath;
-        if (formatPath && path.endsWith(".preset") && v === "custom") {
-          const format = getPath(state, formatPath);
-          const previous = NUMBER_FORMAT_PRESETS.find(([key]) => key === format.preset)?.[2];
-          if (!format.custom && previous) {
-            format.custom = previous;
-            formatHost.querySelector("[data-number-format-custom] input").value = previous;
-          }
+        let v = type === "opacity" ? commitOpacity(el, getPath(state, path)) : readControlValue(el, type);
+        if (path.startsWith("style.legend.") && type === "num") {
+          v = boundedNumber(v, +el.min, el.max ? +el.max : Infinity, getPath(state, path));
+          el.value = v;
         }
+        if (v === undefined) return;
+        const pairShape = path.startsWith("style.bullet.") || path.startsWith("style.dumbbell.");
+        if (pairShape && type === "num") {
+          v = Math.max(Number(el.min), Math.min(Number(el.max), v));
+          el.value = v;
+        }
+        if (path === "style.heatmap.cellGap" || path === "style.heatmap.cornerRadius") {
+          v = heatmapPixels(v);
+          el.value = v;
+        }
+        const swapPointAxes = path === "fields.pointSwapAxes" && isPointChart(state.chartType)
+          && !!state.fields.pointSwapAxes !== v;
         setPath(state, path, v);
+        if (path === "style.pointShape" || path.startsWith("style.pointTick.") ||
+            path === "style.lollipopHeadShape" || path.startsWith("style.lollipopTick.")) {
+          const key = path.startsWith("style.lollipop") ? "lollipopTick" : "pointTick";
+          state.style[key] = normalizePointTick(state.style[key]);
+          if (type === "num") el.value = getPath(state, path);
+          syncPointShapeUI();
+        }
+        if (path.startsWith("style.histogramGap.")) {
+          const gap = state.style.histogramGap = normalizeHistogramGap(state.style.histogramGap);
+          $("#histogramGap").max = gap.unit === "percent" ? 95 : 500;
+          $("#histogramGap").value = gap.value;
+        }
+        if (path.startsWith("style.bubble.")) {
+          state.style.bubble = normalizeBubbleStyle(state.style.bubble);
+          if (type === "num") el.value = getPath(state, path);
+          if (type === "bool") syncBubbleControls();
+        }
+        if (swapPointAxes) {
+          swapAxisAnnotations();
+          syncChartTypeUI();
+        }
         if (path.startsWith("style.facets.")) {
           state.style.facets = facetStyle(state.style.facets);
           if (type === "num") el.value = getPath(state, path);
           syncFacetLayoutUI();
         }
-        if (/^style\.axes\.[xy]\.labels\.timeFormat$/.test(path)) syncAxisTickControls();
         if (path === "style.markStroke.show") syncMarkStrokeUI();
-        if (formatPath || path.startsWith("style.axisNumberFormat.") || path.startsWith("style.valueLabels.numberFormat.")) syncNumberFormatControls();
+        if (path === "style.legend.markerShape") syncLegendMarkerControls();
+        if (path === "style.negativeBars.enabled") syncNegativeBarsUI();
+        if (pairShape) syncPairShapes();
         const fm = path.match(/^style\.text\.([^.]+)\.font$/);
         if (fm) {
           syncFaceDropdown(fm[1]);
@@ -6102,7 +6907,7 @@
         if (wm) {
           const t = state.style.text[wm[1]];
           if (t) t.bold = isBoldWeight(t.font, t.weight);
-          syncBoldButton(wm[1]);
+          syncFontButtons(wm[1]);
           await preloadTextFonts(wm[1]);
           render({ immediate: true, fontRefresh: true });
           return;
@@ -6123,27 +6928,20 @@
       if (btn._bound) return; btn._bound = true;
       btn.addEventListener("click", async () => {
         const path = btn.dataset.toggle;
-        const v = !getPath(state, path);
-        setPath(state, path, v);
         const tm = path.match(/^style\.text\.([^.]+)\.(bold|italic)$/);
         if (tm) {
           const tk = tm[1], t = state.style.text[tk];
-          if (tm[2] === "bold" && t) {
-            const w = v ? boldWeightFor(t.font) : regularWeightFor(t.font);
-            setPath(state, `style.text.${tk}.weight`, w);
-            syncFaceDropdown(tk);
-          } else if (tm[2] === "italic" && t) {
-            const faces = fontFacesFor(t.font);
-            const face = nearestFace({ weight: tw(t), italic: v }, faces);
-            t.italic = face.italic;
-            t.weight = face.weight;
-            syncFaceDropdown(tk);
-          }
-          await preloadTextFonts(tm[1]);
-          btn.classList.toggle("on", v);
+          const face = nextTextFace(t, tm[2]);
+          if (!face) return;
+          t.weight = face.weight;
+          t.italic = face.italic;
+          syncFaceDropdown(tk);
+          await preloadTextFonts(tk);
           render({ immediate: true, fontRefresh: true });
           return;
         }
+        const v = !getPath(state, path);
+        setPath(state, path, v);
         btn.classList.toggle("on", v);
         render();
       });
@@ -6168,10 +6966,14 @@
     }
   }
   function applyTemplate(tpl){
+    const target = state;
     setTemplateState(tpl);
     plotW = plotH = 0; textShiftX = 0;
     applyStateToControls();
-    ensureChartFontsLoaded().then(() => render({ fontRefresh: true }));
+    projectHistory?.record();
+    ensureChartFontsLoaded().then(() => {
+      if (state === target) render({ fontRefresh: true });
+    });
   }
   function saveTemplate(){
     flushStateFromUI();
@@ -6181,15 +6983,16 @@
     setStatus(L("Шаблон сохранён"));
   }
   function importTemplate(file){
+    const target = state;
     const r = new FileReader();
     r.onload = () => {
+      if (state !== target) return;
       try { applyTemplate(JSON.parse(r.result)); setStatus(L("Шаблон импортирован: ") + file.name); }
       catch(e){ setStatus(L("Ошибка шаблона: ") + e.message); }
     };
     r.readAsText(file);
   }
   // Встроенные шаблоны — доступны всегда, даже при открытии файлом (file://).
-  const TEMPLATE_LEGEND_DEFAULT = { markerShape: "circle", markerFontSize: LEGEND_LABEL_SIZE };
   const FONT_GOLOS = "'Golos Text', sans-serif";
   const FONT_PLAYFAIR = "'Playfair', serif";
   const TEMPLATE_TEXT_COLOR = "#000000";
@@ -6224,7 +7027,7 @@
       markColor: "#000000",
       barGap: { mode: "gap", unit: "pixels", value: 2, fixedWidth: 24 },
       scheme: "greys",
-      legend: { ...TEMPLATE_LEGEND_DEFAULT },
+      legend: { ...DEFAULT_LEGEND },
       text: interTextStyle(),
       heatmap: { scheme: "greys" },
       // Проекции точек остаются акцентными: иначе mergeStyle возьмёт их цвет
@@ -6239,15 +7042,19 @@
       markStroke: { show: true },
       barGap: { mode: "gap", unit: "percent", value: 0, fixedWidth: 10 },
       scheme: "greys",
-      legend: { ...TEMPLATE_LEGEND_DEFAULT },
+      legend: { ...DEFAULT_LEGEND },
       text: antiquaTextStyle(),
+      axes: {
+        x: { position: "both", title: { show: false } },
+        y: { position: "both", title: { show: false } }
+      },
       pointProjections: { x: { color: "#808080" }, y: { color: "#808080" } },
       plotArea: { fillColor: "#ffffff", borderOpacity: 1 }
     }}
   };
 
   function embeddedTemplatesManifest(){
-    const m = window.__CHART_TEMPLATES_MANIFEST__;
+    const m = globalThis.window?.__CHART_TEMPLATES_MANIFEST__;
     if (!m?.templates?.length) return null;
     return m;
   }
@@ -6282,11 +7089,19 @@
     sel.value = keep || defaultTemplateEntry().value;
   }
 
+  function updateTemplateNote(){
+    const n = lastTemplateFileItems?.length;
+    $("#tplNote").textContent = embeddedTemplatesManifest()
+      ? L("Из папки templates: {n} (без сервера)", { n })
+      : n ? L("Плюс из папки templates: {n}", { n })
+      : lastTemplateFileItems ? L("Встроенные шаблоны доступны")
+      : L("Добавьте шаблоны в templates/ и выполните gen-templates-manifest. Или «Импорт…».");
+  }
   async function loadTemplatesManifest(){
     const embedded = embeddedTemplatesManifest();
     if (embedded) {
       renderTemplateOptions(embedded.templates);
-      $("#tplNote").textContent = L("Из папки templates: {n} (без сервера)", { n: embedded.templates.length });
+      updateTemplateNote();
       return;
     }
     renderTemplateOptions(null);
@@ -6296,16 +7111,15 @@
       const data = await res.json();
       const items = Array.isArray(data) ? data : (data.templates || []);
       renderTemplateOptions(items);
-      $("#tplNote").textContent = items.length
-        ? L("Плюс из папки templates: {n}", { n: items.length })
-        : L("Встроенные шаблоны доступны");
     } catch(e){
-      $("#tplNote").textContent = L("Добавьте шаблоны в templates/ и выполните gen-templates-manifest. Или «Импорт…».");
+      lastTemplateFileItems = null;
     }
+    updateTemplateNote();
   }
 
   async function selectTemplate(value){
     if (!value) return;
+    const target = state;
     if (value.startsWith("b:")) {
       const builtin = BUILTIN_TEMPLATES[value.slice(2)];
       if (builtin) { applyTemplate(builtin); setStatus(L("Шаблон применён: ") + L(builtin.name)); }
@@ -6324,6 +7138,7 @@
       const url = "templates/" + file.split("/").map(encodeURIComponent).join("/");
       const res = await fetch(url, { cache:"no-store" });
       const tpl = await res.json();
+      if (state !== target || $("#templateSelect").value !== value) return;
       applyTemplate(tpl);
       setStatus(L("Шаблон применён: ") + file);
     } catch(e){ setStatus(L("Не удалось загрузить шаблон: ") + e.message); }
@@ -6331,8 +7146,8 @@
   // Сброс оформления к значениям по умолчанию.
   function resetTemplate(){
     const { value, template } = defaultTemplateEntry();
-    applyTemplate(template);
     $("#templateSelect").value = value;
+    applyTemplate(template);
     setStatus(L("Оформление сброшено"));
   }
   function bindTemplateUI(){
@@ -6347,7 +7162,7 @@
   const LEFT_PANEL_COLLAPSE_KEY = "vizLeftPanelCollapse";
   const PANEL_COLLAPSE_SKIP = { right: new Set(["rightPanelJumpSection"]), left: new Set() };
   const PANEL_COLLAPSE_EXTRA_ROOTS = {
-    right: ["#axisX", "#axisY", "#endMarkers", "#endLabels", "#seriesColors"],
+    right: ["#axisX", "#axisY", "#endMarkers", "#endLabels", "#seriesColors", "#heatmapLegendRows"],
     left: []
   };
   function panelCollapseStorageKey(aside){
@@ -6375,28 +7190,88 @@
     const head = group.querySelector(".panel-group-head")?.textContent?.trim() || "";
     return (sec?.id || "section") + "::" + head;
   }
-  function applyPanelCollapseState(aside){
+  function setPanelItemCollapsed(item, collapsed){
+    item.toggleAttribute("data-collapsed", collapsed);
+    item.firstElementChild.setAttribute("aria-expanded", String(!collapsed));
+  }
+  const panelMotions = new WeakMap();
+  function animatePanelChange(sections, change){
+    if (!globalThis.matchMedia?.("(prefers-reduced-motion: no-preference)").matches) return change();
+    // Measure all panels together, including the current frame of a reversed transition.
+    const scrollPositions = new Map();
+    const frames = [];
+    for (const section of sections) {
+      const from = section.getBoundingClientRect().height;
+      if (!from) continue;
+      frames.push({section, from});
+      const side = section.parentElement;
+      if (!scrollPositions.has(side)) scrollPositions.set(side, side.scrollTop);
+    }
+    for (const {section} of frames) {
+      const previous = panelMotions.get(section);
+      if (previous) {
+        previous.cancel();
+        section.classList.remove("panel-moving");
+      }
+    }
+    change();
+    for (const frame of frames) frame.to = frame.section.getBoundingClientRect().height;
+    for (const {section, from, to} of frames) {
+      if (!to || from === to) continue;
+      section.classList.add("panel-moving");
+      const motion = section.animate(
+        [{height:from + "px"}, {height:to + "px"}],
+        {duration:160, easing:"cubic-bezier(.25,.1,.25,1)"}
+      );
+      panelMotions.set(section, motion);
+      motion.onfinish = motion.oncancel = () => {
+        if (panelMotions.get(section) !== motion) return;
+        section.classList.remove("panel-moving");
+        panelMotions.delete(section);
+      };
+    }
+    // Measuring the fully collapsed layout can clamp scrollTop before the first frame.
+    for (const [side, top] of scrollPositions) if (top) side.scrollTop = top;
+  }
+  function applyPanelCollapseState(aside, st){
     if (!aside) return;
-    const storageKey = panelCollapseStorageKey(aside);
-    const st = readPanelCollapse(storageKey);
+    st ??= readPanelCollapse(panelCollapseStorageKey(aside));
+    const collapsed = st.defaultCollapsed ?? true;
     const skip = PANEL_COLLAPSE_SKIP[panelCollapseSide(aside)];
     aside.querySelectorAll(":scope > .section").forEach(section => {
       if (skip.has(section.id) || !section.id) return;
-      if (st.sections[section.id] === false) section.removeAttribute("data-collapsed");
-      else section.setAttribute("data-collapsed", "");
+      setPanelItemCollapsed(section, st.sections[section.id] ?? collapsed);
     });
     aside.querySelectorAll(".panel-group").forEach(group => {
-      const id = panelGroupCollapseId(group);
-      if (st.groups[id] === false) group.removeAttribute("data-collapsed");
-      else group.setAttribute("data-collapsed", "");
+      setPanelItemCollapsed(group, st.groups[panelGroupCollapseId(group)] ?? collapsed);
     });
+  }
+  function setAllPanelsCollapsed(collapsed){
+    const focusedSection = document.activeElement?.closest(".side .section");
+    // Rebuilt groups and newly available chart options inherit the same setting.
+    const st = { defaultCollapsed: collapsed, sections: {}, groups: {} };
+    const sections = document.querySelectorAll(".side > .section:not(.right-panel-jump)");
+    animatePanelChange(sections, () => {
+      document.querySelectorAll(".side.left, .side.right").forEach(aside => {
+        writePanelCollapse(panelCollapseStorageKey(aside), st);
+        applyPanelCollapseState(aside, st);
+      });
+    });
+    if (collapsed) focusedSection?.querySelector(".panel-section-head")?.focus({preventScroll:true});
+  }
+  function handlePanelShortcut(event){
+    if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+        (event.key !== "ArrowUp" && event.key !== "ArrowDown")) return;
+    if (event.defaultPrevented || event.isComposing || event.target.isContentEditable ||
+        event.target.closest?.("input, textarea, select") || document.querySelector("dialog[open]")) return;
+    event.preventDefault();
+    if (!event.repeat) setAllPanelsCollapsed(event.key === "ArrowUp");
   }
   function setPanelSectionCollapsed(section, collapsed){
     const aside = section?.closest(".side");
     if (!section?.id || !aside) return;
     const storageKey = panelCollapseStorageKey(aside);
-    if (collapsed) section.setAttribute("data-collapsed", "");
-    else section.removeAttribute("data-collapsed");
+    animatePanelChange([section], () => setPanelItemCollapsed(section, collapsed));
     const st = readPanelCollapse(storageKey);
     st.sections[section.id] = collapsed;
     writePanelCollapse(storageKey, st);
@@ -6406,8 +7281,7 @@
     if (!group || !aside) return;
     const storageKey = panelCollapseStorageKey(aside);
     const id = panelGroupCollapseId(group);
-    if (collapsed) group.setAttribute("data-collapsed", "");
-    else group.removeAttribute("data-collapsed");
+    setPanelItemCollapsed(group, collapsed);
     const st = readPanelCollapse(storageKey);
     st.groups[id] = collapsed;
     writePanelCollapse(storageKey, st);
@@ -6434,7 +7308,7 @@
       sub.replaceWith(group);
       group.append(head, body);
       let sib = group.nextElementSibling;
-      while (sib && !sib.classList.contains("panel-sub")) {
+      while (sib && !sib.matches(".panel-sub, .panel-section-action")) {
         const next = sib.nextElementSibling;
         body.appendChild(sib);
         sib = next;
@@ -6463,7 +7337,7 @@
     }
     targets.forEach(t => wrapPanelSubGroups(t));
     if (scope?.closest) applyPanelCollapseState(scope.closest(".side"));
-    else document.querySelectorAll(".side.left, .side.right").forEach(applyPanelCollapseState);
+    else document.querySelectorAll(".side.left, .side.right").forEach(aside => applyPanelCollapseState(aside));
   }
   function initPanelSectionCollapse(aside){
     if (!aside || aside.dataset.collapseReady) return;
@@ -6478,6 +7352,8 @@
       head.type = "button";
       head.className = "panel-section-head";
       head.innerHTML = `<span class="panel-section-head-text">${title.textContent.trim()}</span><span class="panel-chevron" aria-hidden="true"></span>`;
+      const icon = title.querySelector(".panel-section-icon");
+      if (icon) head.prepend(icon);
       const body = document.createElement("div");
       body.className = "section-body";
       let n = title.nextElementSibling;
@@ -6508,6 +7384,12 @@
   function setupSidePanelCollapse(){
     document.querySelectorAll(".side.left, .side.right").forEach(initPanelSectionCollapse);
     refreshPanelSubGroups();
+    document.addEventListener("keydown", handlePanelShortcut);
+    if (/Mac|iPod|iPhone|iPad/.test(navigator.platform)) {
+      document.querySelectorAll(".shortcut-help [data-mac]").forEach(el => {
+        el.textContent = el.dataset.mac;
+      });
+    }
   }
 
   function refreshRightPanelJump(){
@@ -6516,10 +7398,10 @@
     if (!aside || !sel) return;
     const cur = sel.value;
     const sections = [...aside.querySelectorAll(":scope > .section")].filter(s => {
-      if (s.id === "rightPanelJumpSection") return false;
+      if (s.hidden || s.id === "rightPanelJumpSection") return false;
       return s.style.display !== "none" && s.offsetParent !== null;
     });
-    sel.innerHTML = `<option value="">${escHtml(L("— перейти к разделу —"))}</option>` +
+    sel.innerHTML = `<option value="">${escHtml(L("Найти раздел"))}</option>` +
       sections.map(s => {
         const title = panelSectionTitle(s);
         const id = s.id || (s.id = "rightSec-" + title.replace(/\W+/g, "-").toLowerCase());
@@ -6531,7 +7413,7 @@
   function rightPanelJumpScrollInset(){
     const jump = document.getElementById("rightPanelJumpSection");
     const aside = document.querySelector(".side.right");
-    if (!jump || !aside) return 0;
+    if (!jump?.offsetHeight || !aside) return 0;
     const padTop = parseFloat(getComputedStyle(aside).paddingTop) || 0;
     return jump.offsetHeight + padTop + RIGHT_PANEL_JUMP_GAP;
   }
@@ -6543,7 +7425,7 @@
   function scrollRightPanelToSection(section, behavior = "smooth"){
     const aside = section?.closest(".side.right");
     const anchor = document.getElementById("rightPanelJumpSection");
-    if (!aside || !section || !anchor) return;
+    if (!aside || !section || !anchor?.offsetHeight) return;
     syncRightPanelStickyScrollMargin();
     const target = section.querySelector(":scope > .panel-section-head") || section;
     const anchorBottom = anchor.getBoundingClientRect().bottom;
@@ -6570,10 +7452,11 @@
       expandPanelSection(id);
       const el = document.getElementById(id);
       if (el) {
-        requestAnimationFrame(() => {
+        function alignSection(){
           scrollRightPanelToSection(el, "auto");
-          requestAnimationFrame(() => scrollRightPanelToSection(el, "auto"));
-        });
+          if (panelMotions.has(el)) requestAnimationFrame(alignSection);
+        }
+        requestAnimationFrame(alignSection);
       }
       sel.value = "";
     });
@@ -6595,7 +7478,7 @@
       const val = getPath(state, path);
       if (type === "bool") el.checked = !!val;
       else if (el.type === "color") syncColorHexField(el, val);
-      else el.value = val ?? "";
+      else setControlValue(el, val ?? "", type);
     }
     syncColorUI();
     syncFacetFields();
@@ -6603,22 +7486,113 @@
     updateCsvNameLabel();
     applyWorkspaceBg();
     applyDocGrid();
-    syncValueLabelsPointHint();
-    buildTextStyles();
-    applyGeneric();
-    syncMarkStrokeUI();
-    refreshFontSelects();
-    syncAllTextsFontSelect();
-    syncAllTextsColorInput();
-    enhanceColorControls(document.querySelector(".side.right"));
+    syncChartTypeUI();
   }
 
+  // Заголовки показывают подставленное имя, но в проект сохраняем только ручную правку.
+  // Они намеренно не входят в BINDINGS и data-path для flushStateFromUI().
+  const LEGEND_TITLE_CONTROLS = [
+    { id: "legendTitle", text: "texts.legendTitle", show: "style.legend.titleShow", size: false },
+    { id: "bubbleLegendTitle", text: "style.bubble.legendTitle", show: "style.bubble.legendTitleShow", size: true }
+  ];
+  function syncLegendTitleControls(force = false){
+    if (!document.getElementById("legendTitleShow")) return;
+    const bubble = state.chartType === "bubble", style = state.style;
+    for (const { id, text, size } of LEGEND_TITLE_CONTROLS) {
+      const input = document.getElementById(id);
+      if (!input || (size && !bubble)) continue;
+      const source = legendTitleSource(size), custom = getPath(state, text) || "";
+      const toggle = document.getElementById(id + "Show");
+      const reset = document.getElementById(id + "Reset");
+      const enabled = style.showLegend && (!bubble || (size ? style.bubble.showSizeLegend : style.bubble.showColorLegend));
+      toggle.checked = legendTitleShown(size);
+      toggle.disabled = !enabled || !source;
+      input.disabled = toggle.disabled || !toggle.checked;
+      input.placeholder = source || L("Название столбца");
+      if (force || input !== document.activeElement) setControlValue(input, custom || source);
+      reset.disabled = toggle.disabled || !custom;
+      if (!size) document.getElementById("legendSourceHint").hidden = !style.showLegend || !!source;
+    }
+  }
+  function bindLegendTitleControls(){
+    for (const { id, text, show, size } of LEGEND_TITLE_CONTROLS) {
+      const input = document.getElementById(id);
+      const toggle = document.getElementById(id + "Show");
+      toggle.addEventListener("change", () => {
+        setPath(state, show, toggle.checked);
+        render();
+      });
+      input.addEventListener("input", () => {
+        setPath(state, text, input.value.trim() ? input.value : "");
+        setPath(state, show, true);
+        // У пузырьков название размера может входить и в подписи точек.
+        if (size) render();
+        else {
+          syncLegendTitleControls();
+          renderTextEdit(id);
+        }
+      });
+      input.addEventListener("blur", () => syncLegendTitleControls(true));
+      document.getElementById(id + "Reset").addEventListener("click", () => {
+        setPath(state, show, legendTitleShown(size));
+        setPath(state, text, "");
+        syncLegendTitleControls(true);
+        render();
+      });
+    }
+  }
+
+  function syncBubbleControls(){
+    const active = state.chartType === "bubble";
+    for (const id of ["fieldSizeRow", "bubbleDiameterRow", "bubbleLabelRow", "bubbleLegendVisibility", "bubbleLegendRows"]) {
+      const el = document.getElementById(id);
+      if (el) el.hidden = !active;
+    }
+    if (!active) return;
+    const select = document.getElementById("fieldSize");
+    if (select) {
+      const choices = numericColumns();
+      const current = state.fields.size;
+      if (current && !columns().includes(current)) state.fields.size = "";
+      if (state.fields.size && !choices.includes(current)) choices.push(current);
+      select.innerHTML = `<option value="">${escHtml(L("— нет —"))}</option>`
+        + choices.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join("");
+      select.value = state.fields.size || "";
+    }
+    for (const id of ["bubbleLegendCount", "bubbleLegendLabelPosition"]) {
+      const el = document.getElementById(id);
+      if (el) el.disabled = !state.style.bubble.showSizeLegend;
+    }
+    const color = document.getElementById("bubbleColorLegend");
+    if (color) color.disabled = !seriesField();
+    const both = state.style.showLegend && state.style.bubble.showColorLegend && state.style.bubble.showSizeLegend && seriesField();
+    const hint = document.getElementById("bubbleLegendHint");
+    if (hint && !both) hint.hidden = true;
+    for (const id of ["bubbleLegendLayout", "bubbleLegendGap"]) {
+      const el = document.getElementById(id);
+      if (el) el.disabled = !both;
+    }
+  }
+  function syncLegendMarkerControls(){
+    const paired = isPairChart();
+    const line = !paired && state.style.legend.markerShape === "line";
+    $("#legendMarkerShape").closest(".row").style.display = paired ? "none" : "";
+    $("#legendMarkerHeight").closest(".row").style.display = line ? "none" : "";
+    $("#legendLineRows").hidden = !line;
+  }
   function syncChartTypeUI(){
+    globalThis.VizdataHelp?.sync(state.chartType, i18nLang(), labelType());
+    syncBubbleControls();
     syncShapesUI();
+    syncNegativeBarsUI();
     syncHeatmapUI();
-    syncHeatmapFieldLabels();
+    syncFieldControls();
+    syncPairFields();
+    syncHistogramControls();
+    syncLegendMarkerControls();
+    $("#valueLabelMarkerRows").hidden = isPairChart() || state.chartType === "bubble" || hasNoSeries();
     const isHm = isHeatmap(state.chartType);
-    const isPt = state.chartType === "point";
+    const isPt = isPointChart(state.chartType);
     const hint = document.getElementById("valueLabelsPointHint");
     const hmHint = document.getElementById("valueLabelsHeatmapHint");
     const opts = document.getElementById("valueLabelsPointOpts");
@@ -6628,13 +7602,16 @@
     const barPos = document.getElementById("valueLabelsBarPosRow");
     const lineMissingRow = document.getElementById("lineMissingValuesRow");
     if (lineMissingRow) lineMissingRow.hidden = !isLineFamily(state.chartType);
-    if (hint) hint.style.display = isPt ? "block" : "none";
+    for (const section of document.querySelectorAll("#rightSec-end-markers, #rightSec-end-labels")) {
+      section.hidden = !supportsLineEnds();
+    }
+    if (hint) hint.style.display = state.chartType === "point" ? "block" : "none";
     if (hmHint) hmHint.style.display = isHm ? "block" : "none";
     if (opts) opts.style.display = isPt ? "block" : "none";
     if (plRow) plRow.style.display = isPt ? "block" : "none";
     if (swapRow) swapRow.style.display = isPt ? "flex" : "none";
     if (projSec) projSec.style.display = isPt ? "block" : "none";
-    if (barPos) barPos.style.display = (isPt || isHm) ? "none" : "block";
+    if (barPos) barPos.style.display = (isPt || isHm || isPairChart()) ? "none" : "block";
     const lx = document.getElementById("pointProjLabelX");
     const ly = document.getElementById("pointProjLabelY");
     if (isPt) {
@@ -6649,11 +7626,17 @@
     if (fpl) fpl.value = state.fields.pointLabel || "";
     buildTextStyles();
     applyGeneric();
-    refreshFontSelects();
+    syncLegendTitleControls(true);
     syncAllTextsFontSelect();
     syncAllTextsColorInput();
     enhanceColorControls(document.querySelector(".side.right"));
+    syncMarkStrokeUI();
     refreshRightPanelJump();
+  }
+  function syncNegativeBarsUI(){
+    $("#negativeBarsControls").hidden = !supportsNegativeHighlight();
+    $("#negativeBarsColorRow").hidden = !state.style.negativeBars.enabled;
+    $("#negativeSeriesHint").hidden = !isLollipop(state.chartType) || !seriesField();
   }
   function syncBarSizeUI(){
     const bg = state.style.barGap || {};
@@ -6663,10 +7646,36 @@
     if (gap) gap.style.display = mode === "fixed" ? "none" : "flex";
     if (fixed) fixed.style.display = mode === "fixed" ? "flex" : "none";
   }
+  function syncTickControls(prefix, tick, visible){
+    const rows = document.getElementById(prefix + "Rows");
+    if (rows) rows.style.display = visible ? "block" : "none";
+    const width = document.getElementById(prefix + "Width");
+    if (width) {
+      width.max = tick.unit === "pixels" ? 2000 : 100;
+      tick.width = Math.min(tick.width, Number(width.max));
+      width.value = tick.width;
+    }
+  }
+  function syncPointShapeUI(){
+    const point = state.chartType === "point";
+    const tick = isPointTick();
+    const show = (id, display) => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = display;
+    };
+    show("pointShapeRow", point ? "flex" : "none");
+    show("pointSizeRow", point && !tick ? "flex" : "none");
+    const lollipop = isLollipop(state.chartType);
+    const headTick = lollipop && state.style.lollipopHeadShape === "tick";
+    show("lollipopHeadDiameterRow", lollipop && !headTick ? "flex" : "none");
+    syncTickControls("pointTick", state.style.pointTick, tick);
+    syncTickControls("lollipopTick", state.style.lollipopTick, headTick);
+  }
   function syncShapesUI(){
+    syncPairShapes();
+    syncPointShapeUI();
     const t = state.chartType;
     const isLp = isLollipop(t);
-    const isPt = t === "point";
     const isLine = isLineFamily(t);
     const isArea = t === "area";
     const showBarSize = isBarChart(t) && !isLollipop(t);
@@ -6675,27 +7684,49 @@
     syncBarSizeUI();
     if (el("lollipopShapeRows")) el("lollipopShapeRows").style.display = isLp ? "block" : "none";
     if (el("markStrokeRows")) el("markStrokeRows").style.display = isLine ? "none" : "block";
-    syncMarkStrokeUI();
     if (el("strokeWidthRow")) el("strokeWidthRow").style.display = (isLine || isArea) ? "flex" : "none";
-    if (el("pointSizeRow")) el("pointSizeRow").style.display = isPt ? "flex" : "none";
     if (el("areaOpacityRow")) el("areaOpacityRow").style.display = isArea ? "flex" : "none";
   }
   function syncPointChartUI(){ syncChartTypeUI(); }
-  function syncValueLabelsPointHint(){ syncChartTypeUI(); }
   function bindControls(){
+    // Как и у поля ряда, изменение списка сразу записывается в состояние.
+    // Определяем роль столбца в момент выбора, после возможной смены вида.
+    for (const axis of ["x", "y"]) {
+      const suffix = axis.toUpperCase();
+      const select = document.getElementById("field" + suffix);
+      select?.addEventListener("change", () => {
+        state.fields[fieldControlKey(axis)] = select.value;
+        if (isPairChart()) syncPairFields();
+        if (isHeatmap(state.chartType)) {
+          syncAxisTitlesFromFields(false);
+          buildHeatmapStopsUI();
+        } else {
+          state.texts["axisTitle" + suffix] = select.value;
+          syncAxisTitleInputs();
+        }
+        syncNumberFormatTargets();
+        render();
+      });
+    }
     for (const [id, path, type] of BINDINGS){
       const el = document.getElementById(id); if (!el) continue;
-      if (TEXT_INPUT_IDS.includes(id)) el.addEventListener("focus", () => { textTokenTarget = el; });
-      const evt = (type === "num" || (type === "text" && el.tagName !== "SELECT")) ? "input" : "change";
+      const evt = (type === "num" || type === "opacity" || (type === "text" && el.tagName !== "SELECT")) ? "input" : "change";
+      if (type === "opacity") el.addEventListener("change", () => setControlValue(el, getPath(state, path), type));
       el.addEventListener(evt, () => {
-        let v = type==="bool" ? el.checked : (type==="num" ? parseFloat(el.value) : el.value);
-        if (type==="num" && isNaN(v)) return;
+        let v = readControlValue(el, type);
+        if (v === undefined) return;
         const prevChartType = id === "chartType" ? state.chartType : null;
+        const previousLocale = state.dataLocale;
+        const histogramChange = prevChartType && prevChartType !== v && (prevChartType === "histogram" || v === "histogram");
+        const autoTitles = prevChartType && !histogramChange && isPairChart(prevChartType) !== isPairChart(v)
+          ? ["x", "y"].filter(axis => state.texts["axisTitle" + axis.toUpperCase()] === automaticAxisTitle(axis))
+          : [];
         setPath(state, path, v);
-        if (id === "dataLocale") {
-          if (!reparseCsvIfLoaded()) render();
+        if (TEXT_INPUT_IDS.includes(id)) renderTextEdit(id);
+        else if (id === "dataLocale") {
+          syncNumberFormatControls();
+          if (!reparseCsvIfLoaded(previousLocale)) render();
         }
-        else if (id === "csvDelimiter" || id === "csvDecimal") reparseCsvIfLoaded();
         else if (/^workspaceBg/.test(id)) applyWorkspaceBg();
         else if (/^docGrid/.test(id)) applyDocGrid();
         else if (id === "width" || id === "height") {
@@ -6703,16 +7734,32 @@
           render();
         }
         else {
-          if (id === "colorMode") syncColorUI();
+          if (id === "colorMode" || (id === "scheme" && isPairChart())) syncColorUI();
+          if (id === "showLegend") syncBubbleControls();
           if (id === "chartType") {
-            if ((valueAxisChannel(prevChartType) === "x") !== (valueAxisChannel(v) === "x")) {
-              [state.texts.axisTitleX, state.texts.axisTitleY] = [state.texts.axisTitleY, state.texts.axisTitleX];
-              const { axes, text } = state.style;
-              [axes.x.referenceLines, axes.y.referenceLines] = [axes.y.referenceLines, axes.x.referenceLines];
-              [text.referenceLabelX, text.referenceLabelY] = [text.referenceLabelY, text.referenceLabelX];
-              syncAxisTitleInputs();
+            const swapped = axesTransposed(prevChartType) !== axesTransposed(v);
+            if (swapped) swapAxisAnnotations();
+            if (isPairChart() && !isPairChart(prevChartType)) {
+              autoMapPairFields();
+              const series = document.getElementById("fieldSeries");
+              if (series) series.value = state.fields.series || "";
+            }
+            if (!isPairChart() && isPairChart(prevChartType)) {
+              const f = state.fields;
+              const cols = columns();
+              if (!cols.includes(f.y) || f.x === f.y) {
+                f.y = f.pairFirst !== f.x && cols.includes(f.pairFirst)
+                  ? f.pairFirst : cols.find(col => col !== f.x) || "";
+              }
+              syncColorUI();
             }
             if (v === "point") ensurePointSeriesField();
+            if (v === "histogram") {
+              const panel = document.getElementById("leftSec-data"), group = document.getElementById("histogramFields")?.closest(".panel-group");
+              if (panel?.hasAttribute("data-collapsed")) setPanelSectionCollapsed(panel, false);
+              if (group?.hasAttribute("data-collapsed")) setPanelGroupCollapsed(group, false);
+            }
+            if (v === "bubble") chooseBubbleSizeField();
             if (v === "heatmap") {
               if (prevChartType !== "heatmap") {
                 if (!dataFitsHeatmap()) applyHeatmapSampleData();
@@ -6722,14 +7769,15 @@
               ensureHeatmapStops(heatmapValueField());
             }
             if (isBarStack(v)) ensureStackedBarSeries();
+            if (histogramChange) switchHistogramTitles(prevChartType);
+            for (const axis of autoTitles) {
+              const next = swapped ? (axis === "x" ? "y" : "x") : axis;
+              state.texts["axisTitle" + next.toUpperCase()] = automaticAxisTitle(next);
+            }
+            if (autoTitles.length) syncAxisTitleInputs();
             syncChartTypeUI();
             plotW = plotH = 0;
           }
-          if (id === "fieldX" || id === "fieldY") {
-            syncAxisTitlesFromFields(false);
-            if (isHeatmap(state.chartType)) buildHeatmapStopsUI();
-          }
-          if (id === "fieldSeries" || id === "fieldPointLabel" || id === "pointSwapAxes") syncChartTypeUI();
           render();
         }
       });
@@ -6740,23 +7788,30 @@
   function refreshDatasetSelect(){
     const sel = document.getElementById("dataset");
     if (!sel) return;
-    const options = Object.keys(EXAMPLE_PROJECTS).map(id =>
-      `<option value="${id}">${escHtml(SAMPLES[id].name)}</option>`).join("");
-    sel.innerHTML = `<option value="" disabled hidden>${escHtml(L("Выбрать пример"))}</option>`
-      + options;
-    sel.value = Object.hasOwn(EXAMPLE_PROJECTS, state.dataset) ? state.dataset : "";
+    const lang = i18nLang();
+    if (sel.lang !== lang) {
+      sel.lang = lang;
+      const options = MENU_EXAMPLE_IDS.map(id =>
+        `<option value="${id}">${escHtml(SAMPLES[id].name)}</option>`).join("");
+      sel.innerHTML = `<option value="" disabled hidden>${escHtml(L("Выбрать пример"))}</option>`
+        + options;
+      if (typeof ChartGuide !== "undefined") {
+        ChartGuide.addMenuIcons(sel, id => EXAMPLE_PROJECTS[id][lang].state.chartType);
+      }
+    }
+    sel.value = MENU_EXAMPLE_IDS.includes(state.dataset) ? state.dataset : "";
   }
-  function refreshFieldSelects(){
+  function refreshFieldSelects({ syncControls = true } = {}){
     const cols = columns();
     const optHtml = cols.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join("");
     const fx = $("#fieldX"), fy = $("#fieldY"), fs = $("#fieldSeries"), fpl = $("#fieldPointLabel");
     fx.innerHTML = optHtml; fy.innerHTML = optHtml;
     if (!state.fields.pointLabel) state.fields.pointLabel = "";
-    if (!cols.includes(state.fields.x) || !cols.includes(state.fields.y)) {
+    const widePair = isPairChart() && state.fields.pairMode === "columns";
+    if (cols.length && (!cols.includes(state.fields.x) || (!widePair && !cols.includes(state.fields.y)))) {
       Object.assign(state.fields, autoMapFields(cols));
       syncAxisTitlesFromFields(false);
     }
-    fx.value = state.fields.x; fy.value = state.fields.y;
     if (fs) {
       fs.innerHTML = `<option value="">${escHtml(L("— нет —"))}</option>` + optHtml;
       if (state.fields.series && !cols.includes(state.fields.series)) state.fields.series = "";
@@ -6767,8 +7822,10 @@
       if (state.fields.pointLabel && !cols.includes(state.fields.pointLabel)) state.fields.pointLabel = "";
       fpl.value = state.fields.pointLabel || "";
     }
-    syncFacetFields();
-    syncPointChartUI();
+    if (syncControls) {
+      syncFacetFields();
+      syncChartTypeUI();
+    }
   }
 
   function syncFacetLayoutUI(){
@@ -6785,7 +7842,7 @@
     refreshRightPanelJump();
     if (!active) return;
     const grid = facetGrid(currentValues(), f, s);
-    $("#facetDimensions").textContent = L("Столбцов {cols} · рядов {rows}", { cols: grid.count, rows: grid.height });
+    $("#facetDimensions").textContent = L("Столбцы {cols} Ряды {rows}", { cols: grid.count, rows: grid.height });
     if (matrix) return;
     const presets = $("#facetPresets");
     presets.replaceChildren();
@@ -6856,16 +7913,18 @@
         input.value = Object.hasOwn(titles, key) ? titles[key] : "";
         label.append(String(key) || L("Пустое значение"), input);
         fields.append(label);
-        entries.push({ dim, key, input });
+        entries.push({ dim, key, input, unbind:bindTextCodes(input) });
       }
     }
     dialog.onclose = () => {
+      for (const entry of entries) entry.unbind();
       if (dialog.returnValue !== "apply") return;
       for (const dim of f.mode === "matrix" ? ["column", "row"] : ["column"]) {
         f[dim + "Titles"] = Object.fromEntries(entries
           .filter(entry => entry.dim === dim && entry.input.value)
           .map(({ key, input }) => [key, input.value]));
       }
+      projectHistory?.record();
       render();
     };
     dialog.returnValue = "";
@@ -6875,7 +7934,8 @@
   function bindFacetControls(){
     function updateFields(){
       syncFacetFields();
-      syncColorUI();
+      if (isPairChart()) syncPairFields();
+      else syncColorUI();
       render();
     }
     $("#facetMode").addEventListener("change", e => {
@@ -6896,8 +7956,8 @@
         const a = "column" + suffix, b = "row" + suffix;
         [f[a], f[b]] = [f[b], f[a]];
       }
-      $("#facetColumnFormat").value = f.columnFormat;
-      $("#facetRowFormat").value = f.rowFormat;
+      setControlValue($("#facetColumnFormat"), f.columnFormat);
+      setControlValue($("#facetRowFormat"), f.rowFormat);
       syncFacetFields();
       render();
     });
@@ -6906,16 +7966,25 @@
 
 
   function bindDataControls(){
+    $("#fieldSize")?.addEventListener("change", e => {
+      state.fields.size = e.target.value;
+      syncBubbleControls();
+      syncColorUI();
+      render();
+    });
     bindFacetControls();
+    bindPairControls();
+    bindHistogramControls();
     $("#dataset").addEventListener("change", async e => {
       const id = e.target.value;
-      if (!Object.hasOwn(EXAMPLE_PROJECTS, id)) return;
+      if (!MENU_EXAMPLE_IDS.includes(id)) return;
       state = exampleProjectState(id);
       await showOpenedProject();
     });
     $("#fieldSeries").addEventListener("change", e => {
       state.fields.series = e.target.value;
-      syncColorUI();
+      if (state.fields.pairMode === "series") state.fields.pairFirst = state.fields.pairSecond = "";
+      if (!isPairChart()) syncColorUI();
       syncChartTypeUI();
       render();
     });
@@ -6925,11 +7994,7 @@
       syncPointChartUI();
       render();
     });
-    $("#csvBtn").addEventListener("click", () => $("#csvFile").click());
-    $("#csvExportBtn").addEventListener("click", exportCSV);
-    $("#csvTablePreviewBtn").addEventListener("click", openCurrentTablePreview);
-    $("#csvFile").addEventListener("change", e => { if (e.target.files[0]) loadCSV(e.target.files[0]); e.target.value=""; });
-    bindCsvMatrixControls();
+    bindCsvTableControls();
   }
 
   function bindActions(){
@@ -6964,40 +8029,13 @@
     $("#loadJson").addEventListener("change", e => { if (e.target.files[0]) loadProject(e.target.files[0]); e.target.value=""; });
   }
 
-  /* ════════════════════════ МАСШТАБ И ПЕРЕМЕЩЕНИЕ ХОЛСТА ════════════════════════ */
-  const ZOOM_MIN = 0.1, ZOOM_MAX = 5, ZOOM_STEP = 0.1;
-  const ZOOM_WHEEL_SENS = 0.0012;
-  const ZOOM_PINCH_SENS = 0.012;
-  let zoom = 1, panX = 0, panY = 0;
-  let spaceDown = false, dragging = false, dragStart = null;
-
-  function clampZoom(z){
-    return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(z * 100) / 100));
+  /* ════════════════════════ РАБОЧАЯ ОБЛАСТЬ ════════════════════════ */
+  let initialViewPending = false;
+  function openDocumentView(){
+    initialViewPending = !fitCanvas(docFrameSize(), { onOpen: true });
   }
-  function zoomByWheel(deltaY, pinch){
-    const sens = pinch ? ZOOM_PINCH_SENS : ZOOM_WHEEL_SENS;
-    const next = clampZoom(zoom * Math.exp(-deltaY * sens));
-    if (next === zoom) return;
-    zoom = next;
-    applyTransform();
-  }
-  // Zoom колесом: ⌘ на macOS, Ctrl на Windows/Linux; pinch на трекпаде (macOS → ctrlKey).
-  function wheelZoomModifier(e){
-    return e.metaKey || e.ctrlKey;
-  }
-  function wheelPinchZoom(e){
-    return e.ctrlKey && !e.metaKey && /Mac|iPod|iPhone|iPad/.test(navigator.platform || "");
-  }
-  function beginCanvasPan(content, clientX, clientY){
-    dragging = true;
-    dragStart = { x: clientX - panX, y: clientY - panY };
-    content.classList.add("canvas-pan", "panning");
-  }
-  function endCanvasPan(content){
-    if (!dragging) return;
-    dragging = false;
-    content.classList.remove("panning", "canvas-pan");
-    if (spaceDown) content.classList.add("space-pan");
+  function fitToScreen(){
+    fitCanvas(docFrameSize());
   }
 
   function applyWorkspaceBg(){
@@ -7047,73 +8085,6 @@
     el.style.backgroundSize = `${cell}px ${cell}px`;
   }
 
-  function applyTransform(){
-    const vp = document.querySelector(".viewport");
-    if (vp) vp.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
-    const lbl = $("#zoomLabel");
-    if (lbl) lbl.textContent = Math.round(zoom * 100) + "%";
-  }
-  function setZoom(z){
-    zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(z * 100) / 100));
-    applyTransform();
-  }
-  function resetView(){ zoom = 1; panX = 0; panY = 0; applyTransform(); }
-
-  function isTypingTarget(el){
-    return el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable);
-  }
-  function bindZoom(){
-    $("#zoomIn").addEventListener("click", () => setZoom(zoom + ZOOM_STEP));
-    $("#zoomOut").addEventListener("click", () => setZoom(zoom - ZOOM_STEP));
-    $("#zoomReset").addEventListener("click", resetView);
-    $("#zoomLabel").addEventListener("click", resetView);
-
-    const content = $(".content");
-    window.addEventListener("keydown", e => {
-      if (e.code === "Space" && !spaceDown && !isTypingTarget(e.target)) {
-        spaceDown = true; content.classList.add("space-pan"); e.preventDefault();
-      }
-    });
-    window.addEventListener("keyup", e => {
-      if (e.code === "Space") {
-        spaceDown = false;
-        content.classList.remove("space-pan");
-        if (!dragging) content.classList.remove("panning", "canvas-pan");
-      }
-    });
-    content.addEventListener("wheel", e => {
-      if (isTypingTarget(document.activeElement)) return;
-      if (e.target.closest(".zoom-controls")) return;
-      e.preventDefault();
-      e.stopPropagation();
-      if (Math.abs(e.deltaY) <= 0.5 && Math.abs(e.deltaX) <= 0.5) return;
-      if (wheelZoomModifier(e)) {
-        zoomByWheel(e.deltaY, wheelPinchZoom(e));
-      } else {
-        let moved = false;
-        if (Math.abs(e.deltaX) > 0.5) { panX -= e.deltaX; moved = true; }
-        if (Math.abs(e.deltaY) > 0.5) { panY -= e.deltaY; moved = true; }
-        if (moved) applyTransform();
-      }
-    }, { passive: false, capture: true });
-    content.addEventListener("mousedown", e => {
-      const panBtn = (spaceDown && e.button === 0) || e.button === 1;
-      if (!panBtn) return;
-      beginCanvasPan(content, e.clientX, e.clientY);
-      e.preventDefault();
-    });
-    content.addEventListener("auxclick", e => {
-      if (e.button === 1) e.preventDefault();
-    });
-    window.addEventListener("mousemove", e => {
-      if (!dragging) return;
-      panX = e.clientX - dragStart.x; panY = e.clientY - dragStart.y;
-      applyTransform();
-    });
-    window.addEventListener("mouseup", () => endCanvasPan(content));
-    applyTransform();
-  }
-
   /* ════════════════════════ ЯЗЫК ИНТЕРФЕЙСА ════════════════════════ */
   function syncLangSwitch(){
     document.querySelectorAll("#langSwitch button[data-lang]").forEach(btn => {
@@ -7129,6 +8100,9 @@
     f.x = map(f.x);
     f.y = map(f.y);
     if (f.series) f.series = map(f.series);
+    for (const key of ["pairFirst", "pairSecond"]) {
+      if (f[key]) f[key] = map(f[key]);
+    }
     for (const dim of ["row", "column"]) {
       const facets = state.facets;
       if (!facets[dim]) continue;
@@ -7139,6 +8113,8 @@
       facets[dim + "Titles"] = Object.fromEntries(titles.map(([key, title]) => [map(key), title]));
     }
     if (f.pointLabel) f.pointLabel = map(f.pointLabel);
+    if (f.size) f.size = map(f.size);
+    if (f.histogram) f.histogram = map(f.histogram);
     for (const key of ["axisTitleX", "axisTitleY"]) {
       if (state.texts[key]) state.texts[key] = map(state.texts[key]);
     }
@@ -7165,6 +8141,7 @@
     const next = lang === "ru" ? "ru" : "en";
     if (next === i18nLang()) return;
     const previousLang = i18nLang();
+    const histogramAutoTitle = state.chartType === "histogram" && state.texts.axisTitleY === histogramMeasure();
     const prev = defaultState();
     i18nSetLang(next);
     i18nStoreLang(next);
@@ -7176,25 +8153,24 @@
       const from = example[previousLang].state;
       const to = example[next].state;
       translateUneditedChartTexts(state.texts, from.texts, to.texts);
+      if (from.texts.footerCopyright === undefined) {
+        translateUneditedChartTexts(state.texts, prev.texts, now.texts, ["footerCopyright"]);
+      }
       if (state.fields.pointLabel === from.fields.pointLabel) state.fields.pointLabel = to.fields.pointLabel;
       if (state.dataLocale === from.dataLocale) state.dataLocale = to.dataLocale;
-    } else if (state.dataset === BILLIONAIRE_DATASET) {
-      translateUneditedChartTexts(state.texts, billionaireExampleTexts(previousLang), billionaireExampleTexts(next));
     } else {
       const keys = ["title", "subtitle", "footerCopyright", "footerSources"];
       translateUneditedChartTexts(state.texts, prev.texts, now.texts, keys);
     }
     if (state.dataset !== "__csv__") remapSampleTermsInState(next, example?.terms);
+    if (histogramAutoTitle) state.texts.axisTitleY = histogramMeasure();
     i18nApplyDocumentMeta();
     i18nApplyDom(document.body);
     syncLangSwitch();
     renderAppMetaFooter();
-    refreshDatasetSelect();
-    refreshFieldSelects();
+    refreshFieldSelects({ syncControls: false });
     rebuildLocalizedPanels();
     applyStateToControls();
-    syncChartTypeUI();
-    refreshRightPanelJump();
     plotW = plotH = 0;
     render({ immediate: true });
   }
@@ -7203,6 +8179,7 @@
     buildTextCharUI();
     buildEndMarkers();
     renderTemplateOptions(lastTemplateFileItems);
+    updateTemplateNote();
   }
   // Язык из открываемого проекта: состояние в нём уже на своём языке, переносить термины не нужно.
   function applyProjectLanguage(lang){
@@ -7233,58 +8210,34 @@
   function starterProjectTexts(lang){
     return { ...STARTER_PROJECT.state.texts, ...(lang === "ru" ? STARTER_TEXTS_RU : {}) };
   }
-  function billionaireExampleTexts(lang){
-    const ru = {
-      title: BILLIONAIRE_NAME, subtitle: BILLIONAIRE_SUBTITLE,
-      comment: "Подписка на завтра, аренда облачной тени и знакомства для одиноких носков.",
-      footerSources: "Журнал «Фантик» · все персонажи и доходы вымышлены."
-    };
-    return lang === "ru" ? ru : Object.fromEntries(Object.entries(ru).map(([key, value]) => [key, tEn(value)]));
-  }
-  function migrateBillionaireExampleTexts(){
-    const previous = i18nLang() === "ru"
-      ? {
-          title: "Топ-10 миллиардеров · условные доходы", subtitle: "Условные доходы в млн долларов США.",
-          footerSources: "Состав десятки по годовому рейтингу Forbes на 1 марта 2026 года."
-        }
-      : {
-          title: "Top 10 billionaires · illustrative income", subtitle: "Illustrative income in USD millions.",
-          footerSources: "Top ten from the annual Forbes ranking as of March 1, 2026."
-        };
-    translateUneditedChartTexts(state.texts, previous, billionaireExampleTexts(i18nLang()));
-  }
-  function updateBillionaireExampleTexts(dataset, entering){
-    const lang = i18nLang();
-    const defaults = dataset === STARTER_DATASET && STARTER_PROJECT ? starterProjectTexts(lang) : defaultState().texts;
-    const example = billionaireExampleTexts(lang);
-    translateUneditedChartTexts(state.texts, entering ? defaults : example, entering ? example : defaults, Object.keys(example));
-    for (const [key, id] of [["title", "title"], ["subtitle", "subtitle"], ["comment", "comment"], ["footerSources", "footSrc"]]) {
-      const input = document.getElementById(id);
-      if (input) input.value = state.texts[key] ?? "";
-    }
-  }
   function starterProjectState(){
     return STARTER_PROJECT ? exampleProjectState(STARTER_DATASET) : defaultState();
   }
   function exampleProjectState(id){
-    return projectState({ ...EXAMPLE_PROJECTS[id][i18nLang()].state, dataset: id });
+    const project = projectState({ ...EXAMPLE_PROJECTS[id][i18nLang()].state, dataset: id });
+    // Use the edition's default colors without changing the saved example.
+    if (id === STARTER_DATASET) {
+      const { markColor, pointProjections } = defaultTemplateEntry().template.style;
+      project.style.markColor = markColor;
+      for (const axis of ["x", "y"]) {
+        project.style.pointProjections[axis].color = pointProjections?.[axis]?.color ?? markColor;
+      }
+    }
+    return project;
   }
   async function init(){
     state = starterProjectState();
     const { value, template } = defaultTemplateEntry();
     if (value !== "b:standard") setTemplateState(template);
-    void ensureBundledFontCss("Inter");
-    void ensureBundledFontCss("JetBrains Mono");
     buildSchemeSelect();
     buildHeatmapSchemeSelect();
     bindHeatmapUI();
     buildTextCharUI();
-    document.getElementById("valueNumberFormatControls").innerHTML =
-      numberFormatControls("valueNumberFormat", "style.valueLabels.numberFormat");
+    bindTextPanelActions();
+    bindNumberFormatPanel();
     buildAxes();
     buildEndMarkers();
-    refreshDatasetSelect();
-    refreshFieldSelects();
+    refreshFieldSelects({ syncControls: false });
     syncAxisTitlesFromFields(true);
     bindControls();
     bindGeneric();
@@ -7293,40 +8246,39 @@
     bindTemplateUI();
     bindRightPanelJump();
     setupSidePanelCollapse();
+    syncDataLocalePickers = bindDataLocalePickers();
+    setupTypograph();
     syncRightPanelStickyScrollMargin();
-    bindZoom();
+    bindZoom(fitToScreen);
+    openDocumentView();
     const mobileLayout = window.matchMedia("(max-width: 900px), (max-width: 1100px) and (pointer: coarse)");
     mobileLayout.addEventListener("change", () => {
-      if (!mobileLayout.matches) render({ immediate: true });
+      if (mobileLayout.matches) return;
+      if (initialViewPending) openDocumentView();
+      render({ immediate: true });
     });
     bindPlotResizeObserver();
     bindLocalFontsUI();
     bindAxisTitlesUI();
+    bindLegendTitleControls();
     loadTemplatesManifest();
     await loadLocalFontsFromFolder({ silent: true });
-    buildTextStyles();
     const foot = state.texts.footerCopyright?.trim() || "";
-    const legacyFooters = ["© 2026 Ваша компания", /^© \d{4} Алексей Новичков/i, /· v[\d.]+\s*·\s*MIT/i,
-      /^© (Визуализируй свои данные|Visualize Your Data)\. 2026 · GitHub:/];
+    const legacyFooters = ["© 2026 Ваша компания", /^© \d{4} Алексей Новичков/i, /\u00b7 v[\d.]+\s*\u00b7\s*MIT/i,
+      /^© (Визуализируй свои данные|Visualize Your Data)\. 2026 \u00b7 GitHub:/];
     if (!foot || legacyFooters.some(x => typeof x === "string" ? foot === x : x.test(foot))) {
       state.texts.footerCopyright = appFooterCopyrightLine();
     }
     applyStateToControls();
-    syncChartTypeUI();
     // Перевод после сборки панелей; далее новые узлы переводит наблюдатель.
-    i18nApplyDocumentMeta();
     i18nApplyDom(document.body);
     i18nObserveDom(document.querySelector(".app"));
     syncLangSwitch();
     bindLangSwitch();
+    if (typeof bindEditorRoles === "function") bindEditorRoles(mobileLayout, refreshRightPanelJump, setFormatRole);
+    if (typeof bindProjectHistory === "function") projectHistory = bindProjectHistory();
     setStatus(L("Готово"));
-    await ensureSpecFonts();
-    render();
-    if (document.fonts?.ready) {
-      document.fonts.ready.then(async () => {
-        await ensureSpecFonts();
-        render();
-      });
-    }
+    // render waits for the fonts used by this document before measuring it.
+    render({ immediate: true });
   }
   document.addEventListener("DOMContentLoaded", () => { init().catch(console.error); });

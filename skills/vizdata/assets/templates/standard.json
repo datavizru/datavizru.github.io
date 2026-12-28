@@ -28,29 +28,57 @@
       "xLabels": "each",
       "yLabels": "each"
     },
+    "globalNumberFormat": {
+      "preset": "auto",
+      "custom": "",
+      "prefix": "",
+      "suffix": ""
+    },
     "axisNumberFormat": {
       "decimal": ",",
       "separator": "auto"
     },
-    "markColor": "#ef4e23",
+    "markColor": "#129A96",
+    "negativeBars": {
+      "enabled": true,
+      "color": "#E05250"
+    },
     "backgroundColor": "#ffffff",
     "scheme": "observable10",
     "markStroke": {
       "show": false,
       "width": 1,
-      "color": "#000000"
+      "color": "#000000",
+      "opacity": 1
     },
     "strokeWidth": 2,
     "pointDiameter": 10,
+    "pointShape": "circle",
+    "pointTick": {
+      "thickness": 2,
+      "width": 60,
+      "unit": "percent"
+    },
     "lollipopStemWidth": 2,
     "lollipopHeadDiameter": 10,
+    "lollipopHeadShape": "circle",
+    "lollipopTick": {
+      "thickness": 2,
+      "width": 60,
+      "unit": "percent"
+    },
     "areaOpacity": 0.45,
     "innerRadius": 0,
     "showLegend": true,
     "showPoints": false,
     "legend": {
+      "titleShow": null,
       "markerShape": "circle",
-      "markerFontSize": 15
+      "markerHeight": 8,
+      "lineLength": 24,
+      "lineThickness": 2,
+      "itemGap": 15,
+      "labelAlign": "center"
     },
     "text": {
       "title": {
@@ -318,10 +346,24 @@
     "colorMode": "scheme",
     "seriesColors": {},
     "seriesOpacity": {},
+    "bubble": {
+      "legendNumberFormat": {
+        "preset": "auto",
+        "custom": "",
+        "prefix": "",
+        "suffix": ""
+      }
+    },
     "heatmap": {
       "colorMode": "scheme",
       "scheme": "viridis",
       "legendGradientLength": 200,
+      "legendNumberFormat": {
+        "preset": "auto",
+        "custom": "",
+        "prefix": "",
+        "suffix": ""
+      },
       "legendTitleShow": true,
       "stops": [
         {
@@ -367,13 +409,13 @@
     "pointProjections": {
       "x": {
         "show": false,
-        "color": "#ef4e23",
+        "color": "#129A96",
         "width": 1,
         "opacity": 0.85
       },
       "y": {
         "show": false,
-        "color": "#ef4e23",
+        "color": "#129A96",
         "width": 1,
         "opacity": 0.85
       }

@@ -1,0 +1,15 @@
+# File manager metadata and temporary office files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.~lock.*#
+~$*
+
+# Local dependencies and Python caches
+node_modules/
+__pycache__/
+*.py[cod]
+
+# Local chart exports and intermediate jobs
+.vizdata-work/
+.vizdata-tmp/

@@ -1,20 +1,40 @@
-const fs = require('fs'), vm=require('vm');
-const src=fs.readFileSync('js/editor.js','utf8');
-const from=(a,b)=>src.slice(src.indexOf(a),src.indexOf(b,src.indexOf(a)));
-const ctx={L:(s,p)=>p?s.replace('{label}',p.label):s,sampleFieldName:s=>s,appFooterCopyrightLine:()=> '© Визуализируй свои данные',document:{getElementById:id=>({set innerHTML(v){html[id]=v;}})},fontOptionsHTML:()=>'<option>PT Sans</option>',faceOptionsHTML:()=>'<option>Regular</option>',fontFacesFor:()=>[],escHtml:s=>s,refreshPanelSubGroups:()=>{}};
-const html={};vm.createContext(ctx);
-let code=from('  const CHART_DOC_PADDING','  function colorInputHex');
-// Only evaluate defaults, constants and their pure helper declarations, up to the next unrelated section.
-code=src.slice(src.indexOf('  const CHART_DOC_PADDING'),src.indexOf('  let state'));
-// Retain just the default-state section and default helpers, before any initialization.
-const helpers=from('  function textDefault','  function '); // explicit range below
-const end=src.indexOf('  // hex → rgba');
-const defaultChunk=src.slice(src.indexOf('  const CHART_DOC_PADDING'),end);
-try { vm.runInContext(defaultChunk,ctx); }catch(e) { throw new Error(e+'\n'+defaultChunk.slice(-500)); }
-vm.runInContext(from('  function textAlignSelectHtml','  function buildTextStyles'),ctx);
-vm.runInContext(from('  function axisBlock','  function buildAxes'),ctx);
-vm.runInContext(from('  const emSwitch','  /* ── Свои цвета рядов'),ctx);
-vm.runInContext('globalThis.defaults=defaultState();globalThis.texts=TEXTS;globalThis.textHTML=TEXTS.map(t=>textStyleRow(t.key,t.label)).join("");',ctx);
-html.textStyles=ctx.textHTML;html.axisX=ctx.axisBlock('x');html.axisY=ctx.axisBlock('y');ctx.buildEndMarkers();
-fs.writeFileSync(require('path').join(__dirname,'ui-source.json'),JSON.stringify({html,defaults:ctx.defaults,texts:ctx.texts}));
-console.log('Extracted',Object.keys(html),ctx.texts.length,'text styles');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+// Load the editor as in tests/editor.test.mjs, without starting the browser UI.
+const panels = { endMarkers: {}, endLabels: {} };
+const editor = vm.createContext({
+  document: {
+    getElementById: id => panels[id] ?? null,
+    createElement: () => ({ getContext: () => ({}) }),
+    addEventListener() {}
+  }
+});
+function load(file) {
+  const source = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+  vm.runInContext(source, editor, { filename: file });
+}
+
+load('i18n.js');
+editor.i18nSetLang('ru');
+load('js/csv.js');
+load('js/facets.js');
+load('js/editor.js');
+
+// Keep generated markup but skip bindings that require a live DOM.
+editor.refreshPanelSubGroups = editor.bindEndLabelControls = editor.bindGeneric = () => {};
+editor.buildEndMarkers();
+const texts = vm.runInContext('TEXTS', editor);
+const html = {
+  textStyles: texts.map(({ key, label }) => editor.textStyleRow(key, label)).join(''),
+  axisX: editor.axisBlock('x'),
+  axisY: editor.axisBlock('y'),
+  'axisTickControls-x': editor.axisTickControls('x'),
+  'axisTickControls-y': editor.axisTickControls('y'),
+  endMarkers: panels.endMarkers.innerHTML,
+  endLabels: panels.endLabels.innerHTML
+};
+const defaults = vm.runInContext('defaultState()', editor);
+fs.writeFileSync(path.join(__dirname, 'ui-source.json'), JSON.stringify({ html, defaults, texts }));
+console.log('Extracted', Object.keys(html), texts.length, 'text styles');

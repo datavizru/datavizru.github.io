@@ -4,13 +4,13 @@
   gap: 2px;
   padding: 2px;
   border: 1px solid #c9ccc6;
-  border-radius: 8px;
+  border-radius: var(--radius, 8px);
   background: #eeeeeb;
 }
 .language-switch button {
   padding: .35rem .55rem;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius, 6px);
   background: transparent;
   color: #494c47;
   font: inherit;

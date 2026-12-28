@@ -1,0 +1,27 @@
+name: Check Vizdata download
+
+on:
+  push:
+    paths:
+      - 'vizdata/**'
+      - 'vizdata.zip'
+      - 'scripts/build-vizdata-zip.py'
+      - '.github/workflows/check-vizdata-zip.yml'
+  pull_request:
+    paths:
+      - 'vizdata/**'
+      - 'vizdata.zip'
+      - 'scripts/build-vizdata-zip.py'
+      - '.github/workflows/check-vizdata-zip.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 scripts/build-vizdata-zip.py --check

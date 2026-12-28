@@ -719,6 +719,11 @@
       }
     }
   };
+  const gameOfThronesHeatmapStyle = {
+    ...gameOfThronesRating.style,
+    markStroke: { ...gameOfThronesRating.style.markStroke, show: false, width: 0 },
+    heatmap: { ...gameOfThronesRating.style.heatmap, cellGap: 5 }
+  };
   const gameOfThronesEnglish = {
     "title": "Game of Thrones episode ratings",
     "subtitle": "Average IMDb user ratings",
@@ -729,11 +734,106 @@
     "axisTitleX": "Episodes",
     "axisTitleY": "Seasons"
   };
+  function bubbleExample(){
+    const terms = {
+      "Магазин": "Store", "Посетители": "Visitors", "Заказы": "Orders",
+      "Выручка, тыс. ₽": "Revenue, thousand ₽", "Регион": "Region", "Север": "North", "Юг": "South"
+    };
+    const rows = [
+      ["A", "Север", 135, 14, 25], ["B", "Юг", 245, 42, 100],
+      ["C", "Север", 280, 28, 60], ["D", "Юг", 335, 54, 160],
+      ["E", "Север", 410, 62, 225], ["F", "Юг", 438, 46, 125],
+      ["G", "Север", 510, 86, 400], ["H", "Юг", 565, 68, 280]
+    ];
+    function example(en){
+      const [pointLabel, x, y, size, series] = en ? Object.values(terms) : Object.keys(terms);
+      return {
+        name: en ? "Store revenue" : "Выручка магазинов",
+        state: {
+          chartType: "bubble", dataLocale: en ? "en-US" : "ru-RU",
+          fields: { x, y, size, series, pointLabel },
+          csvValues: rows.map(([name, region, visitors, orders, revenue]) => ({
+            [pointLabel]: name, [x]: visitors, [y]: orders, [size]: revenue,
+            [series]: en ? terms[region] : region
+          })),
+          texts: {
+            title: en ? "Orders and revenue by store" : "Заказы и выручка магазинов",
+            subtitle: en ? "Each circle represents one store." : "Каждый круг обозначает один магазин.",
+            axisTitleX: x, axisTitleY: y, legendTitle: series,
+            footerSources: en ? "Source: sample data" : "Источник: тестовые данные"
+          },
+          style: { text: {}, axes: {}, markOpacity: 0.8, bubble: { maxDiameter: 52 } }
+        }
+      };
+    }
+    return { showInMenu: false, terms, ru: example(false), en: example(true) };
+  }
+  function comparisonExample(points){
+    const terms = {
+      "Отдел": "Department", "Серия": "Series", "Значение": "Value", "План": "Target", "Факт": "Actual",
+      "Техника": "Electronics", "Одежда": "Clothing", "Спорт": "Sports",
+      "Мебель": "Furniture", "Книги": "Books", "Игрушки": "Toys"
+    };
+    function example(en){
+      const tr = name => en ? terms[name] : name;
+      const x = tr("Отдел"), y = tr("Значение"), series = tr("Серия");
+      const pairFirst = tr("План"), pairSecond = tr("Факт");
+      const csvValues = [
+        ["Техника", 86, 102], ["Одежда", 90, 75], ["Спорт", 64, 81],
+        ["Мебель", 78, 60], ["Книги", 42, 42], ["Игрушки", 56, 38]
+      ].flatMap(([category, target, actual]) => [
+        { [x]: tr(category), [series]: pairFirst, [y]: target },
+        { [x]: tr(category), [series]: pairSecond, [y]: actual }
+      ]);
+      const name = points ? (en ? "Sales (dumbbell chart)" : "Продажи (гантельная диаграмма)")
+        : (en ? "Sales (bullet chart)" : "Продажи (брусковая диаграмма с наложением)");
+      return { name, state: {
+        csvValues, chartType: points ? "dumbbellH" : "bulletH", dataLocale: en ? "en-US" : "ru-RU",
+        fields: { x, y, series, pairMode: "series", pairFirst, pairSecond },
+        texts: {
+          title: en ? "Sales by department" : "Продажи по отделам",
+          subtitle: en ? "Monthly sales, thousands of rubles" : "За месяц, тыс. руб.",
+          axisTitleX: "", axisTitleY: "", footerSources: en ? "Sample data" : "Условные данные"
+        },
+        style: {
+          text: {}, axes: { x: { labels: { show: true } } }, colorMode: "custom",
+          seriesColors: { [pairFirst]: "#287ba4", [pairSecond]: "#d85922" },
+          dumbbell: { first: { diameter: 16 }, second: { diameter: 11 } }
+        }
+      } };
+    }
+    return { showInMenu: false, terms, ru: example(false), en: example(true) };
+  }
+  function histogramExample(){
+    const terms = { "Заказ": "Order", "Время доставки, мин": "Delivery time, min", "Число наблюдений": "Observations" };
+    const minutes = [21, 43, 26, 13, 30, 25, 32, 19, 51, 24, 36, 38, 29, 47, 42,
+      22, 38, 10, 29, 32, 40, 35, 18, 30, 31, 26, 44, 37, 45, 28, 12, 21, 49, 55, 60, 33];
+    function example(en){
+      const [x, y, axisTitleY] = en ? Object.values(terms) : Object.keys(terms);
+      return {
+        name: en ? "Delivery time (histogram)" : "Время доставки (гистограмма)",
+        state: {
+          chartType: "histogram", dataLocale: en ? "en-US" : "ru-RU",
+          fields: { x, y, histogram: y, series: "" },
+          histogram: { mode: "count", count: 10, width: 5 },
+          csvValues: minutes.map((value, i) => ({ [x]: "#" + (i + 1), [y]: value })),
+          texts: {
+            title: en ? "How long did delivery take?" : "Сколько времени заняла доставка?",
+            subtitle: en ? "Delivery times for 36 orders, in minutes" : "Время доставки 36 заказов в минутах",
+            axisTitleX: y, axisTitleY, footerSources: en ? "Source: sample data" : "Источник: тестовые данные"
+          },
+          style: { text: {}, axes: { x: { labels: { show: true } }, y: { labels: { show: true } } },
+            valueLabels: { show: false } }
+        }
+      };
+    }
+    return { showInMenu: false, terms, ru: example(false), en: example(true) };
+  }
   globalThis.VizdataExampleProjects = {
   starWars2: example({
     names: {"ru":"Звёздные войны 2","en":"Star Wars 2"},
     state: {
-      "chartType": "bar",
+      "chartType": "barSimple",
       "csvFileName": "",
       "dataLocale": "ru-RU",
       "lineMissingValues": "gap",
@@ -1978,7 +2078,7 @@
   }),
   gameOfThrones1: example({
     names: {"ru":"Игра престолов 1","en":"Game of Thrones 1"},
-    state: gameOfThronesRating,
+    state: { ...gameOfThronesRating, style: gameOfThronesHeatmapStyle },
     rows: gameOfThronesRows,
     englishTexts: gameOfThronesEnglish,
     englishPointLabel: "title_en"
@@ -1997,9 +2097,9 @@
         "subtitle": "Количество пользователей IMDb, оставивших оценку",
       },
       "style": {
-        ...gameOfThronesRating.style,
+        ...gameOfThronesHeatmapStyle,
         "heatmap": {
-          ...gameOfThronesRating.style.heatmap,
+          ...gameOfThronesHeatmapStyle.heatmap,
           "stops": [
             {
               "value": 50000,
@@ -4990,6 +5090,10 @@
     terms: {
       "млрд": " bn"
     }
-  })
+  }),
+    comparison: comparisonExample(false),
+    comparisonPoints: comparisonExample(true),
+    bubble: bubbleExample(),
+    histogram: histogramExample()
   };
 })();

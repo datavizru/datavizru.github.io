@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Справка Vizdata</title>
+  <link rel="icon" href="../vizdata.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./help.css?v=2.00-lessons1">
+  <link rel="stylesheet" href="./quiz.css?v=2.00-course5">
+  <script defer src="../js/csv.js?v=2.00-help"></script>
+  <script defer src="../assets/webfonts/manifest.js"></script>
+  <script defer src="../assets/webfonts/pt-sans.js"></script>
+  <script defer src="./topics.js?v=2.00-guide7"></script>
+  <script defer src="./examples.js?v=2.00-guide7"></script>
+  <script defer src="./icons.js?v=2.00-course"></script>
+  <script defer src="./quiz-charts.js?v=2.00-quiz7"></script>
+  <script defer src="./quiz-certificate.js?v=2.00-course"></script>
+  <script defer src="./quiz.js?v=2.00-course2"></script>
+  <script defer src="./help.js?v=2.00-guide4"></script>
+</head>
+<body>
+  <div id="vz-help" class="app full" lang="ru">
+    <header class="header">
+      <a id="editorLogo" href="../index.html" target="_blank" rel="noopener" aria-label="Открыть редактор Vizdata в новой вкладке">
+        <div class="editor-brand">
+          <h1>vizdata</h1>
+          <p>визуализируй свои данные</p>
+        </div>
+      </a>
+      <nav class="help-actions">
+        <a class="home-button" href="../../index.html">Проекты</a>
+        <a id="downloadPdf" href="./pdf/Vizdata-RU.pdf" download>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>
+          </svg>
+          <span>Скачать PDF</span>
+        </a>
+      </nav>
+      <div class="language-switch" id="langSwitch" role="group" aria-label="Язык интерфейса">
+        <button type="button" data-lang="en" lang="en" aria-label="English" aria-pressed="false">ENG</button>
+        <button type="button" data-lang="ru" lang="ru" aria-label="Русский" aria-pressed="true">RUS</button>
+      </div>
+    </header>
+    <div class="vz-docs">
+      <aside class="vz-side"><nav class="vz-directory"></nav></aside>
+      <main class="vz-body"></main>
+    </div>
+    <footer class="footer">
+      <div class="footer-start">
+        <span class="dot"></span>
+        <span id="status">Готово</span>
+      </div>
+      <div class="footer-center">
+        <span id="appMeta"></span> <span>Разработано с помощью ИИ</span>
+        <span class="footer-motto">Счастье для всех, даром, и пусть никто не уйдет обиженный!</span>
+      </div>
+      <div class="footer-end">движок: <code>Vega-Lite 5</code></div>
+    </footer>
+    <dialog id="dialog" aria-labelledby="modal-heading">
+      <div class="vz-modalhead">
+        <b id="modal-heading"></b>
+        <button type="button" class="vz-small-btn" data-close></button>
+      </div>
+      <div class="vz-modalbody"></div>
+    </dialog>
+  </div>
+</body>
+</html>

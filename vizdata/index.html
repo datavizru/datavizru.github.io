@@ -3,27 +3,158 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>vizdata · dataviz.ru</title>
+  <title>vizdata — dataviz.ru</title>
   <link rel="icon" href="./vizdata.svg" type="image/svg+xml" />
 
   <script src="./assets/webfonts/manifest.js?v=1"></script>
 
   <!-- Локализация интерфейса (словари RU→EN) -->
-  <script src="./i18n.js?v=0.1.9"></script>
+  <script src="./i18n.js?v=2.00-border-hint"></script>
+  <script>
+    // Выбираем язык до первой отрисовки, чтобы телефон загрузил одно превью.
+    const requestedLanguage = new URLSearchParams(location.search).get("lang");
+    i18nSetLang(requestedLanguage === "ru" || requestedLanguage === "en"
+      ? requestedLanguage : i18nStoredLang() || I18N_DEFAULT_LANG);
+    i18nApplyDocumentMeta();
+  </script>
   <!-- Локальные шрифты из папки Fonts/ (см. gen-fonts-manifest.mjs) -->
   <script src="./Fonts/fonts-manifest.js"></script>
   <!-- Шаблоны из папки templates/ (см. gen-templates-manifest.mjs) -->
-  <script src="./templates/templates-manifest.js?v=0.1.9"></script>
+  <script src="./templates/templates-manifest.js?v=2.00"></script>
 
   <!-- Vega -->
   <script src="./vendor/vega.min.js"></script>
   <script src="./vendor/vega-lite.min.js"></script>
   <script src="./vendor/vega-embed.min.js"></script>
 
-  <link rel="stylesheet" href="./css/editor.css?v=0.1.9" />
-  <link rel="stylesheet" href="./css/language-switch.css">
+  <link rel="stylesheet" href="./css/editor.css?v=2.00-text-action" />
+  <link rel="stylesheet" href="./css/chart-guide.css?v=2.00" />
+  <link rel="stylesheet" href="./css/language-switch.css?v=2.00">
+  <link rel="stylesheet" href="./css/roles.css?v=2.00">
 </head>
 <body>
+  <svg class="ui-icon-set" width="0" height="0" aria-hidden="true">
+    <defs>
+      <path id="ui-undo" d="M7 3 2.5 7.5 7 12M2.5 7.5h8.25a4.75 4.75 0 0 1 4.75 4.75V15"/>
+      <path id="ui-reset" d="M2.5 2v5h5M2.8 7a6.5 6.5 0 1 1 .2 4.5"/>
+      <path id="ui-minus" d="M3 9h12"/>
+      <path id="ui-plus" d="M3 9h12M9 3v12"/>
+      <path id="ui-close" d="M4 4l10 10M14 4 4 14"/>
+      <path id="ui-forward" d="m6.5 4 5 5-5 5"/>
+      <path id="ui-back" d="M16 9H2.5M8 3.5 2.5 9 8 14.5"/>
+      <path id="ui-check" d="m2.5 9 4.25 4.25L15.5 4.5"/>
+      <g id="ui-keyboard">
+        <rect x="1.5" y="3.5" width="15" height="11" rx="1.25"/>
+        <path d="M3.75 6.5h1.5m1.5 0h1.5m1.5 0h1.5m1.5 0h1.5M3.75 9h1.5m1.5 0h1.5m1.5 0h1.5m1.5 0h1.5M6 11.5h6" stroke-width="1"/>
+      </g>
+      <g id="ui-table">
+        <path fill="currentColor" stroke="none" opacity=".15" d="M1.5 2.5h15v5h-15z"/>
+        <rect x="1.5" y="2.5" width="15" height="13"/>
+        <path d="M1.5 7.5h15M1.5 11.5h15M6.5 7.5v8" stroke-width="1"/>
+      </g>
+      <path id="ui-grid" d="M1.5 1.5h6v6h-6zM10.5 1.5h6v6h-6zM1.5 10.5h6v6h-6zM10.5 10.5h6v6h-6z"/>
+      <!-- Птицы для приветствия и компактного переключателя ролей. -->
+      <g id="role-chick">
+        <path d="M31 87C31 55 43 32 72 28Q60 20 63 13Q79 12 86 25Q92 11 107 13Q108 18 99 28C129 35 135 58 135 87C135 121 115 137 81 137C48 137 31 118 31 87Z" fill="#f6cc69"/>
+        <path d="M56 123C53 93 73 84 92 84Q126 84 129 108C119 135 81 143 56 123" fill="#ffeab1" stroke="none"/>
+        <g fill="#333748" stroke="none">
+          <ellipse cx="74" cy="58" rx="5.3" ry="7"/>
+          <ellipse cx="114" cy="56" rx="5.3" ry="7"/>
+        </g>
+        <path d="M84 66Q94 54 105 65Q97 80 84 66Z" fill="#ed8d45" stroke-width="2.8"/>
+      </g>
+      <g id="role-pencil">
+        <path d="M-9 -34Q-9 -40 -3 -40H3Q9 -40 9 -34V26L0 45L-9 26Z" fill="#329689"/>
+        <path d="M-9 -28V-34Q-9 -40 -3 -40H3Q9 -40 9 -34V-28Z" fill="#ea8170"/>
+        <path d="M-9 26H9L0 45Z" fill="#fffdf6"/>
+        <path d="M-4 37H4L0 45Z" stroke="none" fill="#333748"/>
+      </g>
+      <symbol id="role-author" viewBox="0 0 168 154">
+        <g stroke="#333748" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round">
+          <use href="#role-chick"/>
+          <g transform="rotate(7 109 111)">
+            <rect x="78" y="85" width="60" height="54" rx="6" fill="#fffdf6"/>
+            <path d="M91 81V90M107 81V90M123 81V90" fill="none"/>
+            <path d="M90 100H122" stroke-width="3" opacity=".66"/>
+            <path d="M96 125V117H102V125ZM107 125V107H113V125ZM118 125V112H124V125Z" fill="#329689" stroke="none"/>
+          </g>
+          <path d="M139 99C150 102 146 125 134 124C122 122 125 99 139 99Z" fill="#eba34b"/>
+          <g class="role-writing">
+            <use href="#role-pencil" transform="translate(55 89) rotate(-46) scale(.94 1.07)"/>
+            <path d="M33 83Q32 111 56 111C77 111 70 89 58 89L45 89" fill="#eba34b"/>
+          </g>
+        </g>
+      </symbol>
+      <symbol id="role-author-mini" viewBox="0 0 168 154">
+        <g stroke="#333748" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+          <use href="#role-chick"/>
+          <g class="role-writing">
+            <use href="#role-pencil" transform="translate(51 88) rotate(-39) scale(1.24 1.15)"/>
+            <path d="M30 85Q29 113 56 113C76 113 71 90 57 90L45 90" fill="#eba34b"/>
+          </g>
+        </g>
+      </symbol>
+      <symbol id="role-journalist" viewBox="0 0 168 154">
+        <g stroke="#333748" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M28 57Q22 36 27 19L57 34Q77 27 99 34L127 19Q132 35 126 56Q132 69 131 89C130 122 113 137 78 137S25 119 25 88Q25 70 28 57Z" fill="#62b7a5"/>
+          <path d="M47 117Q45 78 76 78T113 121Q100 136 73 135Q54 134 47 117Z" fill="#b6e3d3" stroke="none"/>
+          <path d="M74 56C61 38 32 44 32 69C32 85 43 93 57 93Q65 93 74 98Q81 93 100 92C123 90 129 47 99 46Q82 44 74 56Z" fill="#fffdf6" stroke="none"/>
+          <path d="M63 81L72 74L81 81L72 92Z" fill="#ed8d45" stroke-width="2.6"/>
+          <ellipse cx="57" cy="70" rx="5.6" ry="7" stroke="none" fill="#333748"/>
+          <path d="M46 57Q52 51 58 54" fill="none" stroke-width="3"/>
+          <path d="M32 92Q35 117 51 116Q64 115 60 103Q58 97 47 95" fill="#329689"/>
+          <g class="role-lens">
+            <path d="M113 86L124 130" stroke-width="15"/>
+            <path d="M113 86L124 130" stroke="#eba34b" stroke-width="8"/>
+            <circle cx="107" cy="61" r="29.5" fill="#fffdf6" stroke-width="7.5"/>
+            <path d="M89 56Q92 47 101 45" stroke="#b6e3d3" stroke-width="5" fill="none"/>
+          </g>
+          <ellipse cx="106" cy="62" rx="9" ry="12" fill="#333748" stroke="none"/>
+          <circle cx="109" cy="57" r="3" fill="#fffdf6" stroke="none"/>
+          <path d="M130 81C145 96 144 111 132 116Q119 122 108 118C98 115 99 103 109 101L125 98" fill="#329689"/>
+        </g>
+      </symbol>
+      <g id="role-beret">
+        <path d="M32 88C32 53 50 28 84 28S137 52 137 89C137 121 119 137 85 137C52 137 32 121 32 88Z" fill="#bcafe7"/>
+        <path d="M49 119Q48 88 78 88Q111 88 111 129Q76 144 49 119Z" fill="#e4ddf7" stroke="none"/>
+        <g transform="rotate(-12 76 36)">
+          <path d="M73 21L70 11" stroke-width="8"/>
+          <path d="M38 44Q18 44 29 31C48 10 105 7 123 38Q127 46 116 44Q77 37 38 44Z" fill="#595677"/>
+        </g>
+        <path d="M68 82Q77 70 87 82Q78 95 68 82Z" fill="#ed8d45" stroke-width="2.6"/>
+      </g>
+      <g id="role-square">
+        <path fill="#f6cc69" fill-rule="evenodd" d="M0 0V52H78ZM15 26V40H36Z"/>
+      </g>
+      <symbol id="role-designer" viewBox="0 0 168 154">
+        <g stroke="#333748" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round">
+          <use href="#role-beret"/>
+          <path d="M42 57H73Q75 80 57 80Q41 80 42 57ZM86 57H118Q119 80 102 80Q84 80 86 57Z" fill="#fffdf6"/>
+          <path d="M73 62Q80 58 86 62M118 61L131 57M52 69Q57 62 62 69" fill="none"/>
+          <ellipse cx="99" cy="68" rx="4.6" ry="6.4" fill="#333748" stroke="none"/>
+          <g class="role-measuring">
+            <g transform="translate(47 90) rotate(-10)">
+              <use href="#role-square"/>
+              <path d="M15 51V47M27 51V47M39 51V47M51 51V47" stroke-width="2.6"/>
+            </g>
+            <path d="M43 99C26 96 23 124 42 124Q58 124 53 109Q51 102 43 99Z" fill="#9384d2"/>
+            <path d="M134 92Q134 116 110 117Q93 117 98 104Q101 97 119 98" fill="#9384d2"/>
+          </g>
+        </g>
+      </symbol>
+      <symbol id="role-designer-mini" viewBox="0 0 168 154">
+        <g stroke="#333748" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+          <use href="#role-beret"/>
+          <path d="M49 69Q57 58 65 69" fill="none" stroke-width="6"/>
+          <ellipse cx="100" cy="67" rx="6.3" ry="8" fill="#333748" stroke="none"/>
+          <g class="role-measuring">
+            <use href="#role-square" transform="translate(42 86) rotate(-11) scale(1.06 1.04)"/>
+            <path d="M135 91Q135 118 110 117Q92 117 98 104Q101 97 119 98" fill="#9384d2"/>
+          </g>
+        </g>
+      </symbol>
+    </defs>
+  </svg>
   <div class="app">
 
     <!-- ░░ ХЕДЕР ░░ -->
@@ -32,7 +163,10 @@
         <h1>vizdata</h1>
         <p>визуализируй свои данные</p>
       </div>
-      <a class="home-button" href="../index.html">Проекты</a>
+      <nav class="editor-nav">
+        <a class="home-button" href="../index.html">Проекты</a>
+        <a id="editorHelp" class="home-button" href="./help/index.html#ru/home" target="_blank" rel="noopener">Справка</a>
+      </nav>
       <div class="language-switch" id="langSwitch" role="group" aria-label="Язык интерфейса">
         <button type="button" data-lang="en" lang="en" aria-label="English" aria-pressed="false">ENG</button>
         <button type="button" data-lang="ru" lang="ru" aria-label="Русский" aria-pressed="true">RUS</button>
@@ -45,68 +179,186 @@
 Ваше оформление.</h2>
       <p class="mobile-description">Создавайте диаграммы для статей, отчётов и презентаций прямо в браузере. Загрузите CSV, настройте оформление и сохраните результат в PNG или SVG.</p>
       <div class="mobile-notice">
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        <svg class="ui-icon" viewBox="0 0 18 18" aria-hidden="true"><rect x="1.5" y="2.5" width="15" height="10.5" rx="1"/><path d="M5 16h8M9 13v3"/></svg>
         <div><h3>Редактор работает только на компьютере</h3><p>Откройте этот сайт на ноутбуке или настольном компьютере, чтобы создавать и редактировать диаграммы.</p></div>
       </div>
       <figure class="mobile-preview">
-        <img class="mobile-preview-ru" src="./assets/editor-preview-ru.png" width="3164" height="1940" alt="Редактор диаграмм: русская версия интерфейса" />
-        <img class="mobile-preview-en" src="./assets/editor-preview-en.png" width="3164" height="1940" alt="Редактор диаграмм: английская версия интерфейса" />
+        <img class="mobile-preview-ru" loading="lazy" src="./assets/editor-preview-ru.png?v=2.00-help" width="3164" height="1940" alt="Стартовый экран Vizdata с рейтингами фильмов «Звёздных войн» и свёрнутыми разделами боковых панелей" />
+        <img class="mobile-preview-en" loading="lazy" src="./assets/editor-preview-en.png?v=2.00-help" width="3164" height="1940" alt="Стартовый экран Vizdata с рейтингами фильмов «Звёздных войн» и свёрнутыми разделами боковых панелей" />
         <figcaption>Так выглядит редактор на компьютере</figcaption>
       </figure>
       <div class="mobile-features">
-        <div><h3>От таблицы к диаграмме</h3><p>Столбцы, линии, области, точки и тепловые карты — выбирайте подходящий способ показать данные.</p></div>
+        <div><h3>От таблицы к диаграмме</h3><p>Укажите, что хотите показать, и мастер предложит подходящие диаграммы. Чтобы сравнить рост и спад, выделите отрицательные значения цветом на столбчатой, брусковой или леденцовой диаграмме.</p></div>
         <div><h3>Оформление под вашу задачу</h3><p>Настраивайте шрифты, цвета, оси, подписи и размеры. Сохраняйте проекты, чтобы продолжить позже.</p></div>
       </div>
-      <a class="mobile-github" href="https://github.com/datavizru/datavizru.github.io">О проекте на GitHub <span aria-hidden="true">↗</span></a>
-      <p class="mobile-credit">Бесплатный проект с открытым исходным кодом · MIT</p>
+      <a class="mobile-github" href="https://github.com/datavizru/datavizru.github.io">О проекте на GitHub <svg class="ui-icon" viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 14.5l11-11M4.5 3.5h10v10"/></svg></a>
+      <p class="mobile-credit">Бесплатный проект с открытым исходным кодом (MIT)<br>Разработано с помощью ИИ</p>
     </section>
 
     <!-- ░░ ЛЕВАЯ ПАНЕЛЬ ░░ -->
     <aside class="side left">
+      <div id="roleSwitcher">
+        <div class="role-avatars" role="group" aria-label="Выбор роли">
+          <button type="button" data-role="author" aria-label="Автор" aria-pressed="false">
+            <svg viewBox="0 0 168 154" aria-hidden="true"><use href="#role-author-mini"/></svg>
+            <span aria-hidden="true">Автор</span>
+          </button>
+          <button type="button" data-role="journalist" aria-label="Дата-журналист" aria-pressed="false">
+            <svg viewBox="0 0 168 154" aria-hidden="true"><use href="#role-journalist"/></svg>
+            <span aria-hidden="true">Дата-журналист</span>
+          </button>
+          <button type="button" data-role="designer" aria-label="Информационный дизайнер" aria-pressed="false">
+            <svg viewBox="0 0 168 154" aria-hidden="true"><use href="#role-designer-mini"/></svg>
+            <span aria-hidden="true">Информационный дизайнер</span>
+          </button>
+        </div>
+        <div class="role-caption">
+          <strong aria-live="polite" aria-atomic="true">
+            <span data-role-name="author">Автор</span>
+            <span data-role-name="journalist" hidden>Дата-журналист</span>
+            <span data-role-name="designer" hidden>Информационный дизайнер</span>
+          </strong>
+          <button type="button" id="roleHelp" aria-label="Сравнить роли" title="Сравнить роли" aria-haspopup="dialog" aria-controls="roleDialog">
+            <svg class="ui-icon" viewBox="0 0 18 18" aria-hidden="true">
+              <circle cx="9" cy="9" r="7.5"/>
+              <path d="M6.6 6.8a2.4 2.4 0 1 1 3.6 2.1Q9 9.5 9 10.6M9 13v.15"/>
+            </svg>
+          </button>
+        </div>
+      </div>
 
-      <div class="section" id="leftSec-chart-type">
-        <p class="title">Тип диаграммы</p>
+      <div class="section" id="leftSec-chart-type" data-help="select">
+        <p class="title">
+          <svg class="panel-section-icon" viewBox="0 0 18 18" aria-hidden="true">
+            <path fill="currentColor" stroke="none" d="M3.2 7h1.6v7H3.2zM8.2 2h1.6v12H8.2zM13.2 5h1.6v9h-1.6z"/>
+            <path d="M1.5 16.5h15"/>
+          </svg>
+          Диаграммы
+        </p>
+        <button type="button" class="btn" id="chartGuideBtn" aria-haspopup="dialog" aria-controls="chartGuideDialog">
+          <svg class="ui-icon" viewBox="0 0 18 18" aria-hidden="true">
+            <circle cx="9" cy="9" r="7.5"/>
+            <path d="M12.5 5.5l-2 5-5 2 2-5z" stroke-width="1"/>
+            <path d="M12.5 5.5l-2 5-3-3z" stroke="none" fill="currentColor"/>
+          </svg>
+          <span>Помощь с выбором</span>
+        </button>
         <div class="field">
           <label for="chartType">Вид графика</label>
-          <select id="chartType">
+          <select id="chartType" class="chart-select">
+            <option value="barSimple">Столбчатая</option>
             <option value="bar">Столбчатая с группировкой</option>
             <option value="barStack">Столбчатая с накоплением</option>
-            <option value="barStackNorm">Столбчатая нормированая</option>
+            <option value="barStackNorm">Столбчатая нормированная</option>
+            <option value="bullet">Столбчатая с наложением (Bullet)</option>
+            <hr />
+            <option value="barhSimple">Брусковая</option>
             <option value="barh">Брусковая с группировкой</option>
             <option value="barhStack">Брусковая с накоплением</option>
             <option value="barhStackNorm">Брусковая нормированная</option>
+            <option value="bulletH">Брусковая с наложением (Bullet)</option>
+            <hr />
+            <option value="dumbbellH">Гантельная горизонтальная</option>
+            <option value="dumbbell">Гантельная вертикальная</option>
+            <hr />
             <option value="lollipopH">Леденцовая горизонтальная</option>
             <option value="lollipop">Леденцовая вертикальная</option>
+            <hr />
             <option value="line">Линейный график</option>
             <option value="lineStepBefore">Ступенчатый график (до значения)</option>
             <option value="lineStepAfter">Ступенчатый график (после значения)</option>
             <option value="area">Площадная с накоплением</option>
+            <hr />
             <option value="point">Точечная</option>
+            <option value="bubble">Пузырьковая</option>
+            <hr />
             <option value="heatmap">Тепловая карта</option>
+            <option value="histogram">Гистограмма</option>
           </select>
+        </div>
+        <a class="context-help" id="chartHelp" target="_blank" rel="noopener" hidden></a>
+        <div class="field" id="datasetField" data-min-role="designer">
+          <label for="dataset">Примеры</label>
+          <select id="dataset" class="chart-select"></select>
         </div>
       </div>
 
-      <div class="section" id="leftSec-data">
-        <p class="title">Данные</p>
-        <div class="field">
-          <label for="dataset">Примеры</label>
-          <select id="dataset"></select>
-        </div>
+      <div class="section" id="leftSec-data" data-help="dataStart">
+        <p class="title">
+          <svg class="panel-section-icon" viewBox="0 0 18 18" aria-hidden="true">
+            <use href="#ui-table"/>
+          </svg>
+          Данные
+        </p>
+        <p class="panel-note" id="csvTableHelp">Загрузите CSV или вставьте новую таблицу. Здесь можно редактировать столбцы, строки и ячейки, сортировать данные по столбцу и преобразовать таблицу в плоскую.</p>
+        <button type="button" class="btn primary" id="csvImportBtn" aria-describedby="csvTableHelp" aria-haspopup="dialog" aria-controls="csvTablePreviewDialog">Загрузить CSV</button>
+        <button type="button" class="btn" id="csvTablePreviewBtn" aria-describedby="csvTableHelp" aria-haspopup="dialog" aria-controls="csvTablePreviewDialog">Таблица</button>
+        <div class="file-name" id="csvName"></div>
         <p class="panel-sub panel-sub--gap">Сопоставление полей</p>
+        <a class="context-help" data-topic="mapping" target="_blank" rel="noopener">Как заполнить поля</a>
+        <div class="field" id="pairModeRow" hidden>
+          <label for="pairMode">Где находятся ряды</label>
+          <select id="pairMode">
+            <option value="series">В одном столбце</option>
+            <option value="columns">В отдельных столбцах</option>
+          </select>
+        </div>
         <div class="row" style="gap:8px;">
           <div style="flex:1;">
-            <label id="fieldXLabel" class="panel-field-label" style="display:block;margin:0 0 4px;">Ось X / категория</label>
+            <label id="fieldXLabel" for="fieldX" class="panel-field-label" style="display:block;margin:0 0 4px;">Ось X / категория</label>
             <select id="fieldX"></select>
           </div>
           <div style="flex:1;">
-            <label id="fieldYLabel" class="panel-field-label" style="display:block;margin:0 0 4px;">Ось Y / значение</label>
+            <label id="fieldYLabel" for="fieldY" class="panel-field-label" style="display:block;margin:0 0 4px;">Ось Y / значение</label>
             <select id="fieldY"></select>
           </div>
         </div>
         <div class="field" style="margin-top:8px;">
-          <label id="fieldSeriesLabel">Ряд / серия (цвет)</label>
+          <label id="fieldSeriesLabel" for="fieldSeries">Ряд / серия (цвет)</label>
           <select id="fieldSeries"></select>
+        </div>
+        <div id="histogramFields" hidden>
+          <div class="field">
+            <label for="fieldHistogram">Столбец с наблюдениями</label>
+            <select id="fieldHistogram"></select>
+          </div>
+          <div class="field">
+            <label for="histogramMode">Как задать интервалы</label>
+            <select id="histogramMode">
+              <option value="count">По количеству</option>
+              <option value="width">По ширине</option>
+              <option value="manual">Вручную</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="histogramCount">Число интервалов</label>
+            <input id="histogramCount" type="number" min="1" max="500" step="1" />
+          </div>
+          <div class="field" hidden>
+            <label for="histogramWidth">Ширина интервала</label>
+            <input id="histogramWidth" type="text" inputmode="decimal" />
+          </div>
+          <div class="field" hidden>
+            <label for="histogramBounds">Границы интервалов</label>
+            <textarea id="histogramBounds" rows="3" placeholder="0; 15; 30; 60; 90" aria-describedby="histogramBoundsHelp"></textarea>
+            <p class="panel-note" id="histogramBoundsHelp">Укажите границы по возрастанию через точку с запятой или с новой строки.</p>
+            <div class="row"><label for="histogramDensity">Учитывать ширину при расчёте высоты</label><span class="switch"><input type="checkbox" id="histogramDensity" /><span class="track"></span></span></div>
+            <p class="panel-note">Для интервалов разной ширины можно разделить число наблюдений на ширину. Тогда количество покажет площадь столбца.</p>
+          </div>
+          <p class="panel-note" id="histogramStatus" role="status"></p>
+          <p class="panel-note">Значение на границе попадает в правый интервал. Последний интервал включает обе границы.</p>
+        </div>
+        <div id="pairFields" hidden>
+          <div class="field">
+            <label for="pairFirst">Первый ряд</label>
+            <select id="pairFirst"></select>
+          </div>
+          <div class="field">
+            <label for="pairSecond">Второй ряд</label>
+            <select id="pairSecond"></select>
+          </div>
+          <button type="button" class="btn" id="pairSwap">Поменять ряды местами</button>
+          <p class="panel-note" id="pairHint" role="status" hidden></p>
         </div>
         <div class="field">
           <label for="facetMode">Фасетирование</label>
@@ -117,6 +369,7 @@
           </select>
         </div>
         <div id="facetFields" hidden>
+          <a class="context-help" data-topic="facets" target="_blank" rel="noopener">Как настроить фасеты</a>
           <div class="field">
             <label id="facetColumnLabel" for="facetColumn">Поле фасетирования</label>
             <select id="facetColumn"></select>
@@ -137,6 +390,10 @@
           <label>Подпись точки (имя)</label>
           <select id="fieldPointLabel"></select>
         </div>
+        <div class="field" id="fieldSizeRow" hidden>
+          <label for="fieldSize">Размер (площадь круга)</label>
+          <select id="fieldSize"></select>
+        </div>
         <div class="field" id="lineMissingValuesRow" hidden>
           <label for="lineMissingValues">Пропуски в линии</label>
           <select id="lineMissingValues">
@@ -151,112 +408,84 @@
             <option value="ru-RU">Русская (Россия)</option>
           </select>
         </div>
-        <p class="panel-sub panel-sub--gap">Файл CSV</p>
-        <p class="panel-note" id="csvPreparationHint">Перед загрузкой CSV в проект данные можно отсортировать и отфильтровать в редакторе таблиц.</p>
-        <div class="row" style="gap:8px;">
-          <div style="flex:1;">
-            <label class="panel-field-label" style="display:block;margin:0 0 4px;">Разделитель полей</label>
-            <select id="csvDelimiter">
-              <option value=",">Запятая (,)</option>
-              <option value=";">Точка с запятой (;)</option>
-              <option value="	">Табуляция</option>
-              <option value="|">Вертикальная черта (|)</option>
-            </select>
-          </div>
-          <div style="flex:1;">
-            <label class="panel-field-label" style="display:block;margin:0 0 4px;">Дес. разделитель</label>
-            <select id="csvDecimal">
-              <option value="">По локали данных</option>
-              <option value=".">Точка (1.25)</option>
-              <option value=",">Запятая (1,25)</option>
-            </select>
-          </div>
-        </div>
-        <div class="btn-grid" style="margin-top:8px;">
-          <button type="button" class="btn" id="csvBtn" aria-describedby="csvPreparationHint">Загрузить CSV…</button>
-          <button type="button" class="btn" id="csvExportBtn">Скачать CSV</button>
-        </div>
-        <input type="file" id="csvFile" accept=".csv,text/csv" class="hidden" />
-        <div class="file-name" id="csvName"></div>
-        <button type="button" class="btn csv-matrix-button" id="csvTablePreviewBtn" aria-haspopup="dialog">Предпросмотр таблицы</button>
-        <button type="button" class="btn csv-matrix-button" id="csvMatrixBtn" aria-haspopup="dialog">В плоскую таблицу…</button>
       </div>
 
-      <div class="section" id="leftSec-text">
-        <p class="title">Текст</p>
-        <ul class="text-char-hint" id="textCharHint"></ul>
-        <div class="text-char-btns" id="textCharBtns"></div>
+      <div class="section" id="leftSec-text" data-help="text">
+        <p class="title">
+          <svg class="panel-section-icon" viewBox="0 0 18 18" aria-hidden="true">
+            <path d="M1.5 3H13" stroke-width="1.65"/>
+            <path d="M1.5 7.5h15M1.5 11.5h15M1.5 15.5H11"/>
+          </svg>
+          Текст
+        </p>
+        <p class="panel-sub panel-sub--gap" id="textCharTitle">Специальные символы</p>
+        <table class="text-char-table" id="textCharHint" aria-labelledby="textCharTitle">
+          <tbody id="textCharBtns"></tbody>
+        </table>
+        <div id="textCharStatus" role="status"></div>
+        <p class="panel-sub panel-sub--gap" id="typographTitle">Типограф</p>
+        <div id="typographPanel" role="group" aria-labelledby="typographTitle">
+          <p class="panel-note">
+            <span id="typographLocaleHint">Правила зависят от локали в разделе «Данные».</span>
+            <span class="data-locale-row">
+              <select id="typographLocale" class="data-locale-picker" aria-label="Изменить локаль" aria-describedby="typographLocaleHint"></select>
+              <span aria-hidden="true">Изменить локаль</span>
+            </span>
+          </p>
+          <a class="context-help" data-topic="typograph" target="_blank" rel="noopener">Как настроить типограф</a>
+          <div id="typographRules">
+            <p class="panel-note" role="status">Загружаем правила…</p>
+          </div>
+        </div>
         <p class="panel-sub panel-sub--gap">Заголовок и подзаголовок</p>
-        <div class="field"><label for="title">Заголовок</label><textarea id="title" class="text-input" rows="10"></textarea></div>
+        <div class="field"><label for="title">Заголовок</label><textarea id="title" class="text-input" rows="10" placeholder="Введите заголовок"></textarea></div>
         <div class="row"><label style="flex:1;">Выравнивание</label><select data-path="style.text.title.align" data-type="text" style="flex:1;"><option value="left">Слева</option><option value="center">По центру</option><option value="right">Справа</option></select></div>
-        <div class="field"><label for="subtitle">Подзаголовок</label><textarea id="subtitle" class="text-input" rows="10"></textarea></div>
+        <div class="field"><label for="subtitle">Подзаголовок</label><textarea id="subtitle" class="text-input" rows="10" placeholder="Введите подзаголовок"></textarea></div>
         <div class="row"><label style="flex:1;">Выравнивание</label><select data-path="style.text.subtitle.align" data-type="text" style="flex:1;"><option value="left">Слева</option><option value="center">По центру</option><option value="right">Справа</option></select></div>
         <div id="facetTexts" hidden>
           <div class="field"><label id="facetColumnFormatLabel" for="facetColumnFormat">Формат заголовка фасета</label>
-            <input id="facetColumnFormat" type="text" data-path="facets.columnFormat" data-type="text" />
+            <input id="facetColumnFormat" class="text-input" type="text" data-path="facets.columnFormat" data-type="text" />
           </div>
           <div class="field" id="facetRowFormatField"><label for="facetRowFormat">Формат заголовка строки</label>
-            <input id="facetRowFormat" type="text" data-path="facets.rowFormat" data-type="text" />
+            <input id="facetRowFormat" class="text-input" type="text" data-path="facets.rowFormat" data-type="text" />
           </div>
           <button type="button" class="btn" id="facetEdit" aria-haspopup="dialog">Редактировать заголовки…</button>
         </div>
-        <p class="panel-sub panel-sub--gap">Легенда</p>
-        <div class="field"><label for="legendTitle">Заголовок легенды</label><textarea id="legendTitle" class="text-input" rows="10" placeholder="пусто — без заголовка"></textarea></div>
         <p class="panel-sub panel-sub--gap">Заголовки осей</p>
         <div class="row" style="gap:8px;align-items:flex-end;">
           <div style="flex:1;min-width:0;">
-            <label class="panel-field-label" style="display:block;margin:0 0 4px;">Заголовок оси X</label>
-            <input type="text" id="axisTitleX" class="text-input" placeholder="пусто — без подписи" />
+            <label for="axisTitleX" class="panel-field-label" style="display:block;margin:0 0 4px;">Заголовок оси X</label>
+            <input type="text" id="axisTitleX" class="text-input" placeholder="Ось X" />
           </div>
           <div style="flex:1;min-width:0;">
-            <label class="panel-field-label" style="display:block;margin:0 0 4px;">Заголовок оси Y</label>
-            <input type="text" id="axisTitleY" class="text-input" placeholder="пусто — без подписи" />
+            <label for="axisTitleY" class="panel-field-label" style="display:block;margin:0 0 4px;">Заголовок оси Y</label>
+            <input type="text" id="axisTitleY" class="text-input" placeholder="Ось Y" />
           </div>
-          <button type="button" class="btn icon" id="btnResetAxisTitles" title="Вернуть имена столбцов" aria-label="Вернуть имена столбцов" style="flex:none;margin-bottom:0;">↺</button>
-        </div>
-        <p class="panel-sub panel-sub--gap">Числовой формат</p>
-        <div class="field"><label for="axisThousands">Разряды на осях</label>
-          <select id="axisThousands" data-path="style.axisNumberFormat.separator" data-type="text">
-            <option value="none">Без разделителя (12345)</option>
-            <option value="auto">Авто (по локали данных)</option>
-            <option value="space">Пробел (12 345)</option>
-            <option value="nbsp">Неразрывный пробел</option>
-            <option value="narrow">Узкий неразрывный пробел</option>
-            <option value="comma">Запятая (12,345)</option>
-            <option value="dot">Точка (12.345)</option>
-          </select>
-        </div>
-        <div class="field"><label for="axisDecimal">Дробная часть на осях</label>
-          <select id="axisDecimal" data-path="style.axisNumberFormat.decimal" data-type="text">
-            <option value=",">Запятая (1,25)</option><option value=".">Точка (1.25)</option>
-          </select>
-        </div>
-        <div class="field"><label for="valueThousands">Разряды в подписях значений</label>
-          <select id="valueThousands" data-path="style.valueLabels.numberFormat.separator" data-type="text">
-            <option value="none">Без разделителя (12345)</option>
-            <option value="auto">Авто (по локали данных)</option>
-            <option value="space">Пробел (12 345)</option>
-            <option value="nbsp">Неразрывный пробел</option>
-            <option value="narrow">Узкий неразрывный пробел</option>
-            <option value="comma">Запятая (12,345)</option>
-            <option value="dot">Точка (12.345)</option>
-          </select>
-        </div>
-        <div class="field"><label for="valueDecimal">Дробная часть в подписях значений</label>
-          <select id="valueDecimal" data-path="style.valueLabels.numberFormat.decimal" data-type="text">
-            <option value=",">Запятая (1,25)</option><option value=".">Точка (1.25)</option>
-          </select>
+          <button type="button" class="btn icon" id="btnResetAxisTitles" title="Вернуть имена столбцов" aria-label="Вернуть имена столбцов" style="flex:none;margin-bottom:0;"><svg class="ui-icon" viewBox="0 0 18 18" aria-hidden="true"><use href="#ui-reset"/></svg></button>
         </div>
         <p class="panel-sub panel-sub--gap">Подписи внизу</p>
-        <div class="field"><label for="comment">Комментарий под диаграммой</label><textarea id="comment" class="text-input" rows="10" placeholder="Необязательно"></textarea></div>
+        <div class="field"><label for="comment">Комментарий под диаграммой</label><textarea id="comment" class="text-input" rows="10" placeholder="Введите комментарий"></textarea></div>
         <div class="row"><label style="flex:1;">Выравнивание</label><select data-path="style.text.comment.align" data-type="text" style="flex:1;"><option value="left">Слева</option><option value="center">По центру</option><option value="right">Справа</option></select></div>
-        <div class="field"><label for="footSrc">Футер · источники</label><textarea id="footSrc" class="text-input" rows="10"></textarea></div>
-        <div class="field"><label for="footCopy">Футер · копирайт</label><textarea id="footCopy" class="text-input" rows="10"></textarea></div>
+        <div class="field"><label for="footSrc">Источники в футере</label><textarea id="footSrc" class="text-input" rows="10" placeholder="Укажите источники"></textarea></div>
+        <div class="field">
+          <div class="row copyright-heading">
+            <label for="footCopy">Копирайт в футере</label>
+            <button type="button" class="btn" id="insertCopyright" title="Вставить знак копирайта" aria-label="Вставить знак копирайта">©</button>
+          </div>
+          <textarea id="footCopy" class="text-input" rows="10" placeholder="Введите копирайт"></textarea>
+        </div>
         <div class="row"><label style="flex:1;">Выравнивание футера</label><select data-path="style.text.footer.align" data-type="text" style="flex:1;"><option value="left">Слева</option><option value="center">По центру</option><option value="right">Справа</option></select></div>
+        <button type="button" class="btn panel-section-action" id="clearTexts" aria-haspopup="dialog" aria-controls="clearTextsDialog">Сбросить тексты</button>
       </div>
 
-      <div class="section" id="leftSec-export">
-        <p class="title">Экспорт</p>
+      <div class="section" id="leftSec-export" data-help="export">
+        <p class="title">
+          <svg class="panel-section-icon" viewBox="0 0 18 18" aria-hidden="true">
+            <path d="M9 1.5v10M5 7.5l4 4 4-4"/>
+            <path d="M1.5 11v3A1.5 1.5 0 0 0 3 15.5h12a1.5 1.5 0 0 0 1.5-1.5v-3"/>
+          </svg>
+          Экспорт
+        </p>
         <div class="btn-grid-3">
           <button class="btn" id="png2">PNG 2×</button>
           <button class="btn" id="png4">PNG 4×</button>
@@ -274,24 +503,61 @@
         <p class="panel-note" id="svgSimplifyHint" hidden>Для графических редакторов. Текст остаётся редактируемым. Шрифты не встраиваются, поэтому их нужно установить на компьютере.</p>
       </div>
 
-      <div class="section" id="leftSec-project">
-        <p class="title">Проект</p>
+      <div class="section" id="leftSec-project" data-help="project">
+        <p class="title">
+          <svg class="panel-section-icon" viewBox="0 0 18 18" aria-hidden="true">
+            <path d="M1.5 4a1.5 1.5 0 0 1 1.5-1.5h4l2 2h6A1.5 1.5 0 0 1 16.5 6v8a1.5 1.5 0 0 1-1.5 1.5H3A1.5 1.5 0 0 1 1.5 14Z"/>
+            <path d="M1.5 7.5h15" stroke-width="0.95"/>
+          </svg>
+          Проект
+        </p>
         <div class="btn-grid">
           <button class="btn primary" id="saveJson">Сохранить</button>
           <button class="btn" id="loadBtn">Загрузить</button>
         </div>
         <input type="file" id="loadJson" accept=".json,application/json" class="hidden" />
       </div>
+
+      <section class="shortcut-help" aria-labelledby="shortcutTitle">
+        <h2 id="shortcutTitle">
+          <svg class="ui-icon" viewBox="0 0 18 18" aria-hidden="true"><use href="#ui-keyboard"/></svg>
+          Горячие клавиши
+        </h2>
+        <dl>
+          <dt>Свернуть всё</dt><dd><kbd data-mac="⌥ ↑">Alt + ↑</kbd></dd>
+          <dt>Развернуть всё</dt><dd><kbd data-mac="⌥ ↓">Alt + ↓</kbd></dd>
+          <dt>Отменить</dt><dd><kbd data-mac="⌘ Z">Ctrl + Z</kbd></dd>
+          <dt>Повторить</dt>
+          <dd><span data-mac=""><kbd>Ctrl + Y</kbd> / </span><kbd data-mac="⌘ ⇧ Z">Ctrl + Shift + Z</kbd></dd>
+          <dt>Масштаб холста</dt><dd><kbd data-mac="⌘">Ctrl</kbd> + <span>колесо</span></dd>
+          <dt>Сдвиг холста</dt><dd><kbd>Пробел</kbd> + <span>мышь</span></dd>
+        </dl>
+        <a class="context-help" data-topic="shortcuts" target="_blank" rel="noopener">Все горячие клавиши</a>
+      </section>
     </aside>
 
     <!-- ░░ КОНТЕНТ ░░ -->
     <main class="content">
-      <div class="zoom-controls">
-        <button id="zoomOut" title="Уменьшить (−10%). Масштаб колесом: ⌘/Ctrl + прокрутка или pinch на трекпаде">−</button>
-        <span class="zlabel" id="zoomLabel" title="Сбросить до 100%">100%</span>
-        <button id="zoomIn" title="Увеличить (+10%). Масштаб колесом: ⌘/Ctrl + прокрутка или pinch на трекпаде">+</button>
-        <span class="zsep"></span>
-        <button id="zoomReset" title="Сбросить до 100%">⟲</button>
+      <div class="canvas-controls history-buttons" role="group" aria-label="История проекта">
+        <button type="button" id="projectUndo" title="Отменить действие (Ctrl+Z / ⌘Z)" aria-label="Отменить действие" aria-keyshortcuts="Control+z Meta+z" disabled>
+          <svg class="ui-icon" viewBox="0 0 18 18" aria-hidden="true"><use href="#ui-undo"/></svg>
+        </button>
+        <button type="button" id="projectRedo" title="Повторить действие (Ctrl+Y / Ctrl+Shift+Z / ⌘⇧Z)" aria-label="Повторить действие" aria-keyshortcuts="Control+y Control+Shift+z Meta+Shift+z" disabled>
+          <svg class="ui-icon" viewBox="0 0 18 18" aria-hidden="true"><use href="#ui-undo" transform="translate(18 0) scale(-1 1)"/></svg>
+        </button>
+      </div>
+      <div class="canvas-controls zoom-controls" role="group" aria-label="Масштаб холста">
+        <button type="button" id="zoomOut" aria-label="Уменьшить" title="Уменьшить (−10%). Масштаб колесом: ⌘/Ctrl + прокрутка или pinch на трекпаде"><svg class="ui-icon" viewBox="0 0 18 18" aria-hidden="true"><use href="#ui-minus"/></svg></button>
+        <button type="button" class="zlabel" id="zoomLabel" title="Сбросить до 100%">100%</button>
+        <button type="button" id="zoomIn" aria-label="Увеличить" title="Увеличить (+10%). Масштаб колесом: ⌘/Ctrl + прокрутка или pinch на трекпаде"><svg class="ui-icon" viewBox="0 0 18 18" aria-hidden="true"><use href="#ui-plus"/></svg></button>
+        <span class="zsep" aria-hidden="true"></span>
+        <button type="button" id="zoomFit" aria-label="Вписать в экран" title="Вписать в экран">
+          <svg class="ui-icon" viewBox="0 0 18 18" aria-hidden="true">
+            <path d="M6 1.5H1.5V6M12 1.5h4.5V6M1.5 12v4.5H6M16.5 12v4.5H12"/>
+            <rect x="4.5" y="5.5" width="9" height="7" stroke-width="1"/>
+          </svg>
+        </button>
+        <button type="button" id="zoomReset" aria-label="Сбросить до 100%" title="Сбросить до 100%"><svg class="ui-icon" viewBox="0 0 18 18" aria-hidden="true"><use href="#ui-reset"/></svg></button>
       </div>
       <div class="viewport">
         <div class="stage">
@@ -313,69 +579,101 @@
     <!-- ░░ ПРАВАЯ ПАНЕЛЬ ░░ -->
     <aside class="side right">
 
-      <div class="section right-panel-jump" id="rightPanelJumpSection">
-        <label for="rightPanelJump" class="panel-field-label" style="display:block;margin:0 0 6px;">Раздел панели</label>
-        <select id="rightPanelJump" title="Быстрый переход к разделу оформления">
-          <option value="">— перейти к разделу —</option>
+      <div class="section right-panel-jump" id="rightPanelJumpSection" data-min-role="journalist">
+        <select id="rightPanelJump" aria-label="Найти раздел">
+          <option value="">Найти раздел</option>
         </select>
       </div>
 
-      <div class="section" id="rightSec-template">
-        <p class="title">Шаблон оформления</p>
-        <div class="field">
-          <select id="templateSelect"><option value="">— выберите шаблон —</option></select>
-        </div>
-        <div class="tpl-actions">
-          <button class="btn" id="tplSave">Сохранить</button>
-          <button class="btn" id="tplImport">Импорт…</button>
-          <button class="btn icon" id="tplReset" title="Сбросить оформление">⟲</button>
-        </div>
-        <input type="file" id="tplFile" accept=".json,application/json" class="hidden" />
-        <p class="panel-note" style="margin-top:6px;" data-i18n-html="note.templates">
-          Новый файл в <code>templates/</code> → в папке <code>vizdata/</code>:
-          <code>python3 gen-templates-manifest.py</code>
-          (или <code>node gen-templates-manifest.mjs</code>), затем обновите страницу.
+      <div class="section" id="rightSec-template" data-help="templates">
+        <p class="title">
+          <svg class="panel-section-icon" viewBox="0 0 18 18" aria-hidden="true">
+            <rect x="1.5" y="2.5" width="12" height="5" rx="1"/>
+            <path d="M13.5 5h1.75a1.25 1.25 0 0 1 1.25 1.25v2c0 .63-.36 1.07-1 1.22l-7.5 1.7V13"/>
+            <rect x="6.5" y="12.5" width="3" height="4.5" rx=".6" fill="currentColor" stroke="none"/>
+          </svg>
+          Шаблон оформления
         </p>
-        <div class="file-name" id="tplNote"></div>
+        <div class="tpl-actions">
+          <select id="templateSelect" aria-label="Шаблон оформления"><option value="">— выберите шаблон —</option></select>
+          <button class="btn primary" id="tplSave" data-min-role="designer">Сохранить</button>
+          <button class="btn" id="tplImport" data-min-role="journalist">Импорт…</button>
+          <button class="btn icon" id="tplReset" aria-label="Сбросить оформление" title="Сбросить оформление"><svg class="ui-icon" viewBox="0 0 18 18" aria-hidden="true"><use href="#ui-reset"/></svg></button>
+        </div>
+        <div id="tplImportHelp" data-min-role="journalist">
+          <input type="file" id="tplFile" accept=".json,application/json" class="hidden" />
+          <p class="panel-note" style="margin-top:6px;" data-i18n-html="note.templates">
+            Для загрузки готового шаблона нажмите «Импорт…» и выберите JSON. Как добавить шаблон в список при запуске, описано в <a href="./help/index.html#ru/templates/s3" target="_blank" rel="noopener">руководстве</a>.
+          </p>
+          <div class="file-name" id="tplNote"></div>
+        </div>
       </div>
 
-      <div class="section" id="rightSec-workspace-bg">
-        <p class="title">Фон холста</p>
+      <div class="section" id="rightSec-workspace-bg" data-min-role="designer" data-help="background">
+        <p class="title">
+          <svg class="panel-section-icon" viewBox="0 0 18 18" aria-hidden="true">
+            <path d="M1.5 6.5l5-5M1.5 11.5l3.25-3.25m3.5-3.5 3.25-3.25M1.5 16.5l3.25-3.25m8.5-8.5 3.25-3.25" stroke-width="1.05"/>
+            <rect x="6.5" y="6.5" width="10" height="10"/>
+          </svg>
+          Фон холста
+        </p>
         <p class="panel-note">Заливка области позади фрейма диаграммы (не входит в экспорт).</p>
         <div class="row"><label>Цвет</label>
           <input type="color" id="workspaceBgColor" />
-          <input type="number" class="op" id="workspaceBgOpacity" title="Прозрачность" min="0" max="1" step="0.05" />
+          <span class="unit-field" data-unit="%"><input type="number" class="op" id="workspaceBgOpacity" title="Прозрачность" min="0" max="100" step="1" /></span>
         </div>
       </div>
 
-      <div class="section" id="rightSec-doc-grid">
-        <p class="title">Сетка документа</p>
+      <div class="section" id="rightSec-doc-grid" data-min-role="designer" data-help="docgrid">
+        <p class="title">
+          <svg class="panel-section-icon" viewBox="0 0 18 18" aria-hidden="true">
+            <rect x="1.5" y="1.5" width="15" height="15" stroke-width="1.05"/>
+            <path d="M6.5 2v14m5-14v14M2 6.5h14M2 11.5h14" stroke-width="0.9"/>
+          </svg>
+          Сетка документа
+        </p>
         <div class="row"><label>Показывать</label>
           <span class="switch"><input type="checkbox" id="docGridShow" data-path="docGrid.show" data-type="bool" /><span class="track"></span></span>
         </div>
         <div class="row"><label>Цвет</label>
           <input type="color" id="docGridColor" data-path="docGrid.color" data-type="text" />
-          <input type="number" class="op" id="docGridOpacity" title="Прозрачность" data-path="docGrid.opacity" data-type="num" min="0" max="1" step="0.05" />
+          <span class="unit-field" data-unit="%"><input type="number" class="op" id="docGridOpacity" title="Прозрачность" data-path="docGrid.opacity" data-type="opacity" min="0" max="100" step="1" /></span>
         </div>
-        <div class="row"><label>Ячейка, px</label><input type="number" id="docGridCell" data-path="docGrid.cellSize" data-type="num" min="2" max="200" step="1" /></div>
+        <div class="row"><label>Ячейка</label><span class="unit-field" data-unit="px"><input type="number" id="docGridCell" data-path="docGrid.cellSize" data-type="num" min="2" max="200" step="1" /></span></div>
       </div>
 
-      <div class="section" id="rightSec-size">
-        <p class="title">Размер</p>
-        <div class="row"><label>Ширина файла, px</label><input type="number" id="width" min="120" max="2000" step="10" /></div>
-        <div class="row"><label>Высота файла, px</label><input type="number" id="height" min="120" max="2000" step="10" /></div>
+      <div class="section" id="rightSec-size" data-help="size">
+        <p class="title">
+          <svg class="panel-section-icon" viewBox="0 0 18 18" aria-hidden="true">
+            <path d="M2.5 7V2.5H7M11 15.5h4.5V11M2.5 15.5l13-13M2.5 10.5v5h5m3-13h5v5"/>
+          </svg>
+          Размер
+        </p>
+        <div class="row"><label>Ширина файла</label><span class="unit-field" data-unit="px"><input type="number" id="width" min="120" max="2000" step="10" /></span></div>
+        <div class="row"><label>Высота файла</label><span class="unit-field" data-unit="px"><input type="number" id="height" min="120" max="2000" step="10" /></span></div>
       </div>
 
-      <div class="section" id="rightSec-chart-padding">
-        <p class="title">Поля диаграммы</p>
-        <div class="row"><label>Верхнее, px</label><input type="number" id="padChartTop" min="0" max="200" step="1" /></div>
-        <div class="row"><label>Нижнее, px</label><input type="number" id="padChartBottom" min="0" max="200" step="1" /></div>
-        <div class="row"><label>Левое, px</label><input type="number" id="padChartLeft" min="0" max="200" step="1" /></div>
-        <div class="row"><label>Правое, px</label><input type="number" id="padChartRight" min="0" max="200" step="1" /></div>
+      <div class="section" id="rightSec-chart-padding" data-min-role="designer" data-help="padding">
+        <p class="title">
+          <svg class="panel-section-icon" viewBox="0 0 18 18" aria-hidden="true">
+            <rect x="1.5" y="1.5" width="15" height="15"/>
+            <rect x="5.5" y="5.5" width="7" height="7" fill="currentColor" fill-opacity=".12" stroke-width="0.95"/>
+          </svg>
+          Поля диаграммы
+        </p>
+        <div class="row"><label>Верхнее</label><span class="unit-field" data-unit="px"><input type="number" id="padChartTop" min="0" max="200" step="1" /></span></div>
+        <div class="row"><label>Нижнее</label><span class="unit-field" data-unit="px"><input type="number" id="padChartBottom" min="0" max="200" step="1" /></span></div>
+        <div class="row"><label>Левое</label><span class="unit-field" data-unit="px"><input type="number" id="padChartLeft" min="0" max="200" step="1" /></span></div>
+        <div class="row"><label>Правое</label><span class="unit-field" data-unit="px"><input type="number" id="padChartRight" min="0" max="200" step="1" /></span></div>
       </div>
 
-      <div class="section" id="rightSec-facets" hidden>
-        <p class="title">Фасеты</p>
+      <div class="section" id="rightSec-facets" data-min-role="journalist" hidden data-help="facets">
+        <p class="title">
+          <svg class="panel-section-icon" viewBox="0 0 18 18" aria-hidden="true">
+            <use href="#ui-grid"/>
+          </svg>
+          Фасеты
+        </p>
         <div id="facetWrap">
           <div class="facet-presets" id="facetPresets"></div>
           <div class="row"><label for="facetColumns">Столбцы</label>
@@ -390,11 +688,11 @@
           </div>
         </div>
         <p class="panel-note" id="facetDimensions"></p>
-        <div class="row"><label for="facetColumnGap">Между столбцами, px</label>
-          <input id="facetColumnGap" type="number" min="0" data-path="style.facets.columnGap" data-type="num" />
+        <div class="row"><label for="facetColumnGap">Между столбцами</label>
+          <span class="unit-field" data-unit="px"><input id="facetColumnGap" type="number" min="0" data-path="style.facets.columnGap" data-type="num" /></span>
         </div>
-        <div class="row"><label for="facetRowGap">Между рядами, px</label>
-          <input id="facetRowGap" type="number" min="0" data-path="style.facets.rowGap" data-type="num" />
+        <div class="row"><label for="facetRowGap">Между рядами</label>
+          <span class="unit-field" data-unit="px"><input id="facetRowGap" type="number" min="0" data-path="style.facets.rowGap" data-type="num" /></span>
         </div>
         <div class="row"><label for="facetTitlesShow">Заголовки фасетов</label>
           <span class="switch"><input id="facetTitlesShow" type="checkbox" data-path="style.facets.showTitles" data-type="bool" /><span class="track"></span></span>
@@ -449,60 +747,82 @@
         </div>
       </div>
 
-      <div class="section" id="rightSec-plot-padding">
-        <p class="title">Отступы области построения</p>
+      <div class="section" id="rightSec-plot-padding" data-min-role="designer" data-help="inside">
+        <p class="title">
+          <svg class="panel-section-icon" viewBox="0 0 18 18" aria-hidden="true">
+            <path d="M1.5 1.5v15m15-15v15M2 9h5m-2.75-2.75L7 9l-2.75 2.75M16 9h-5m2.75-2.75L11 9l2.75 2.75"/>
+          </svg>
+          Внутренние границы
+        </p>
         <p class="panel-note">Дополнительно к полям макета и отступам текстов. По умолчанию — 0.</p>
-        <div class="row"><label>Верхний, px</label><input type="number" id="padPlotTop" min="0" max="200" step="1" /></div>
-        <div class="row"><label>Нижний, px</label><input type="number" id="padPlotBottom" min="0" max="200" step="1" /></div>
-        <div class="row"><label>Левый, px</label><input type="number" id="padPlotLeft" min="0" max="200" step="1" /></div>
-        <div class="row"><label>Правый, px</label><input type="number" id="padPlotRight" min="0" max="200" step="1" /></div>
+        <div class="row"><label>Верхний</label><span class="unit-field" data-unit="px"><input type="number" id="padPlotTop" min="0" max="200" step="1" /></span></div>
+        <div class="row"><label>Нижний</label><span class="unit-field" data-unit="px"><input type="number" id="padPlotBottom" min="0" max="200" step="1" /></span></div>
+        <div class="row"><label>Левый</label><span class="unit-field" data-unit="px"><input type="number" id="padPlotLeft" min="0" max="200" step="1" /></span></div>
+        <div class="row"><label>Правый</label><span class="unit-field" data-unit="px"><input type="number" id="padPlotRight" min="0" max="200" step="1" /></span></div>
       </div>
 
-      <div class="section" id="rightSec-plot-area">
-        <p class="title">Зона построения</p>
-        <div class="row"><label>Заливка</label>
-          <span class="switch"><input type="checkbox" data-path="style.plotArea.fillEnabled" data-type="bool" /><span class="track"></span></span>
+      <div class="section" id="rightSec-plot-area" data-min-role="journalist" data-help="plot">
+        <p class="title">
+          <svg class="panel-section-icon" viewBox="0 0 18 18" aria-hidden="true">
+            <path d="M1.5 1.5v15h15"/>
+            <rect x="5.5" y="2.5" width="10" height="10" fill="currentColor" fill-opacity=".2" stroke-width="1"/>
+          </svg>
+          Зона построения
+        </p>
+        <div class="row"><label for="plotFillEnabled">Заливка</label>
+          <span class="switch"><input id="plotFillEnabled" type="checkbox" data-path="style.plotArea.fillEnabled" data-type="bool" /><span class="track"></span></span>
         </div>
         <div class="row"><label>Цвет заливки</label>
           <input type="color" data-path="style.plotArea.fillColor" data-type="text" />
-          <input type="number" class="op" title="Прозрачность" data-path="style.plotArea.fillOpacity" data-type="num" min="0" max="1" step="0.05" />
+          <span class="unit-field" data-unit="%"><input type="number" class="op" title="Прозрачность" data-path="style.plotArea.fillOpacity" data-type="opacity" min="0" max="100" step="1" /></span>
         </div>
-        <div class="row"><label>Рамка</label>
-          <span class="switch"><input type="checkbox" data-path="style.plotArea.borderEnabled" data-type="bool" /><span class="track"></span></span>
+        <div class="row"><label for="plotBorderEnabled">Рамка</label>
+          <span class="switch"><input id="plotBorderEnabled" type="checkbox" data-path="style.plotArea.borderEnabled" data-type="bool" aria-describedby="plotBorderHint" /><span class="track"></span></span>
         </div>
+        <p class="panel-note" id="plotBorderHint">Если сетка отключена на обеих осях, рамку тоже лучше убрать.</p>
         <div class="row"><label>Цвет рамки</label>
           <input type="color" data-path="style.plotArea.borderColor" data-type="text" />
-          <input type="number" class="op" title="Прозрачность" data-path="style.plotArea.borderOpacity" data-type="num" min="0" max="1" step="0.05" />
+          <span class="unit-field" data-unit="%"><input type="number" class="op" title="Прозрачность" data-path="style.plotArea.borderOpacity" data-type="opacity" min="0" max="100" step="1" /></span>
         </div>
-        <div class="row"><label>Толщина рамки, px</label><input type="number" data-path="style.plotArea.borderWidth" data-type="num" min="0" max="20" step="0.5" /></div>
+        <div class="row"><label>Толщина рамки</label><span class="unit-field" data-unit="px"><input type="number" data-path="style.plotArea.borderWidth" data-type="num" min="0" max="20" step="0.5" /></span></div>
       </div>
 
-      <div class="section" id="rightSec-text-padding">
-        <p class="title">Отступы текстов</p>
+      <div class="section" id="rightSec-text-padding" data-min-role="designer" data-help="spacing">
+        <p class="title">
+          <svg class="panel-section-icon" viewBox="0 0 18 18" aria-hidden="true">
+            <path d="M4 2v14M1.5 4.5 4 2l2.5 2.5m-5 9L4 16l2.5-2.5M9 3h7.5M9 7h5.5M9 11h7.5M9 15h5.5"/>
+          </svg>
+          Отступы текстов
+        </p>
         <p class="panel-sub panel-sub--gap">Заголовок и подзаголовок</p>
-        <div class="row"><label>Верхний отступ, px</label><input type="number" id="padTitleTop" min="-200" max="200" step="1" /></div>
-        <div class="row"><label>Отступ между, px</label><input type="number" id="padTitleBetween" min="-200" max="200" step="1" /></div>
-        <div class="row"><label>Нижний отступ, px</label><input type="number" id="padTitleBottom" min="-200" max="200" step="1" /></div>
+        <div class="row"><label>Верхний отступ</label><span class="unit-field" data-unit="px"><input type="number" id="padTitleTop" min="-200" max="200" step="1" /></span></div>
+        <div class="row"><label>Отступ между</label><span class="unit-field" data-unit="px"><input type="number" id="padTitleBetween" min="-200" max="200" step="1" /></span></div>
+        <div class="row"><label>Нижний отступ</label><span class="unit-field" data-unit="px"><input type="number" id="padTitleBottom" min="-200" max="200" step="1" /></span></div>
         <p class="panel-sub panel-sub--gap">Легенда</p>
-        <div class="row"><label>Сверху, px</label><input type="number" id="padLegendTop" min="-200" max="200" step="1" /></div>
-        <div class="row"><label>Между заголовком и рядом, px</label><input type="number" id="padLegendTitleGap" min="-200" max="200" step="1" /></div>
-        <div class="row"><label>Снизу, px</label><input type="number" id="padLegendBottom" min="-200" max="200" step="1" /></div>
+        <div class="row"><label>Сверху</label><span class="unit-field" data-unit="px"><input type="number" id="padLegendTop" min="-200" max="200" step="1" /></span></div>
+        <div class="row"><label>Между заголовком и рядом</label><span class="unit-field" data-unit="px"><input type="number" id="padLegendTitleGap" min="-200" max="200" step="1" /></span></div>
+        <div class="row"><label>Снизу</label><span class="unit-field" data-unit="px"><input type="number" id="padLegendBottom" min="-200" max="200" step="1" /></span></div>
         <p class="panel-sub panel-sub--gap">Заголовок фасета</p>
-        <div class="row"><label for="facetTitleTop">Сверху, px</label><input id="facetTitleTop" type="number" min="0" data-path="style.facets.titleTop" data-type="num" /></div>
-        <div class="row"><label for="facetTitleBottom">Снизу, px</label><input id="facetTitleBottom" type="number" min="0" data-path="style.facets.titleBottom" data-type="num" /></div>
+        <div class="row"><label for="facetTitleTop">Сверху</label><span class="unit-field" data-unit="px"><input id="facetTitleTop" type="number" min="0" data-path="style.facets.titleTop" data-type="num" /></span></div>
+        <div class="row"><label for="facetTitleBottom">Снизу</label><span class="unit-field" data-unit="px"><input id="facetTitleBottom" type="number" min="0" data-path="style.facets.titleBottom" data-type="num" /></span></div>
         <p class="panel-sub panel-sub--gap">Комментарий</p>
-        <div class="row"><label>Сверху, px</label><input type="number" id="padCommentTop" min="-200" max="200" step="1" /></div>
-        <div class="row"><label>Снизу, px</label><input type="number" id="padCommentBottom" min="-200" max="200" step="1" /></div>
+        <div class="row"><label>Сверху</label><span class="unit-field" data-unit="px"><input type="number" id="padCommentTop" min="-200" max="200" step="1" /></span></div>
+        <div class="row"><label>Снизу</label><span class="unit-field" data-unit="px"><input type="number" id="padCommentBottom" min="-200" max="200" step="1" /></span></div>
         <p class="panel-sub panel-sub--gap">Футер</p>
-        <div class="row"><label>Сверху, px</label><input type="number" id="padFooterTop" min="-200" max="200" step="1" /></div>
-        <div class="row"><label>Снизу, px</label><input type="number" id="padFooterBottom" min="-200" max="200" step="1" /></div>
+        <div class="row"><label>Сверху</label><span class="unit-field" data-unit="px"><input type="number" id="padFooterTop" min="-200" max="200" step="1" /></span></div>
+        <div class="row"><label>Снизу</label><span class="unit-field" data-unit="px"><input type="number" id="padFooterBottom" min="-200" max="200" step="1" /></span></div>
       </div>
 
-      <div class="section" id="localFontsSection">
-        <p class="title">Локальные шрифты</p>
+      <div class="section" id="localFontsSection" data-min-role="designer" data-help="fonts">
+        <p class="title">
+          <svg class="panel-section-icon" viewBox="0 0 18 18" aria-hidden="true">
+            <path d="M1.5 4a1.5 1.5 0 0 1 1.5-1.5h4l2 2h6A1.5 1.5 0 0 1 16.5 6v8a1.5 1.5 0 0 1-1.5 1.5H3A1.5 1.5 0 0 1 1.5 14Z"/>
+            <path fill="currentColor" stroke="none" fill-rule="evenodd" d="M5.7 13.75 8.3 6.6h1.4l2.6 7.15h-1.4l-.56-1.68H7.66l-.56 1.68zM8 10.95h2L9 8z"/>
+          </svg>
+          Локальные шрифты
+        </p>
         <p class="panel-note" data-i18n-html="note.localFonts">
-          Положите файлы в <code>Fonts/</code> и выполните <code>python3 gen-fonts-manifest.py</code>, затем обновите страницу (Cmd+Shift+R). Кнопка «Обновить» — при локальном сервере.
-          При открытии страницы шрифты подключаются автоматически.
+          Шрифты из <code>Fonts/</code> подключаются при открытии страницы. Кнопка «Обновить» работает через локальный сервер. Перед добавлением файлов прочтите <a href="./Fonts/README.txt" target="_blank" rel="noopener">инструкцию</a>.
         </p>
         <div class="row" style="gap:6px;flex-wrap:wrap;">
           <button type="button" class="btn" id="btnReloadLocalFonts" style="flex:1;min-width:120px;">Обновить из Fonts/</button>
@@ -512,35 +832,140 @@
         <p id="localFontsStatus" class="file-name" style="margin-top:6px;"></p>
       </div>
 
-      <div class="section" id="rightSec-text-styles">
-        <p class="title">Надписи</p>
+      <div class="section" id="rightSec-text-styles" data-min-role="designer" data-help="style">
+        <p class="title">
+          <svg class="panel-section-icon" viewBox="0 0 18 18" aria-hidden="true">
+            <path fill="currentColor" stroke="none" fill-rule="evenodd" d="M.6 14.5 4.4 3h1.8L10 14.5H8.35l-1-3.15H3.2l-1 3.15zM3.65 10h3.3L5.3 4.7z
+                                 M11.45 7.45c.85-.57 1.87-.85 2.82-.85 2.08 0 3.08 1.05 3.08 2.95v4.95h-1.37l-.1-.94c-.61.69-1.4 1.09-2.54 1.09-1.55 0-2.52-.91-2.52-2.33 0-1.65 1.31-2.5 3.74-2.68l1.28-.1v-.12c0-1.1-.53-1.55-1.68-1.55-.89 0-1.65.29-2.32.72z
+                                 m4.39 3.25-1.26.1c-1.6.13-2.23.53-2.23 1.4 0 .78.51 1.2 1.34 1.2 1.29 0 2.15-.93 2.15-1.97z"/>
+          </svg>
+          Надписи
+        </p>
         <div class="field" style="margin-bottom:10px;">
           <label>Шрифт всех надписей</label>
           <select id="allTextsFont" title="Один шрифт для заголовка, осей, легенды, подписей и футера"></select>
-          <div class="color-field" style="margin-top:8px;">
-            <div class="row color-field-head">
-              <label>Цвет всех надписей</label>
-              <span class="color-ctrl-swatch">
-                <input type="color" id="allTextsColor" title="Один цвет для заголовка, осей, легенды, подписей и футера" />
-              </span>
-            </div>
+          <div class="row">
+            <label for="allTextsColor">Цвет всех надписей</label>
+            <input type="color" id="allTextsColor" title="Один цвет для заголовка, осей, легенды, подписей и футера" />
           </div>
         </div>
         <div id="textStyles"></div>
       </div>
 
-      <div class="section" id="rightSec-axis-x">
-        <p class="title">Ось X</p>
+      <div class="section" id="rightSec-number-format" data-min-role="journalist" data-help="format">
+        <p class="title">
+          <svg class="panel-section-icon" viewBox="0 0 18 18" aria-hidden="true">
+            <path d="M7.5 1.5l-3 15m9-15l-3 15M2.5 6H17M1 12h14.5"/>
+          </svg>
+          Числовой формат
+        </p>
+        <p class="panel-note">
+          <span id="numberFormatLocaleHint">В режиме «Авто» разделители зависят от локали данных.</span>
+          <span class="data-locale-row">
+            <select id="numberFormatLocale" class="data-locale-picker" aria-label="Изменить локаль" aria-describedby="numberFormatLocaleHint"></select>
+            <span aria-hidden="true">Изменить локаль</span>
+          </span>
+        </p>
+        <div class="field"><label for="numberFormatTarget">Настроить</label>
+          <select id="numberFormatTarget"></select>
+        </div>
+        <p class="panel-note" id="numberFormatScope" translate="no"></p>
+        <div class="field"><label for="numberFormatPreset">Формат записи</label>
+          <select id="numberFormatPreset"></select>
+        </div>
+        <div class="field" id="numberFormatCustomField" hidden>
+          <label for="numberFormatCustom">Код формата D3</label>
+          <input id="numberFormatCustom" type="text" placeholder=",.2f" spellcheck="false"
+                 aria-describedby="numberFormatHint numberFormatError" />
+          <p class="panel-note axis-input-error" id="numberFormatError" role="status" hidden></p>
+        </div>
+        <div class="number-affixes">
+          <div class="field"><label for="numberFormatPrefix">Префикс</label>
+            <input id="numberFormatPrefix" type="text" />
+          </div>
+          <div class="field"><label for="numberFormatSuffix">Суффикс</label>
+            <input id="numberFormatSuffix" type="text" />
+          </div>
+        </div>
+        <div class="number-format-preview">
+          <span>Пример</span>
+          <output id="numberFormatPreview" translate="no"></output>
+        </div>
+        <div id="numberFormatHint" class="panel-note" hidden>
+          <p>После точки укажите число знаков дробной части. Добавьте f для обычного числа или % для перевода доли в проценты.</p>
+          <p>Запятая перед точкой группирует разряды. Код одинаков для всех локалей, меняется только запись числа.</p>
+          <table><tbody id="numberFormatExamples" translate="no"></tbody></table>
+          <p>Если в таблице уже указаны проценты, впишите знак % в суффикс, чтобы сохранить величину.</p>
+          <a href="https://d3js.org/d3-format#locale_format" target="_blank" rel="noopener noreferrer">Синтаксис числовых форматов D3</a>
+        </div>
+        <div id="numberFormatResetRow" hidden>
+          <button type="button" class="btn" id="numberFormatReset">Вернуть общий формат</button>
+        </div>
+        <p class="panel-sub panel-sub--gap">Разделители</p>
+        <div class="field"><label for="numberFormatThousands">Разделитель разрядов</label>
+          <select id="numberFormatThousands">
+            <option value="auto">Авто (по локали данных)</option>
+            <option value="space">Пробел (12 345)</option>
+            <option value="nbsp">Неразрывный пробел</option>
+            <option value="narrow">Узкий неразрывный пробел</option>
+            <option value="comma">Запятая (12,345)</option>
+            <option value="dot">Точка (12.345)</option>
+          </select>
+        </div>
+        <div class="field"><label for="numberFormatDecimal">Дробная часть</label>
+          <select id="numberFormatDecimal">
+            <option value="auto">Авто (по локали данных)</option>
+            <option value=",">Запятая (1,25)</option><option value=".">Точка (1.25)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="section" id="rightSec-time-format" data-min-role="journalist" hidden data-help="dates">
+        <p class="title">
+          <svg class="panel-section-icon" viewBox="0 0 18 18" aria-hidden="true">
+            <path d="M7.5 15.5h-6v-12h13v3M5 1v5M11 1v5M1.5 7.5h7"/>
+            <circle cx="12.5" cy="12.5" r="4.25"/>
+            <path d="M12.5 9.75v2.75l2 1.25"/>
+          </svg>
+          Формат даты и времени
+        </p>
+        <div id="timeFormatControls-x" hidden></div>
+        <div id="timeFormatControls-y" hidden></div>
+      </div>
+
+      <div class="section" id="rightSec-axis-x" data-min-role="journalist" data-help="axisX">
+        <p class="title">
+          <svg class="panel-section-icon" viewBox="0 0 18 18" aria-hidden="true">
+            <path d="M1 11.5h16M2.5 12v4M9 12v4M15.5 12v4M6.5 2l5 6.75M11.5 2l-5 6.75"/>
+          </svg>
+          Ось X
+        </p>
         <div id="axisX"></div>
       </div>
 
-      <div class="section" id="rightSec-axis-y">
-        <p class="title">Ось Y</p>
+      <div class="section" id="rightSec-axis-y" data-min-role="journalist" data-help="axisY">
+        <p class="title">
+          <svg class="panel-section-icon" viewBox="0 0 18 18" aria-hidden="true">
+            <path d="M6.5 1v16M2 2.5h4M2 9h4M2 15.5h4M9.25 5.5l3.25 4 3.25-4M12.5 9.5V13"/>
+          </svg>
+          Ось Y
+        </p>
         <div id="axisY"></div>
       </div>
 
-      <div class="section" id="rightSec-heatmap" style="display:none;">
-        <p class="title">Цветовая шкала</p>
+      <div class="section" id="rightSec-heatmap" data-min-role="journalist" style="display:none;" data-help="scale">
+        <p class="title">
+          <svg class="panel-section-icon" viewBox="0 0 18 18" aria-hidden="true">
+            <g fill="currentColor" stroke="none">
+              <path d="M5 4h4v7H5z" opacity=".28"/>
+              <path d="M9 4h4v7H9z" opacity=".58"/>
+              <path d="M13 3.5h3.5v8H13z"/>
+            </g>
+            <rect x="1.5" y="3.5" width="15" height="8"/>
+            <path d="M1.5 12v3M9 12v3M16.5 12v3"/>
+          </svg>
+          Цветовая шкала
+        </p>
         <div class="field">
           <label>Градиент</label>
           <select id="heatmapColorMode">
@@ -559,20 +984,44 @@
           <p id="heatmapDataRange" class="file-name" style="margin:0 0 8px;"></p>
           <div id="heatmapStopsList"></div>
           <div id="heatmapStopsActions">
-            <button type="button" class="btn" id="heatmapStopAdd">+ Точка</button>
+            <button type="button" class="btn" id="heatmapStopAdd" aria-label="Добавить точку">
+              <svg class="ui-icon" viewBox="0 0 18 18" aria-hidden="true"><use href="#ui-plus"/></svg>
+              <span data-i18n-html="heatmap.stop">Точка</span>
+            </button>
             <button type="button" class="btn" id="heatmapStopsFromData">Из данных (min–max)</button>
           </div>
         </div>
-        <p class="panel-sub panel-sub--gap">Легенда шкалы</p>
-        <div class="row"><label>Ширина градиента, px</label><input type="number" data-path="style.heatmap.legendGradientLength" data-type="num" min="40" max="800" step="10" /></div>
-        <div class="row"><label>Заголовок легенды</label><span class="switch"><input type="checkbox" data-path="style.heatmap.legendTitleShow" data-type="bool" /><span class="track"></span></span></div>
-        <p class="panel-note">Текст заголовка берётся из поля «Заголовок легенды» в разделе «Текст».</p>
       </div>
 
-      <div class="section" id="rightSec-colors">
-        <p class="title">Заливка и палитра</p>
-        <div class="row" id="markColorRow"><label>Цвет элементов</label><input type="color" id="markColor" /><input type="number" class="op" title="Прозрачность" data-path="style.markOpacity" data-type="num" min="0" max="1" step="0.05" /></div>
-        <div class="row"><label>Фон</label><input type="color" id="bgColor" /><input type="number" class="op" title="Прозрачность" data-path="style.bgOpacity" data-type="num" min="0" max="1" step="0.05" /></div>
+      <div class="section" id="rightSec-colors" data-min-role="journalist" data-help="colors">
+        <p class="title">
+          <svg class="panel-section-icon" viewBox="0 0 18 18" aria-hidden="true">
+            <path d="M9 1.75A7.25 7.25 0 0 0 9 16.25c1.12 0 1.62-.92 1.12-1.92-.86-1.72.1-3.33 2.06-3.33h1.68c1.74 0 2.64-1.13 2.64-2.94C16.5 4.5 12.94 1.75 9 1.75Z"/>
+            <g fill="currentColor" stroke="none">
+              <circle cx="5" cy="9.5" r="1.1"/>
+              <circle cx="6.6" cy="5.9" r="1.1"/>
+              <circle cx="10.25" cy="5.2" r="1.1"/>
+              <circle cx="13" cy="7.75" r="1.1"/>
+            </g>
+          </svg>
+          Заливка и палитра
+        </p>
+        <div id="markColorRow">
+          <div class="row"><label>Цвет элементов</label><input type="color" id="markColor" /><span class="unit-field" data-unit="%"><input type="number" class="op" title="Прозрачность" data-path="style.markOpacity" data-type="opacity" min="0" max="100" step="1" /></span></div>
+        </div>
+        <div id="negativeBarsControls" hidden>
+          <div class="row">
+            <label for="negativeBarsEnabled">Подсвечивать отрицательные значения</label>
+            <span class="switch"><input id="negativeBarsEnabled" type="checkbox" data-path="style.negativeBars.enabled" data-type="bool" aria-controls="negativeBarsColorRow" /><span class="track"></span></span>
+          </div>
+          <div id="negativeBarsColorRow">
+            <div class="row"><label for="negativeBarsColor">Цвет отрицательных значений</label>
+              <input id="negativeBarsColor" type="color" data-path="style.negativeBars.color" data-type="text" />
+            </div>
+            <p class="panel-note" id="negativeSeriesHint" hidden>Для значений ниже нуля этот цвет заменяет цвет ряда и у кружка, и у ножки.</p>
+          </div>
+        </div>
+        <div class="row"><label>Фон</label><input type="color" id="bgColor" /><span class="unit-field" data-unit="%"><input type="number" class="op" title="Прозрачность" data-path="style.bgOpacity" data-type="opacity" min="0" max="100" step="1" /></span></div>
         <div class="field" id="chartColorModeRow">
           <label>Цвета рядов</label>
           <select id="colorMode">
@@ -585,57 +1034,265 @@
           <select id="scheme"></select>
         </div>
         <div id="seriesColors"></div>
+        <div id="pairColors" hidden>
+          <div class="row">
+            <label id="pairFirstName" for="pairFirstColor">Первый ряд</label>
+            <input id="pairFirstColor" type="color" />
+            <span class="unit-field" data-unit="%"><input id="pairFirstOpacity" type="number" class="op" min="0" max="100" step="1" title="Непрозрачность первого ряда" /></span>
+          </div>
+          <div class="row">
+            <label id="pairSecondName" for="pairSecondColor">Второй ряд</label>
+            <input id="pairSecondColor" type="color" />
+            <span class="unit-field" data-unit="%"><input id="pairSecondOpacity" type="number" class="op" min="0" max="100" step="1" title="Непрозрачность второго ряда" /></span>
+          </div>
+        </div>
       </div>
 
-      <div class="section" id="rightSec-shapes">
-        <p class="title">Формы</p>
-        <div class="field" id="barGapRow">
-          <label>Столбики и линейки</label>
-          <select data-path="style.barGap.mode" data-type="text" id="barGapMode">
-            <option value="gap">Зазор между</option>
-            <option value="fixed">Фиксированная ширина</option>
-          </select>
-          <div id="barGapModeGap" class="row" style="gap:8px;margin-top:6px;">
-            <select data-path="style.barGap.unit" data-type="text" style="flex:1;">
-              <option value="percent">%</option>
-              <option value="pixels">px</option>
-            </select>
-            <input type="number" data-path="style.barGap.value" data-type="num" min="0" max="500" step="1" title="Зазор между столбиками" />
+      <div class="section" id="rightSec-shapes" data-min-role="journalist" data-help="shapes">
+        <p class="title">
+          <svg class="panel-section-icon" viewBox="0 0 18 18" aria-hidden="true">
+            <path d="M9 2.15l3.65 5.35h-7.3z"/>
+            <rect x="1.5" y="10.5" width="6" height="6"/>
+            <circle cx="13.5" cy="13.5" r="3.15"/>
+          </svg>
+          Формы
+        </p>
+        <div id="heatmapCellRows" hidden>
+          <div class="row">
+            <label for="heatmapCellGap">Зазор между ячейками</label>
+            <span class="unit-field" data-unit="px"><input id="heatmapCellGap" type="number" data-path="style.heatmap.cellGap" data-type="num" min="0" step="1" /></span>
           </div>
-          <div id="barGapModeFixed" class="row" style="margin-top:6px;display:none;">
-            <label style="flex:1;">Ширина, px</label>
-            <input type="number" data-path="style.barGap.fixedWidth" data-type="num" min="1" max="200" step="1" />
+          <div class="row">
+            <label for="heatmapCornerRadius">Радиус скругления</label>
+            <span class="unit-field" data-unit="px"><input id="heatmapCornerRadius" type="number" data-path="style.heatmap.cornerRadius" data-type="num" min="0" step="1" /></span>
+          </div>
+        </div>
+        <div class="field" id="histogramGapRow" hidden>
+          <label for="histogramGap">Зазор между столбиками</label>
+          <div class="row" style="gap:8px;">
+            <span class="unit-field unit-picker">
+              <input id="histogramGap" type="number" data-path="style.histogramGap.value" data-type="num" min="0" max="500" step="1" />
+              <select id="histogramGapUnit" data-path="style.histogramGap.unit" data-type="text" aria-label="Единицы зазора">
+                <option value="pixels">px</option>
+                <option value="percent">%</option>
+              </select>
+            </span>
+          </div>
+        </div>
+        <div class="field" id="barGapRow">
+          <label for="barGapMode">Столбики и линейки</label>
+          <div class="bar-size-controls">
+            <select data-path="style.barGap.mode" data-type="text" id="barGapMode">
+              <option value="gap" title="Зазор между столбиками">Зазор</option>
+              <option value="fixed" title="Фиксированная ширина">Ширина</option>
+            </select>
+            <span id="barGapModeGap" class="unit-field unit-picker">
+              <input type="number" data-path="style.barGap.value" data-type="num" min="0" max="500" step="1" title="Зазор между столбиками" />
+              <select aria-label="Единицы зазора" data-path="style.barGap.unit" data-type="text">
+                <option value="percent">%</option>
+                <option value="pixels">px</option>
+              </select>
+            </span>
+            <span id="barGapModeFixed" class="unit-field" data-unit="px" style="display:none;">
+              <input type="number" data-path="style.barGap.fixedWidth" data-type="num" min="1" max="200" step="1" aria-label="Фиксированная ширина" />
+            </span>
           </div>
         </div>
         <div id="lollipopShapeRows" style="display:none;">
-          <div class="row"><label>Толщина ножки, px</label><input type="number" id="lollipopStemWidth" min="0" max="20" step="0.5" title="0 — ножка скрыта" /></div>
-          <div class="row"><label>Диаметр окружности, px</label><input type="number" id="lollipopHeadDiameter" min="0" max="200" step="1" title="0 — головка скрыта" /></div>
+          <div class="row"><label for="lollipopStemWidth">Толщина ножки</label><span class="unit-field" data-unit="px"><input type="number" id="lollipopStemWidth" min="0" max="20" step="0.5" title="0 — ножка скрыта" /></span></div>
+          <div class="row">
+            <label for="lollipopHeadShape">Форма головки</label>
+            <select id="lollipopHeadShape" data-path="style.lollipopHeadShape" data-type="text" style="flex:1;">
+              <option value="circle">Круг</option>
+              <option value="tick">Штрих</option>
+            </select>
+          </div>
+          <div class="row" id="lollipopHeadDiameterRow"><label for="lollipopHeadDiameter">Диаметр окружности</label><span class="unit-field" data-unit="px"><input type="number" id="lollipopHeadDiameter" min="0" max="200" step="1" title="0 — головка скрыта" /></span></div>
+          <div id="lollipopTickRows" style="display:none;">
+            <div class="row">
+              <label for="lollipopTickThickness">Толщина штриха</label>
+              <span class="unit-field" data-unit="px"><input id="lollipopTickThickness" type="number" data-path="style.lollipopTick.thickness" data-type="num" min="0.1" max="200" step="0.1" /></span>
+            </div>
+            <div class="row">
+              <label for="lollipopTickWidth">Ширина штриха</label>
+              <span class="unit-field unit-picker">
+                <input id="lollipopTickWidth" type="number" data-path="style.lollipopTick.width" data-type="num" min="0.1" max="100" step="0.1" aria-describedby="lollipopTickHint" />
+                <select id="lollipopTickUnit" data-path="style.lollipopTick.unit" data-type="text" aria-label="Единица ширины штриха">
+                  <option value="percent">%</option><option value="pixels">px</option>
+                </select>
+              </span>
+            </div>
+            <p class="panel-note" id="lollipopTickHint">Штрих параллелен оси категорий и перпендикулярен ножке. При ширине 100% штрих занимает весь шаг между категориями, а в группе — место одного ряда.</p>
+          </div>
+        </div>
+        <div id="bulletShapes" hidden>
+          <p class="panel-sub">Ширина полос</p>
+          <div class="row">
+            <label for="bulletFirstWidth">Первый ряд</label>
+            <span class="unit-field unit-picker">
+              <input type="number" id="bulletFirstWidth" data-path="style.bullet.first.width" data-type="num" min="1" max="100" step="1" />
+              <select id="bulletFirstUnit" data-path="style.bullet.first.unit" data-type="text" aria-label="Единица ширины первой полосы">
+                <option value="percent">%</option><option value="pixels">px</option>
+              </select>
+            </span>
+          </div>
+          <div class="row">
+            <label for="bulletSecondWidth">Второй ряд</label>
+            <span class="unit-field unit-picker">
+              <input type="number" id="bulletSecondWidth" data-path="style.bullet.second.width" data-type="num" min="1" max="100" step="1" />
+              <select id="bulletSecondUnit" data-path="style.bullet.second.unit" data-type="text" aria-label="Единица ширины второй полосы">
+                <option value="percent">%</option><option value="pixels">px</option>
+              </select>
+            </span>
+          </div>
+          <p class="panel-note">Проценты считаются от ширины ячейки категории. Более узкая полоса всегда сверху.</p>
+        </div>
+        <div id="dumbbellShapes" hidden>
+          <div role="group" aria-labelledby="dumbbellFirstTitle">
+            <p id="dumbbellFirstTitle" class="panel-sub">Первый ряд</p>
+            <div class="row">
+              <label for="dumbbellFirstShape">Форма точки</label>
+              <select id="dumbbellFirstShape" data-path="style.dumbbell.first.shape" data-type="text" style="flex:1;">
+                <option value="circle">Круг</option>
+                <option value="tick">Штрих</option>
+              </select>
+            </div>
+            <div class="row" id="dumbbellFirstDiameterRow">
+              <label for="dumbbellFirstDiameter">Диаметр точки</label>
+              <span class="unit-field" data-unit="px"><input id="dumbbellFirstDiameter" type="number" data-path="style.dumbbell.first.diameter" data-type="num" min="0" max="200" step="1" /></span>
+            </div>
+            <div id="dumbbellFirstTickRows" style="display:none;">
+              <div class="row">
+                <label for="dumbbellFirstTickThickness">Толщина штриха</label>
+                <span class="unit-field" data-unit="px"><input id="dumbbellFirstTickThickness" type="number" data-path="style.dumbbell.first.tick.thickness" data-type="num" min="0.1" max="200" step="0.1" /></span>
+              </div>
+              <div class="row">
+                <label for="dumbbellFirstTickWidth">Ширина штриха</label>
+                <span class="unit-field unit-picker">
+                  <input id="dumbbellFirstTickWidth" type="number" data-path="style.dumbbell.first.tick.width" data-type="num" min="0.1" max="100" step="0.1" aria-describedby="dumbbellTickHint" />
+                  <select id="dumbbellFirstTickUnit" data-path="style.dumbbell.first.tick.unit" data-type="text" aria-label="Единица ширины штриха">
+                    <option value="percent">%</option><option value="pixels">px</option>
+                  </select>
+                </span>
+              </div>
+            </div>
+          </div>
+          <div role="group" aria-labelledby="dumbbellSecondTitle">
+            <p id="dumbbellSecondTitle" class="panel-sub panel-sub--gap">Второй ряд</p>
+            <div class="row">
+              <label for="dumbbellSecondShape">Форма точки</label>
+              <select id="dumbbellSecondShape" data-path="style.dumbbell.second.shape" data-type="text" style="flex:1;">
+                <option value="circle">Круг</option>
+                <option value="tick">Штрих</option>
+              </select>
+            </div>
+            <div class="row" id="dumbbellSecondDiameterRow">
+              <label for="dumbbellSecondDiameter">Диаметр точки</label>
+              <span class="unit-field" data-unit="px"><input id="dumbbellSecondDiameter" type="number" data-path="style.dumbbell.second.diameter" data-type="num" min="0" max="200" step="1" /></span>
+            </div>
+            <div id="dumbbellSecondTickRows" style="display:none;">
+              <div class="row">
+                <label for="dumbbellSecondTickThickness">Толщина штриха</label>
+                <span class="unit-field" data-unit="px"><input id="dumbbellSecondTickThickness" type="number" data-path="style.dumbbell.second.tick.thickness" data-type="num" min="0.1" max="200" step="0.1" /></span>
+              </div>
+              <div class="row">
+                <label for="dumbbellSecondTickWidth">Ширина штриха</label>
+                <span class="unit-field unit-picker">
+                  <input id="dumbbellSecondTickWidth" type="number" data-path="style.dumbbell.second.tick.width" data-type="num" min="0.1" max="100" step="0.1" aria-describedby="dumbbellTickHint" />
+                  <select id="dumbbellSecondTickUnit" data-path="style.dumbbell.second.tick.unit" data-type="text" aria-label="Единица ширины штриха">
+                    <option value="percent">%</option><option value="pixels">px</option>
+                  </select>
+                </span>
+              </div>
+            </div>
+          </div>
+          <p class="panel-note" id="dumbbellTickHint" style="display:none;">Штрих перпендикулярен связующей линии. Ширина 100% равна шагу между категориями.</p>
+          <p class="panel-note">Если точки перекрываются, точка второго ряда сверху.</p>
+          <p class="panel-sub panel-sub--gap">Связующая линия</p>
+          <div class="field">
+            <label for="connectorMode">Цвет линии</label>
+            <select id="connectorMode" data-path="style.dumbbell.connector.mode" data-type="text">
+              <option value="first">По первому ряду</option>
+              <option value="second">По второму ряду</option>
+              <option value="max">По максимуму в паре</option>
+              <option value="min">По минимуму в паре</option>
+              <option value="custom">Свой цвет</option>
+            </select>
+          </div>
+          <div id="connectorColorRow" hidden>
+            <div class="row"><label for="connectorColor">Свой цвет</label><input type="color" id="connectorColor" data-path="style.dumbbell.connector.color" data-type="text" /></div>
+          </div>
+          <div class="row"><label for="connectorOpacity">Непрозрачность</label><span class="unit-field" data-unit="%"><input id="connectorOpacity" type="number" data-path="style.dumbbell.connector.opacity" data-type="opacity" min="0" max="100" step="1" /></span></div>
+          <div class="row"><label for="connectorWidth">Толщина</label><span class="unit-field" data-unit="px"><input id="connectorWidth" type="number" data-path="style.dumbbell.connector.width" data-type="num" min="0" max="20" step="0.5" /></span></div>
         </div>
         <div id="markStrokeRows">
           <div class="row"><label>Обводка форм</label><span class="switch"><input type="checkbox" data-path="style.markStroke.show" data-type="bool" aria-label="Обводка форм" /><span class="track"></span></span></div>
-          <div class="row"><label>Толщина обводки, px</label><input type="number" data-path="style.markStroke.width" data-type="num" min="0" max="20" step="0.5" aria-label="Толщина обводки, px" /></div>
-          <div class="row"><label>Цвет обводки</label><input type="color" data-path="style.markStroke.color" data-type="text" aria-label="Цвет обводки" /></div>
+          <div class="row"><label>Толщина обводки</label><span class="unit-field" data-unit="px"><input type="number" data-path="style.markStroke.width" data-type="num" min="0" max="20" step="0.5" aria-label="Толщина обводки" /></span></div>
+          <div class="row"><label for="markStrokeColor">Цвет обводки</label>
+            <input id="markStrokeColor" type="color" data-path="style.markStroke.color" data-type="text" />
+            <span class="unit-field" data-unit="%"><input type="number" class="op" title="Прозрачность" aria-label="Прозрачность обводки" data-path="style.markStroke.opacity" data-type="opacity" min="0" max="100" step="1" /></span>
+          </div>
         </div>
-        <div class="row" id="strokeWidthRow"><label>Толщина линий</label><input type="number" id="strokeWidth" min="0" max="20" step="0.5" /></div>
-        <div class="row" id="pointSizeRow"><label for="pointSize">Диаметр точки, px</label><input type="number" id="pointSize" min="0" max="40" step="1" /></div>
-        <div class="row" id="areaOpacityRow"><label>Прозрачность области</label><input type="number" id="areaOpacity" min="0" max="1" step="0.05" /></div>
+        <div class="row" id="strokeWidthRow"><label>Толщина линий</label><span class="unit-field" data-unit="px"><input type="number" id="strokeWidth" min="0" max="20" step="0.5" /></span></div>
+        <div class="row" id="pointShapeRow" style="display:none;">
+          <label for="pointShape">Форма точки</label>
+          <select id="pointShape" data-path="style.pointShape" data-type="text" style="flex:1;">
+            <option value="circle">Круг</option>
+            <option value="tick">Штрих</option>
+          </select>
+        </div>
+        <div class="row" id="pointSizeRow"><label for="pointSize">Диаметр точки</label><span class="unit-field" data-unit="px"><input type="number" id="pointSize" min="0" max="40" step="1" /></span></div>
+        <div id="pointTickRows" style="display:none;">
+          <div class="row">
+            <label for="pointTickThickness">Толщина штриха</label>
+            <span class="unit-field" data-unit="px"><input id="pointTickThickness" type="number" data-path="style.pointTick.thickness" data-type="num" min="0.1" max="200" step="0.1" /></span>
+          </div>
+          <div class="row">
+            <label for="pointTickWidth">Ширина штриха</label>
+            <span class="unit-field unit-picker">
+              <input id="pointTickWidth" type="number" data-path="style.pointTick.width" data-type="num" min="0.1" max="100" step="0.1" aria-describedby="pointTickHint" />
+              <select id="pointTickUnit" data-path="style.pointTick.unit" data-type="text" aria-label="Единица ширины штриха">
+                <option value="percent">%</option><option value="pixels">px</option>
+              </select>
+            </span>
+          </div>
+          <p class="panel-note" id="pointTickHint">Штрих параллелен оси категорий. Ширина 100% равна шагу между категориями. Если обе оси числовые, штрих идёт вдоль X, а после перестановки осей — вдоль Y.</p>
+        </div>
+        <div class="row" id="bubbleDiameterRow" hidden>
+          <label for="bubbleDiameter">Макс. диаметр круга</label>
+          <span class="unit-field" data-unit="px"><input type="number" id="bubbleDiameter" data-path="style.bubble.maxDiameter" data-type="num" min="1" max="200" step="1" /></span>
+        </div>
+        <div class="row" id="areaOpacityRow"><label>Прозрачность области</label><span class="unit-field" data-unit="%"><input type="number" id="areaOpacity" min="0" max="100" step="1" /></span></div>
       </div>
 
-      <div class="section" id="pointProjectionsSection" style="display:none;">
-        <p class="title">Проекции на оси</p>
+      <div class="section" id="pointProjectionsSection" data-min-role="journalist" style="display:none;" data-help="projection">
+        <p class="title">
+          <svg class="panel-section-icon" viewBox="0 0 18 18" aria-hidden="true">
+            <path d="M1.5 1.5v15h15"/>
+            <path d="M3.5 4.5h2.25m1.5 0H9.5M13.5 8.5v2.25m0 1.5v2.25" stroke-width="1"/>
+            <circle cx="13.5" cy="4.5" r="2.5" fill="currentColor" stroke="none"/>
+          </svg>
+          Проекции на оси
+        </p>
         <p class="panel-note">Линии от точки до нуля на выбранной оси (начало отсчёта). Оси можно включать по отдельности.</p>
         <p id="pointProjLabelX" class="panel-sub">На ось X — вертикальные</p>
         <div class="row"><label>Показывать</label><span class="switch"><input type="checkbox" data-path="style.pointProjections.x.show" data-type="bool" /><span class="track"></span></span></div>
-        <div class="row"><label>Цвет</label><input type="color" data-path="style.pointProjections.x.color" data-type="text" /><input type="number" class="op" title="Прозрачность" data-path="style.pointProjections.x.opacity" data-type="num" min="0" max="1" step="0.05" /></div>
-        <div class="row"><label>Толщина, px</label><input type="number" data-path="style.pointProjections.x.width" data-type="num" min="0.5" max="10" step="0.5" /></div>
+        <div class="row"><label>Цвет</label><input type="color" data-path="style.pointProjections.x.color" data-type="text" /><span class="unit-field" data-unit="%"><input type="number" class="op" title="Прозрачность" data-path="style.pointProjections.x.opacity" data-type="opacity" min="0" max="100" step="1" /></span></div>
+        <div class="row"><label>Толщина</label><span class="unit-field" data-unit="px"><input type="number" data-path="style.pointProjections.x.width" data-type="num" min="0.5" max="10" step="0.5" /></span></div>
         <p id="pointProjLabelY" class="panel-sub">На ось Y — горизонтальные</p>
         <div class="row"><label>Показывать</label><span class="switch"><input type="checkbox" data-path="style.pointProjections.y.show" data-type="bool" /><span class="track"></span></span></div>
-        <div class="row"><label>Цвет</label><input type="color" data-path="style.pointProjections.y.color" data-type="text" /><input type="number" class="op" title="Прозрачность" data-path="style.pointProjections.y.opacity" data-type="num" min="0" max="1" step="0.05" /></div>
-        <div class="row"><label>Толщина, px</label><input type="number" data-path="style.pointProjections.y.width" data-type="num" min="0.5" max="10" step="0.5" /></div>
+        <div class="row"><label>Цвет</label><input type="color" data-path="style.pointProjections.y.color" data-type="text" /><span class="unit-field" data-unit="%"><input type="number" class="op" title="Прозрачность" data-path="style.pointProjections.y.opacity" data-type="opacity" min="0" max="100" step="1" /></span></div>
+        <div class="row"><label>Толщина</label><span class="unit-field" data-unit="px"><input type="number" data-path="style.pointProjections.y.width" data-type="num" min="0.5" max="10" step="0.5" /></span></div>
       </div>
 
-      <div class="section" id="rightSec-value-labels">
-        <p class="title">Подписи значений</p>
+      <div class="section" id="rightSec-value-labels" data-min-role="journalist" data-help="labels">
+        <p class="title">
+          <svg class="panel-section-icon" viewBox="0 0 18 18" aria-hidden="true">
+            <path d="M2 11.5h5v5H2zM11 8.5h5v8h-5z" stroke-width="1" fill="currentColor" fill-opacity=".12"/>
+            <path d="M2.8 6l2-1.25V9.5M11.6 3.1c.1-2.3 3.7-2.32 3.7-.24 0 1.18-1.9 2.36-3.5 3.6h3.85" stroke-width="1.05"/>
+          </svg>
+          Подписи значений
+        </p>
         <div class="row"><label>Показывать</label><span class="switch"><input type="checkbox" data-path="style.valueLabels.show" data-type="bool" /><span class="track"></span></span></div>
         <p id="valueLabelsPointHint" class="panel-note" style="display:none;">
           Точечная: строки подписи друг над другом (имя → ряд → X → Y). Оформление каждой строки — в разделе «Надписи».
@@ -647,6 +1304,7 @@
           <div class="row"><label>Ряд</label><span class="switch"><input type="checkbox" data-path="style.valueLabels.point.showSeries" data-type="bool" /><span class="track"></span></span></div>
           <div class="row"><label>Значение X</label><span class="switch"><input type="checkbox" data-path="style.valueLabels.point.showX" data-type="bool" /><span class="track"></span></span></div>
           <div class="row"><label>Значение Y</label><span class="switch"><input type="checkbox" data-path="style.valueLabels.point.showY" data-type="bool" /><span class="track"></span></span></div>
+          <div class="row" id="bubbleLabelRow" hidden><label for="bubbleLabel">Значение размера</label><span class="switch"><input id="bubbleLabel" type="checkbox" data-path="style.valueLabels.point.showSize" data-type="bool" /><span class="track"></span></span></div>
         </div>
         <div class="field" id="valueLabelsBarPosRow"><label>Положение (столбики/линейки)</label>
           <select data-path="style.valueLabels.position" data-type="text">
@@ -657,40 +1315,130 @@
             <option value="base_in">У основания внутри</option>
           </select>
         </div>
-        <div class="row"><label>Сдвиг по горизонтали, px</label><input type="number" data-path="style.valueLabels.offsetX" data-type="num" min="-100" max="100" step="1" /></div>
-        <div class="row"><label>Сдвиг по вертикали, px</label><input type="number" data-path="style.valueLabels.offsetY" data-type="num" min="-100" max="100" step="1" /></div>
+        <div class="row"><label>Сдвиг по горизонтали</label><span class="unit-field" data-unit="px"><input type="number" data-path="style.valueLabels.offsetX" data-type="num" min="-100" max="100" step="1" /></span></div>
+        <div class="row"><label>Сдвиг по вертикали</label><span class="unit-field" data-unit="px"><input type="number" data-path="style.valueLabels.offsetY" data-type="num" min="-100" max="100" step="1" /></span></div>
         <p id="valueLabelsHeatmapHint" class="panel-note" style="display:none;">
           Тепловая карта: подписи значений всегда по центру ячейки.
         </p>
-        <div id="valueNumberFormatControls"></div>
-        <div class="row"><label>Маркер (линии / области)</label><span class="switch"><input type="checkbox" data-path="style.valueLabels.marker" data-type="bool" /><span class="track"></span></span></div>
-        <div class="row"><label>Диаметр маркера, px</label><input type="number" data-path="style.valueLabels.markerSize" data-type="num" min="0" max="40" step="1" /></div>
-        <div class="row"><label>Обводка маркера</label><span class="switch"><input type="checkbox" data-path="style.valueLabels.markerStroke" data-type="bool" /><span class="track"></span></span></div>
-        <div class="row"><label>Цвет обводки</label><input type="color" data-path="style.valueLabels.markerStrokeColor" data-type="text" /><input type="number" class="op" title="Прозрачность" data-path="style.valueLabels.markerStrokeOpacity" data-type="num" min="0" max="1" step="0.05" /></div>
-        <div class="row"><label>Толщина обводки, px</label><input type="number" data-path="style.valueLabels.markerStrokeWidth" data-type="num" min="0" max="10" step="0.5" /></div>
+        <div id="valueLabelMarkerRows">
+          <div class="row"><label>Маркер (линии / области)</label><span class="switch"><input type="checkbox" data-path="style.valueLabels.marker" data-type="bool" /><span class="track"></span></span></div>
+          <div class="row"><label>Диаметр маркера</label><span class="unit-field" data-unit="px"><input type="number" data-path="style.valueLabels.markerSize" data-type="num" min="0" max="40" step="1" /></span></div>
+          <div class="row"><label>Обводка маркера</label><span class="switch"><input type="checkbox" data-path="style.valueLabels.markerStroke" data-type="bool" /><span class="track"></span></span></div>
+          <div class="row"><label>Цвет обводки</label><input type="color" data-path="style.valueLabels.markerStrokeColor" data-type="text" /><span class="unit-field" data-unit="%"><input type="number" class="op" title="Прозрачность" data-path="style.valueLabels.markerStrokeOpacity" data-type="opacity" min="0" max="100" step="1" /></span></div>
+          <div class="row"><label>Толщина обводки</label><span class="unit-field" data-unit="px"><input type="number" data-path="style.valueLabels.markerStrokeWidth" data-type="num" min="0" max="10" step="0.5" /></span></div>
+        </div>
       </div>
 
-      <div class="section" id="rightSec-end-markers">
-        <p class="title">Концевые маркеры линий</p>
+      <div class="section" id="rightSec-end-markers" data-min-role="journalist" hidden data-help="markers">
+        <p class="title">
+          <svg class="panel-section-icon" viewBox="0 0 18 18" aria-hidden="true">
+            <path d="M1.5 14.5l4-6 3.5 3L14 4.5"/>
+            <circle cx="14" cy="4.5" r="2.75" fill="currentColor" stroke="none"/>
+          </svg>
+          Концевые маркеры
+        </p>
         <div id="endMarkers"></div>
       </div>
 
-      <div class="section" id="rightSec-end-labels">
-        <p class="title">Концевые подписи линий</p>
+      <div class="section" id="rightSec-end-labels" data-min-role="journalist" hidden data-help="ends">
+        <p class="title">
+          <svg class="panel-section-icon" viewBox="0 0 18 18" aria-hidden="true">
+            <path d="M1.5 14.5l4-6 3 3 3-6.5"/>
+            <path d="M13 3.5h4m-4 3h3"/>
+          </svg>
+          Концевые подписи
+        </p>
         <div id="endLabels"></div>
       </div>
 
-      <div class="section" id="rightSec-display">
-        <p class="title">Отображение</p>
-        <div class="row"><label>Легенда</label><span class="switch"><input type="checkbox" id="showLegend" /><span class="track"></span></span></div>
-        <div class="row"><label>Маркер в легенде</label>
-          <select data-path="style.legend.markerShape" data-type="text" id="legendMarkerShape" style="flex:1;">
-            <option value="square">Квадрат ■</option>
-            <option value="circle">Круг ●</option>
-          </select>
+      <div class="section" id="rightSec-display" data-help="legend">
+        <p class="title">
+          <svg class="panel-section-icon" viewBox="0 0 18 18" aria-hidden="true">
+            <g fill="currentColor" stroke="none">
+              <circle cx="3.5" cy="3.5" r="2"/>
+              <path d="M1.5 7h4v4h-4zM3.5 12.5l2.5 4H1z"/>
+            </g>
+            <path d="M8 3.5h8.5M8 9h6.5M8 14.5h8.5"/>
+          </svg>
+          Легенда
+        </p>
+        <div class="row"><label for="showLegend">Показывать легенду</label><span class="switch"><input type="checkbox" id="showLegend" /><span class="track"></span></span></div>
+        <div id="bubbleLegendVisibility" hidden>
+          <div class="row"><label for="bubbleColorLegend">Легенда цветов</label><span class="switch"><input id="bubbleColorLegend" type="checkbox" data-path="style.bubble.showColorLegend" data-type="bool" /><span class="track"></span></span></div>
+          <div class="row"><label for="bubbleSizeLegend">Легенда размеров</label><span class="switch"><input id="bubbleSizeLegend" type="checkbox" data-path="style.bubble.showSizeLegend" data-type="bool" /><span class="track"></span></span></div>
         </div>
-        <div class="row"><label>Кегль маркера</label>
-          <input type="number" data-path="style.legend.markerFontSize" data-type="numOrNull" min="6" max="72" step="1" title="Размер маркера в кеглях шрифта легенды. Пусто — как у текста легенды" placeholder="—" />
+        <div class="row"><label for="legendTitleShow" id="legendTitleLabel">Заголовок легенды</label><span class="switch"><input id="legendTitleShow" type="checkbox" aria-controls="legendTitle" /><span class="track"></span></span></div>
+        <div class="row legend-title-editor">
+          <textarea id="legendTitle" class="text-input" rows="2" aria-labelledby="legendTitleLabel"></textarea>
+          <button type="button" class="btn icon" id="legendTitleReset" title="Вернуть имя столбца" aria-label="Вернуть имя столбца" aria-controls="legendTitle"><svg class="ui-icon" viewBox="0 0 18 18" aria-hidden="true"><use href="#ui-reset"/></svg></button>
+        </div>
+        <p class="panel-note" id="legendSourceHint" hidden>Чтобы показать легенду цветов, выберите столбец ряда в разделе «Данные».</p>
+        <div id="bubbleLegendRows" hidden>
+          <div class="row"><label for="bubbleLegendTitleShow" id="bubbleLegendTitleLabel">Заголовок шкалы размеров</label><span class="switch"><input id="bubbleLegendTitleShow" type="checkbox" aria-controls="bubbleLegendTitle" /><span class="track"></span></span></div>
+          <div class="row legend-title-editor">
+            <textarea id="bubbleLegendTitle" class="text-input" rows="2" aria-labelledby="bubbleLegendTitleLabel"></textarea>
+            <button type="button" class="btn icon" id="bubbleLegendTitleReset" title="Вернуть имя столбца" aria-label="Вернуть имя столбца" aria-controls="bubbleLegendTitle"><svg class="ui-icon" viewBox="0 0 18 18" aria-hidden="true"><use href="#ui-reset"/></svg></button>
+          </div>
+          <div class="field">
+            <label for="bubbleLegendLayout">Расположение легенд</label>
+            <select id="bubbleLegendLayout" data-path="style.bubble.legendLayout" data-type="text">
+              <option value="vertical">Друг над другом</option>
+              <option value="horizontal">Горизонтально</option>
+            </select>
+          </div>
+          <div class="row"><label for="bubbleLegendGap">Между легендами</label><span class="unit-field" data-unit="px"><input id="bubbleLegendGap" type="number" data-path="style.bubble.legendGap" data-type="num" min="0" step="1" /></span></div>
+          <p class="panel-note" id="bubbleLegendHint" role="status" hidden></p>
+          <div class="row"><label for="bubbleLegendCount">Число кругов в легенде</label><input id="bubbleLegendCount" type="number" data-path="style.bubble.legendCount" data-type="num" min="2" max="12" step="1" /></div>
+          <div class="field">
+            <label for="bubbleLegendLabelPosition">Крайние значения шкалы</label>
+            <select id="bubbleLegendLabelPosition" data-path="style.bubble.legendLabelPosition" data-type="text">
+              <option value="below">Под шкалой</option>
+              <option value="above">Над шкалой</option>
+              <option value="sides">По бокам</option>
+            </select>
+          </div>
+        </div>
+        <div id="heatmapLegendRows" hidden>
+          <p class="panel-sub panel-sub--gap">Легенда шкалы</p>
+          <div class="row"><label for="heatmapLegendGradientLength">Ширина градиента</label><span class="unit-field" data-unit="px"><input id="heatmapLegendGradientLength" type="number" data-path="style.heatmap.legendGradientLength" data-type="num" min="40" max="800" step="10" /></span></div>
+          <div class="field">
+            <label for="heatmapLegendLabelPosition">Крайние значения шкалы</label>
+            <select id="heatmapLegendLabelPosition" data-path="style.heatmap.legendLabelPosition" data-type="text">
+              <option value="below">Под шкалой</option>
+              <option value="above">Над шкалой</option>
+              <option value="sides">По бокам</option>
+            </select>
+          </div>
+        </div>
+        <div id="seriesLegendMarkerRows">
+          <div class="row"><label for="legendMarkerShape">Маркер в легенде</label>
+            <select data-path="style.legend.markerShape" data-type="text" id="legendMarkerShape" style="flex:1;">
+              <option value="square">Квадрат ■</option>
+              <option value="circle">Круг ●</option>
+              <option value="line">Линия</option>
+            </select>
+          </div>
+          <div class="row"><label for="legendMarkerHeight">Высота маркера</label>
+            <span class="unit-field" data-unit="px"><input id="legendMarkerHeight" type="number" data-path="style.legend.markerHeight" data-type="num" min="1" max="200" step="1" /></span>
+          </div>
+          <div id="legendLineRows" hidden>
+            <div class="row"><label for="legendLineLength">Длина</label>
+              <span class="unit-field" data-unit="px"><input id="legendLineLength" type="number" data-path="style.legend.lineLength" data-type="num" min="1" max="2000" step="1" /></span>
+            </div>
+            <div class="row"><label for="legendLineThickness">Толщина</label>
+              <span class="unit-field" data-unit="px"><input id="legendLineThickness" type="number" data-path="style.legend.lineThickness" data-type="num" min="0.1" max="200" step="0.1" /></span>
+            </div>
+          </div>
+          <div class="row"><label for="legendItemGap">Между элементами</label>
+            <span class="unit-field" data-unit="px"><input id="legendItemGap" type="number" data-path="style.legend.itemGap" data-type="num" min="0" step="1" /></span>
+          </div>
+          <div class="row"><label for="legendLabelAlign">Подпись у маркера</label>
+            <select id="legendLabelAlign" data-path="style.legend.labelAlign" data-type="text" style="flex:1;">
+              <option value="top">Сверху</option>
+              <option value="center">По центру</option>
+              <option value="bottom">Снизу</option>
+            </select>
+          </div>
         </div>
       </div>
     </aside>
@@ -701,10 +1449,95 @@
         <span class="dot"></span>
         <span id="status">Готово</span>
       </div>
-      <div class="footer-center" id="appMeta"></div>
+      <div class="footer-center">
+        <span id="appMeta"></span> <span>Разработано с помощью ИИ</span>
+        <span class="footer-motto">Счастье для всех, даром, и пусть никто не уйдет обиженный!</span>
+      </div>
       <div class="footer-end">движок: <code>Vega-Lite 5</code></div>
     </footer>
   </div>
+
+  <dialog id="roleDialog" aria-labelledby="roleWelcomeTitle" aria-describedby="roleHint">
+    <div class="role-heading">
+      <span class="role-brand"></span>
+      <button type="button" id="roleClose" aria-label="Закрыть" title="Закрыть">
+        <svg class="ui-icon" viewBox="0 0 18 18" aria-hidden="true"><use href="#ui-close"/></svg>
+      </button>
+    </div>
+    <h2 id="roleWelcomeTitle" tabindex="-1" autofocus>
+      <span>Привет! Что сегодня делаем?</span>
+      <span hidden>В каком режиме продолжим?</span>
+    </h2>
+    <div class="role-choices">
+      <button type="button" data-role="author">
+        <span class="role-art"><svg viewBox="0 0 168 154" aria-hidden="true"><use href="#role-author"/></svg></span>
+        <strong>Автор</strong>
+        <em>«С меня заголовок, с шаблона — красота!»</em>
+        <span class="role-description">Загрузите таблицу, выберите диаграмму и шаблон. Добавьте заголовок и источник, сохраните проект и скачайте PNG или SVG.</span>
+        <span class="role-action">Собрать диаграмму</span>
+      </button>
+      <button type="button" data-role="journalist">
+        <span class="role-art"><svg viewBox="0 0 168 154" aria-hidden="true"><use href="#role-journalist"/></svg></span>
+        <strong>Дата-журналист</strong>
+        <em>«Сетка, можно вас чуть потише? Цифры говорят».</em>
+        <span class="role-description">Вам доступно всё, что и автору. Выделите ряд цветом, подпишите значения, покажите среднее и уберите лишние линии.</span>
+        <span class="role-action">Выделить главное</span>
+      </button>
+      <button type="button" data-role="designer">
+        <span class="role-art"><svg viewBox="0 0 168 154" aria-hidden="true"><use href="#role-designer"/></svg></span>
+        <strong>Информационный дизайнер</strong>
+        <em>«Мне, пожалуйста, все настройки. Да, все!»</em>
+        <span class="role-description">Вам доступны все функции Vizdata. Подберите шрифты, настройте поля и отступы, создайте свой шаблон для целой серии графиков.</span>
+        <span class="role-action">Открыть все функции</span>
+      </button>
+    </div>
+    <p id="roleHint">
+      <svg class="ui-icon" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 6h14l-4-4M16 12H2l4 4"/></svg>
+      <span>Сменить роль можно в любой момент. Данные и оформление сохранятся.</span>
+    </p>
+  </dialog>
+
+  <dialog id="chartGuideDialog" aria-labelledby="guideTitle" aria-describedby="guideHint">
+    <ol id="guideSteps"></ol>
+    <button type="button" class="btn icon shortcut-toggle" popovertarget="guideShortcuts" title="Горячие клавиши" aria-label="Горячие клавиши">
+      <svg class="ui-icon" viewBox="0 0 18 18" aria-hidden="true"><use href="#ui-keyboard"/></svg>
+    </button>
+    <section popover id="guideShortcuts" class="shortcut-help" aria-labelledby="guideShortcutsTitle">
+      <h3 id="guideShortcutsTitle">Горячие клавиши</h3>
+      <dl>
+        <dt>Следующий элемент</dt><dd><kbd>Tab</kbd></dd>
+        <dt>Выбрать</dt><dd><kbd>Enter</kbd></dd>
+        <dt>Закрыть окно</dt><dd><kbd>Esc</kbd></dd>
+      </dl>
+      <h3>Фильтры в разделе «Все диаграммы»</h3>
+      <dl>
+        <dt>Сменить фильтр</dt><dd><kbd>← ↑ ↓ →</kbd></dd>
+        <dt>Первый или последний</dt><dd><kbd>Home</kbd> / <kbd>End</kbd></dd>
+      </dl>
+    </section>
+    <button type="button" class="guide-close btn icon" aria-label="Закрыть" data-guide-action="close">
+      <svg class="ui-icon" viewBox="0 0 18 18" aria-hidden="true"><use href="#ui-close"/></svg>
+    </button>
+    <div class="guide-head">
+      <h2 id="guideTitle" tabindex="-1" autofocus></h2>
+      <p id="guideHint" aria-live="polite"></p>
+    </div>
+    <div class="guide-body">
+      <div id="guideFilters" hidden></div>
+      <div id="guideExample" hidden></div>
+      <div id="guideCards"></div>
+    </div>
+    <div id="guideFooter"></div>
+  </dialog>
+
+  <dialog class="csv-matrix-dialog" id="clearTextsDialog" aria-labelledby="clearTextsTitle" aria-describedby="clearTextsHint">
+    <h2 id="clearTextsTitle">Сбросить тексты?</h2>
+    <p id="clearTextsHint">Заголовок, подзаголовок, комментарий, источники и копирайт будут удалены. Заголовками осей снова станут имена столбцов. Настройки осей и фасетов сохранятся. Действие можно отменить.</p>
+    <form method="dialog" class="csv-matrix-actions">
+      <button class="btn" value="cancel" autofocus>Отмена</button>
+      <button class="btn primary" value="clear">Сбросить тексты</button>
+    </form>
+  </dialog>
 
   <dialog class="csv-matrix-dialog" id="facetDialog" aria-labelledby="facetDialogLabel">
     <h2 id="facetDialogLabel">Заголовки фасетов</h2>
@@ -715,55 +1548,142 @@
     </form>
   </dialog>
 
-  <dialog class="csv-matrix-dialog" id="csvMatrixDialog" aria-labelledby="csvMatrixTitle">
-    <form>
-      <h2 id="csvMatrixTitle">В плоскую таблицу</h2>
-      <p>Укажите, сколько верхних строк и левых столбцов содержат заголовки. Каждая ячейка значений станет отдельной строкой.</p>
-      <div class="csv-matrix-source">
-        <button type="button" class="btn" id="csvMatrixChoose" autofocus>Выбрать CSV…</button>
-        <button type="button" class="btn" id="csvMatrixExample">Пример с миллиардерами</button>
-        <input type="file" id="csvMatrixFile" accept=".csv,text/csv" class="hidden" />
-        <span id="csvMatrixSource"></span>
-      </div>
-      <div class="csv-matrix-counts">
-        <div class="field">
-          <label for="csvMatrixHeaderColumns">Столбцы заголовков слева</label>
-          <input type="number" id="csvMatrixHeaderColumns" min="1" step="1" value="1" required disabled />
-        </div>
-        <div class="field">
-          <label for="csvMatrixHeaderRows">Строки заголовков сверху</label>
-          <input type="number" id="csvMatrixHeaderRows" min="1" step="1" value="1" required disabled />
-        </div>
-      </div>
-      <section id="csvMatrixSourceSection" hidden>
-        <h3 id="csvMatrixSourceTitle">Исходная таблица</h3>
-        <div id="csvMatrixSourcePreview" class="csv-matrix-preview" role="region" aria-labelledby="csvMatrixSourceTitle" tabindex="0"></div>
+  <dialog class="csv-matrix-dialog csv-table-dialog" id="csvTablePreviewDialog" aria-labelledby="csvTableHeading">
+    <div class="csv-toolbar">
+      <h2 id="csvTableHeading">
+        <span id="csvTablePreviewTitle">Таблица</span>
+        <span id="csvSourceName"></span>
+      </h2>
+      <a class="context-help" data-topic="table" target="_blank" rel="noopener">Как работать с таблицей</a>
+      <span id="csvTablePreviewSummary"></span>
+      <button type="button" class="btn icon shortcut-toggle" popovertarget="csvShortcuts" title="Горячие клавиши" aria-label="Горячие клавиши">
+        <svg class="ui-icon" viewBox="0 0 18 18" aria-hidden="true"><use href="#ui-keyboard"/></svg>
+      </button>
+      <section popover id="csvShortcuts" class="shortcut-help" aria-labelledby="csvShortcutsTitle">
+        <h3 id="csvShortcutsTitle">Горячие клавиши</h3>
+        <dl>
+          <dt>Вставить данные</dt><dd><kbd data-mac="⌘ V">Ctrl + V</kbd></dd>
+          <dt>Удалить выбранное</dt><dd><kbd>Delete</kbd></dd>
+          <dt>На ячейку вниз</dt><dd><kbd>Enter</kbd></dd>
+          <dt>Новая строка в ячейке</dt><dd><kbd>Shift + Enter</kbd></dd>
+          <dt>Отменить</dt><dd><kbd data-mac="⌘ Z">Ctrl + Z</kbd></dd>
+          <dt>Повторить</dt><dd><span data-mac=""><kbd>Ctrl + Y</kbd> / </span><kbd data-mac="⌘ ⇧ Z">Ctrl + Shift + Z</kbd></dd>
+          <dt>Закрыть окно</dt><dd><kbd>Esc</kbd></dd>
+        </dl>
       </section>
-      <p id="csvMatrixSummary" role="status"></p>
-      <section id="csvMatrixPreviewSection" hidden>
-        <h3 id="csvMatrixPreviewTitle">Плоская таблица</h3>
-        <div id="csvMatrixPreview" class="csv-matrix-preview" role="region" aria-labelledby="csvMatrixPreviewTitle" tabindex="0"></div>
-      </section>
-      <div class="csv-matrix-actions">
-        <button type="button" class="btn" id="csvMatrixCancel">Отмена</button>
-        <button type="submit" class="btn primary" id="csvMatrixApply" disabled>Загрузить плоскую таблицу</button>
+    </div>
+    <small id="csvPreparationHint">До 10 МиБ, 10 000 строк, 100 столбцов и 200 000 ячеек без строки заголовков.
+      <a class="context-help" data-topic="csv" target="_blank" rel="noopener">Как подготовить CSV</a>
+    </small>
+    <div class="csv-toolbar">
+      <button type="button" class="btn" id="csvBtn" aria-describedby="csvPreparationHint" autofocus>Загрузить CSV…</button>
+      <input type="file" id="csvFile" accept=".csv,text/csv" class="hidden" />
+      <button type="button" class="btn" id="csvExportBtn" title="Числа, даты и время сохранятся в том же формате, что и в таблице.">Скачать CSV</button>
+      <button type="button" class="btn" id="csvPaste" aria-controls="csvPasteHelp" title="Заменить таблицу данными из буфера. Первая строка содержит заголовки.">Вставить из буфера</button>
+      <button type="button" class="btn" id="csvClear">Очистить таблицу</button>
+      <button type="button" class="btn" id="csvMatrixBtn" aria-controls="csvMatrixOptions" aria-expanded="false">В плоскую таблицу…</button>
+    </div>
+    <div id="csvPasteHelp" hidden>
+      <label for="csvPasteTarget" id="csvPasteMessage"></label>
+      <textarea id="csvPasteTarget" rows="1" autocomplete="off" spellcheck="false" placeholder="Нажмите здесь правой кнопкой мыши и выберите «Вставить»"></textarea>
+      <button type="button" class="btn icon" id="csvPasteClose" aria-label="Закрыть"><svg class="ui-icon" viewBox="0 0 18 18" aria-hidden="true"><use href="#ui-close"/></svg></button>
+    </div>
+    <section class="csv-formats" id="csvFormats" aria-labelledby="csvFormatsTitle" hidden>
+      <div class="csv-toolbar">
+        <h3 id="csvFormatsTitle">Формат исходных данных</h3>
+        <span>Распознанные числа, даты и время выровнены вправо.</span>
       </div>
-    </form>
+      <div class="csv-format-fields">
+        <label for="csvDelimiter">Разделитель полей
+          <select id="csvDelimiter">
+            <option value=",">Запятая (,)</option>
+            <option value=";">Точка с запятой (;)</option>
+            <option value="&#9;">Табуляция</option>
+            <option value="|">Вертикальная черта (|)</option>
+          </select>
+        </label>
+        <label for="csvDecimal">Десятичный знак
+          <select id="csvDecimal">
+            <option value=".">Точка (1.25)</option>
+            <option value=",">Запятая (1,25)</option>
+          </select>
+        </label>
+        <label for="csvGrouping">Разделитель разрядов
+          <select id="csvGrouping">
+            <option value="space">Пробел (12 345)</option>
+            <option value=",">Запятая (12,345)</option>
+            <option value=".">Точка (12.345)</option>
+            <option value="'">Апостроф (12’345)</option>
+            <option value="none">Без разделителя (12345)</option>
+          </select>
+        </label>
+        <label for="csvDateOrder">Дата
+          <select id="csvDateOrder" title="Подходят точка, косая черта и дефис. Даты ISO распознаются всегда.">
+            <option value="dmy">ДД.ММ.ГГГГ (31.12.2026)</option>
+            <option value="mdy">ММ/ДД/ГГГГ (12/31/2026)</option>
+            <option value="ymd">ГГГГ-ММ-ДД (2026-12-31)</option>
+          </select>
+        </label>
+        <label for="csvClock">Время
+          <select id="csvClock">
+            <option value="24">24 часа (14:30)</option>
+            <option value="12">12 часов (2:30 PM)</option>
+            <option value="">Оба формата</option>
+          </select>
+        </label>
+      </div>
+    </section>
+    <section id="csvMatrixOptions" hidden>
+      <div class="csv-toolbar">
+        <label for="csvMatrixHeaderRows">Строки заголовков сверху</label>
+        <input type="number" id="csvMatrixHeaderRows" min="1" step="1" value="1" required />
+        <label for="csvMatrixHeaderColumns">Столбцы заголовков слева</label>
+        <input type="number" id="csvMatrixHeaderColumns" min="1" step="1" value="1" required />
+        <span id="csvMatrixSummary" role="status"></span>
+      </div>
+    </section>
+    <div class="csv-toolbar" id="csvEditTools" hidden>
+      <div id="csvTableHint"></div>
+      <button type="button" class="btn" id="csvClearSelection" hidden>Снять выделение</button>
+      <div id="csvSelection" role="status"></div>
+      <div class="history-buttons" role="group" aria-label="История таблицы">
+        <button type="button" class="btn icon" id="csvUndo" title="Отменить действие (Ctrl+Z / ⌘Z)" aria-label="Отменить действие" aria-keyshortcuts="Control+z Meta+z" disabled>
+          <svg class="ui-icon" viewBox="0 0 18 18" aria-hidden="true"><use href="#ui-undo"/></svg>
+        </button>
+        <button type="button" class="btn icon" id="csvRedo" title="Повторить действие (Ctrl+Y / Ctrl+Shift+Z / ⌘⇧Z)" aria-label="Повторить действие" aria-keyshortcuts="Control+y Control+Shift+z Meta+Shift+z" disabled>
+          <svg class="ui-icon" viewBox="0 0 18 18" aria-hidden="true"><use href="#ui-undo" transform="translate(18 0) scale(-1 1)"/></svg>
+        </button>
+      </div>
+      <button type="button" class="btn" id="csvDelete" aria-keyshortcuts="Delete" disabled>Удалить выбранное</button>
+    </div>
+    <div id="csvTablePreview" role="region" aria-labelledby="csvTableHeading" tabindex="0"></div>
+    <div id="csvTableError" role="alert"></div>
+    <div class="csv-toolbar">
+      <div id="csvPages" hidden>
+        <button type="button" class="btn icon" id="csvPrev" aria-label="Предыдущая страница"><svg class="ui-icon" viewBox="0 0 18 18" aria-hidden="true"><use href="#ui-forward" transform="translate(18 0) scale(-1 1)"/></svg></button>
+        <label for="csvPage">Страница</label>
+        <input id="csvPage" type="number" min="1" step="1" />
+        <span id="csvPageCount"></span>
+        <button type="button" class="btn icon" id="csvNext" aria-label="Следующая страница"><svg class="ui-icon" viewBox="0 0 18 18" aria-hidden="true"><use href="#ui-forward"/></svg></button>
+      </div>
+      <button type="button" class="btn" id="csvTableCancel">Отмена</button>
+      <button type="button" class="btn primary" id="csvTableApply">Применить</button>
+    </div>
   </dialog>
 
-  <dialog class="csv-matrix-dialog csv-table-dialog" id="csvTablePreviewDialog" aria-labelledby="csvTablePreviewTitle">
-    <h2 id="csvTablePreviewTitle">Предпросмотр таблицы</h2>
-    <p id="csvTablePreviewSummary"></p>
-    <div id="csvTablePreview" class="csv-matrix-preview" role="region" aria-labelledby="csvTablePreviewTitle" tabindex="0"></div>
-    <form method="dialog" class="csv-matrix-actions">
-      <button type="submit" class="btn" autofocus>Закрыть</button>
-    </form>
-  </dialog>
-
-  <script src="./js/csv.js?v=0.1.9"></script>
-  <script src="./Examples/star-wars-project.js?v=0.1.9"></script>
-  <script src="./Examples/extra-projects.js?v=0.1.9"></script>
-  <script src="./js/facets.js?v=0.1.9"></script>
-  <script src="./js/editor.js?v=0.1.9"></script>
+  <script src="./js/csv.js?v=2.00-help"></script>
+  <script src="./js/csv-editor.js?v=2.00-help"></script>
+  <script src="./js/histogram.js?v=1"></script>
+  <script src="./js/project-history.js?v=2.00"></script>
+  <script src="./Examples/star-wars-project.js?v=2.00"></script>
+  <script src="./Examples/extra-projects.js?v=2.00-help"></script>
+  <script src="./js/facets.js?v=2.00"></script>
+  <script src="./js/canvas-view.js?v=2.00"></script>
+  <script src="./js/export.js?v=2.00-help"></script>
+  <script src="./js/roles.js?v=2.00"></script>
+  <script src="./js/help-links.js?v=1"></script>
+  <script src="./js/editor.js?v=2.00-text-action"></script>
+  <script src="./js/chart-guide-art.js?v=13"></script>
+  <script src="./js/chart-guide.js?v=15"></script>
 </body>
 </html>
