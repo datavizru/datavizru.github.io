@@ -5,7 +5,7 @@ description: Собирает готовую инфографику по таб�
 
 # Инфографика по таблице или ТЗ
 
-[Выбор диаграммы](references/chart-choice.md) · [Поля для 22 типов](README.md#chart-types) · [Зависимости и запуск](README.md#generator-dependencies) · [Пример задания](README.md#jobjson)
+[Выбор диаграммы](references/chart-choice.md) · [Поля для 22 типов](README.md#chart-types-ru) · [Зависимости и запуск](README.md#generator-dependencies-ru) · [Пример задания](README.md#jobjson-ru)
 
 В репозитории Vizdata используй генератор и шаблоны из его текущей папки `skills/vizdata`. Вне репозитория бери их из одной установленной копии навыка.
 

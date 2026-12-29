@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Проекты · dataviz.ru</title>
   <link rel="icon" href="./logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./css/site.css?v=13">
-  <script defer src="./vizdata/i18n.js?v=2.00"></script>
-  <script defer src="./js/site-language.js"></script>
+  <link rel="stylesheet" href="./css/site.css?v=22">
+  <script defer src="./vizdata/i18n.js?v=0.2.0-skill2"></script>
+  <script defer src="./js/site-language.js?v=3"></script>
   <link rel="stylesheet" href="./vizdata/css/language-switch.css">
 </head>
 <body>
@@ -21,8 +21,20 @@
       <button type="button" data-lang="ru" lang="ru" aria-label="Русский" aria-pressed="true">RUS</button>
     </div>
   </header>
-  <main>
+  <main class="projects">
     <h1>Проекты</h1>
+    <article class="project">
+      <div class="project-copy">
+        <p class="category">Навык для ИИ-агентов</p>
+        <h2 id="skill-title">vizdata ai skill</h2>
+        <p>Прикрепите таблицу и&nbsp;опишите задачу в&nbsp;чате. Агент построит диаграмму, которую можно доработать в&nbsp;Vizdata.</p>
+        <a class="button" id="skill-guide" href="https://github.com/datavizru/datavizru.github.io/blob/main/skills/vizdata/README.md#русский" data-skill-guide>На GitHub</a>
+      </div>
+      <a class="preview" href="https://github.com/datavizru/datavizru.github.io/blob/main/skills/vizdata/README.md#русский" data-skill-guide aria-labelledby="skill-title skill-guide">
+        <img lang="ru" src="./images/vizdata-ai-skill-ru.png?v=2" width="1400" height="858" alt="Агент построил график продаж по месяцам из CSV и подготовил файлы PNG, SVG и JSON">
+        <img lang="en" src="./images/vizdata-ai-skill-en.png?v=2" width="1400" height="858" alt="An agent turns a CSV file into a monthly sales chart and provides PNG, SVG and JSON files" hidden>
+      </a>
+    </article>
     <article class="project">
       <div class="project-copy">
         <p class="category">Редактор диаграмм</p>
@@ -31,12 +43,13 @@
         <a class="button" id="vizdata-start" href="./vizdata/index.html">Начать работать</a>
       </div>
       <a class="preview" href="./vizdata/index.html" aria-labelledby="vizdata-title vizdata-start">
-        <img src="./vizdata/assets/showcase-ru.jpg?v=2.00" data-preview-en="./vizdata/assets/showcase-en.jpg?v=2.00" width="1400" height="858" alt="Стартовый экран Vizdata с рейтингами фильмов «Звёздных войн» и свёрнутыми разделами боковых панелей">
+        <img lang="ru" src="./vizdata/assets/showcase-ru.jpg?v=0.2.0" width="1400" height="858" alt="Стартовый экран Vizdata с рейтингами фильмов «Звёздных войн» и свёрнутыми разделами боковых панелей">
+        <img lang="en" src="./vizdata/assets/showcase-en.jpg?v=0.2.0" width="1400" height="858" alt="Vizdata start screen showing Star Wars film ratings with all sidebar sections collapsed" hidden>
       </a>
     </article>
   </main>
   <footer class="site-footer">
-    <span>© 2026 Алексей Новичков</span>
+    <span>© 2026 <a href="https://novichkovnet.github.io/" target="_blank" rel="noopener noreferrer">Алексей Новичков</a></span>
     <span>Редактор Vizdata разработан с помощью ИИ</span>
   </footer>
 </body>

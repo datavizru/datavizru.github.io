@@ -1,15 +1,30 @@
 (() => {
   const languageSwitch = document.querySelector(".language-switch");
   const buttons = languageSwitch.querySelectorAll("button[data-lang]");
-  const preview = document.querySelector("[data-preview-en]");
-  const russianPreview = preview?.getAttribute("src");
+  const previews = document.querySelectorAll(".preview");
+  const skillGuides = document.querySelectorAll("[data-skill-guide]");
+
+  // Keep the loaded preview visible while the selected language is loading.
+  function showPreview(preview) {
+    const images = Array.from(preview.querySelectorAll("img[lang]"));
+    const preferred = images.find(image => image.lang === document.documentElement.lang);
+    const visible = preferred?.naturalWidth ? preferred : images.find(image => image.naturalWidth) || preferred;
+    for (const image of images) image.hidden = image !== visible;
+  }
+
+  for (const preview of previews) {
+    preview.addEventListener("load", () => showPreview(preview), true);
+  }
 
   function applyLanguage(lang) {
     i18nSetLang(lang);
     document.documentElement.lang = lang;
     i18nApplyDom(document.body);
     document.title = document.querySelector("h1").textContent + " · dataviz.ru";
-    if (preview) preview.setAttribute("src", lang === "en" ? preview.dataset.previewEn : russianPreview);
+    for (const preview of previews) showPreview(preview);
+    for (const link of skillGuides) {
+      link.hash = lang === "en" ? "english" : "русский";
+    }
     for (const button of buttons) {
       button.setAttribute("aria-pressed", String(button.dataset.lang === lang));
     }

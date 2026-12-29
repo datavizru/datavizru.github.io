@@ -1,44 +1,67 @@
-# dataviz.ru
+# dataviz.ru — Projects and news / Проекты и новости
 
-[Витрина проектов](index.html) · [Лента новостей](news.html) · [Открыть Vizdata в браузере](https://datavizru.github.io/vizdata/)
+[English](#english) · [Русский](#русский)
 
-Редактор диаграмм **Vizdata** разработан с помощью искусственного интеллекта (ИИ).
+## English
 
-## С чего начать
+The [dataviz.ru home page](https://datavizru.github.io/) lists projects with a description, a preview and a link to each one. Visit [Project news](https://datavizru.github.io/news.html) for new projects and updates.
 
-| Задача | Куда перейти |
+- [Vizdata AI Skill](skills/vizdata/README.md#english) lets an AI agent turn a spreadsheet and a prompt into a chart.
+- [Vizdata](vizdata/README.md#quick-start) is a chart editor that runs in your browser.
+
+### Updating the site
+
+| What to change | Where to edit |
 | --- | --- |
-| Построить диаграмму без установки | Откройте [локальный редактор](vizdata/index.html) и следуйте [инструкции](vizdata/README.md#быстрый-старт) |
-| Работать без интернета | [Скачайте vizdata.zip](vizdata.zip), распакуйте архив целиком и откройте `vizdata/index.html` |
-| Подобрать тип диаграммы и проверить данные | [50 примеров для 22 типов](vizdata/Examples/README.md) |
-| Потренироваться на редакционном задании | [17 заданий и готовые проекты](vizdata/Tasks/readme.md) |
-| Получить PNG, SVG или проект из задания JSON | [Навык Vizdata](skills/vizdata/README.md) и [пример задания](skills/vizdata/README.md#jobjson) |
-| Изменить редактор | [Структура файлов](vizdata/README.md#структура-репозитория) и [проверки](vizdata/README.md#проверки-при-разработке) |
+| Project cards on the home page | [index.html](index.html) |
+| News posts and publication dates | [news.html](news.html) |
+| Styles for both pages | [css/site.css](css/site.css) |
+| Switching between English and Russian | [js/site-language.js](js/site-language.js) |
+| English translations | [vizdata/i18n.js](vizdata/i18n.js) — the site and editor share this dictionary |
 
-У витрины и новостей общие стили в `css/` и переключатель языка в `js/`. В `telegram/` хранятся тексты публикаций и иллюстрации. Редактор находится в `vizdata/`, автономный генератор вместе со шрифтами и шаблонами — в `skills/vizdata/`.
+Add new posts at the top of the news feed. To link directly to a post, give its `<article>` element a unique `id` and append `#` followed by that ID to the page URL.
 
-## Локальный запуск и проверка
+The [telegram/](telegram/) folder contains the text and images for Telegram posts.
 
-Для работы без сети откройте `vizdata/index.html` из полной копии проекта. Для проверки сайта по HTTP запустите в корне репозитория `python -m http.server 8080 --bind 127.0.0.1` (на macOS и Linux можно использовать `python3`). Откройте [витрину](http://127.0.0.1:8080/) или [редактор](http://127.0.0.1:8080/vizdata/). Сервер останавливается сочетанием **Ctrl+C**.
+### Previewing the site locally
 
-Для проверки кода из корня репозитория выполните
-
-```sh
-cd vizdata
-node --test
-```
-
-Для публикации через GitHub Pages используется корень ветки `main`. Сохраняйте структуру папок и относительные пути. У отдельной сборки с собственным оформлением точка входа и руководство находятся рядом в её корне.
-
-## Обновление дистрибутива
-
-Справка и оба PDF ссылаются на [vizdata.zip](https://datavizru.github.io/vizdata.zip). После изменений в `vizdata/` выполните из корня репозитория
+Run a local server with Python 3 from the repository root. On macOS and Linux, you can use `python3` instead of `python`.
 
 ```sh
-python scripts/build-vizdata-zip.py
-python scripts/build-vizdata-zip.py --check
+python -m http.server 8080 --bind 127.0.0.1
 ```
 
-Для сборки нужны Git и Python 3.9 или новее. Скрипт берёт рабочие версии файлов из `vizdata/`, известных Git, а также новые модули и учебные материалы по списку `PREVIEW`. Новые файлы вне этого списка сначала добавьте в Git. Готовый архив заменяет предыдущий только после проверки. Ключ `--check` проверяет архив без перезаписи.
+Open the [home page](http://127.0.0.1:8080/) and [news feed](http://127.0.0.1:8080/news.html). Check the links between the two pages and switch languages with **ENG** and **RUS**. Press **Ctrl+C** to stop the server.
 
-В публичном репозитории генератор PDF автоматически обновляет архив после записи обоих руководств и таблиц практикума. Публикуйте `vizdata.zip` вместе с исходными файлами. GitHub Actions проверяет их соответствие при отправке изменений и в запросах на слияние.
+---
+
+## Русский
+
+На [главной странице dataviz.ru](https://datavizru.github.io/) собраны карточки проектов с описаниями, иллюстрациями и ссылками. В [ленте новостей](https://datavizru.github.io/news.html) можно узнать, какие проекты появились и что в них изменилось.
+
+- [Vizdata AI Skill](skills/vizdata/README.md#русский) — навык для ИИ-агентов, который позволяет построить диаграмму по таблице и описанию задачи.
+- [Vizdata](vizdata/README.md#быстрый-старт) — редактор диаграмм в браузере.
+
+### Как обновить сайт
+
+| Что изменить | Где редактировать |
+| --- | --- |
+| Карточки проектов на главной странице | [index.html](index.html) |
+| Новости и даты публикаций | [news.html](news.html) |
+| Оформление обеих страниц | [css/site.css](css/site.css) |
+| Переключение между русским и английским языками | [js/site-language.js](js/site-language.js) |
+| Английские переводы | [vizdata/i18n.js](vizdata/i18n.js) — общий словарь сайта и редактора |
+
+Добавляйте свежие публикации в начало ленты. Чтобы на новость можно было сослаться напрямую, задайте элементу `<article>` уникальный `id` и добавьте его к адресу страницы после `#`.
+
+Тексты и иллюстрации для Telegram хранятся отдельно в папке [telegram/](telegram/).
+
+### Как проверить сайт локально
+
+В корне репозитория запустите сервер с помощью Python 3. На macOS и Linux вместо `python` можно использовать `python3`.
+
+```sh
+python -m http.server 8080 --bind 127.0.0.1
+```
+
+Откройте [главную страницу](http://127.0.0.1:8080/) и [ленту новостей](http://127.0.0.1:8080/news.html). Проверьте переходы между страницами и переключите язык кнопками **ENG** и **RUS**. Чтобы остановить сервер, нажмите **Ctrl+C**.

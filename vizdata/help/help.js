@@ -89,9 +89,9 @@ function chrome() {
   q('#status').textContent = t('Готово', 'Ready');
   const gh = 'https://github.com/datavizru/datavizru.github.io';
   q('#appMeta').innerHTML =
-    '© 2026 ' +
+    '<span>© 2026 <a href="https://novichkovnet.github.io/" target="_blank" rel="noopener noreferrer">' +
     t('Алексей Новичков', 'Aleksei Novichkov') +
-    '<span>v' +
+    '</a></span><span>v' +
     topics.version +
     ' (beta)</span><span>MIT</span><a target="_blank" rel="noopener" href="' +
     gh +

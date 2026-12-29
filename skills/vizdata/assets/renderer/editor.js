@@ -1,10 +1,11 @@
-  const APP_VERSION = "2.00";
+  const APP_VERSION = "0.2.0";
   const APP_GITHUB_URL = "https://github.com/datavizru/datavizru.github.io";
   const APP_ISSUES_URL = APP_GITHUB_URL + "/issues";
   function appSiteMetaLine(){
+    const author = `<a href="https://novichkovnet.github.io/" target="_blank" rel="noopener noreferrer">${L("Алексей Новичков")}</a>`;
     const gh = `<a href="${APP_GITHUB_URL}" target="_blank" rel="noopener noreferrer">GitHub</a>`;
     const bug = `<a href="${APP_ISSUES_URL}" target="_blank" rel="noopener noreferrer">${L("Сообщить о баге")}</a>`;
-    return `<span>${L("© 2026 Алексей Новичков")}</span><span>v${APP_VERSION} (beta)</span><span>MIT</span>${gh}${bug}`;
+    return `<span>© 2026 ${author}</span><span>v${APP_VERSION} (beta)</span><span>MIT</span>${gh}${bug}`;
   }
   function appFooterCopyrightLine(){
     return L("© Визуализируй свои данные. 2026");

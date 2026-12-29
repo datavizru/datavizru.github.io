@@ -53,6 +53,12 @@ def sources():
     return files
 
 
+def distribution_bytes(path):
+    data = path.read_bytes()
+    # Existing Windows checkouts can still contain CRLF after adding .gitattributes.
+    return data.replace(b"\r\n", b"\n") if path.suffix == ".command" else data
+
+
 def verify(archive, files, *, checkout=False):
     with ZipFile(archive) as package:
         names = package.namelist()
@@ -62,7 +68,9 @@ def verify(archive, files, *, checkout=False):
         if changed:
             raise ValueError("ZIP file list differs: " + ", ".join(changed))
         for name, path in files.items():
-            stored, current = package.read(name), path.read_bytes()
+            stored, current = package.read(name), distribution_bytes(path)
+            if path.suffix == ".command" and b"\r" in stored:
+                raise ValueError(f"macOS launcher must use LF line endings: {name}")
             if stored == current:
                 continue
             # A Git checkout may have translated line endings on another OS.
@@ -81,7 +89,7 @@ def build(files):
                 entry = ZipInfo.from_file(path, name)
                 entry.create_system = 3
                 entry.external_attr = (0o100755 if path.suffix == ".command" else 0o100644) << 16
-                package.writestr(entry, path.read_bytes(), compress_type=ZIP_DEFLATED, compresslevel=7)
+                package.writestr(entry, distribution_bytes(path), compress_type=ZIP_DEFLATED, compresslevel=7)
         verify(target, sources())
         target.chmod(0o644)
         os.replace(target, ARCHIVE)

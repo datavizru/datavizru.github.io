@@ -2063,6 +2063,8 @@ test('CSV counts and footer use the current language and keep user punctuation i
     assert.deepEqual(result.counts, counts);
     assert.ok(result.label.startsWith('unit\u00b7test.csv (' + counts[0] + ')'));
     assert.ok(result.label.includes(lang === 'ru' ? 'точка с запятой' : 'semicolon'));
+    const author = result.footer.match(/<a href="https:\/\/novichkovnet\.github\.io\/"[^>]*>([^<]+)<\/a>/);
+    assert.equal(author?.[1], lang === 'ru' ? 'Алексей Новичков' : 'Aleksei Novichkov');
     assert.doesNotMatch(result.label + result.footer, /\s\u00b7\s/);
   }
 });

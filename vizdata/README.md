@@ -1,50 +1,24 @@
-# Vizdata — Редактор диаграмм
+# Vizdata — Chart editor / Редактор диаграмм
 
-[Быстрый старт](#быстрый-старт) / [Виды диаграмм](#диаграммы) / [Легенда](#легенда) / [Примеры CSV](Examples/README.md) / [Задания](Tasks/readme.md) / [Какой JSON выбрать](#какой-json-выбрать) / [Проверки](#проверки-при-разработке)
+**English** · [Quick Start](#quick-start) · [Open editor](https://datavizru.github.io/vizdata/) · [Help](help/index.html#en/home) · [Download PDF](help/pdf/Vizdata-EN.pdf) · [Learn](#lessons-and-practice)
 
-[Quick start](#quick-start) / [Charts](#charts) / [Legend](#legend) / [Example files](Examples/README.md) / [Development checks](#development-checks)
-
-Live app / Приложение: **[datavizru.github.io/vizdata/](https://datavizru.github.io/vizdata/)** / [Код / Source](https://github.com/datavizru/datavizru.github.io)
-
-[Локальный редактор / Offline editor](index.html) / [Генератор / Generator](../skills/vizdata/README.md)
-
-[Справка на русском](help/index.html#ru/home) / [Скачать PDF](help/pdf/Vizdata-RU.pdf)
-
-[Help in English](help/index.html#en/home) / [Download PDF](help/pdf/Vizdata-EN.pdf)
-
-[Как скачать Vizdata](help/index.html#ru/download) / [Практикум с ответами](help/index.html#ru/practice) / [Таблицы CSV](CSV/practice/)
-
-[How to download Vizdata](help/index.html#en/download) / [Practice with answers](help/index.html#en/practice) / [Practice CSV files](CSV/practice/)
-
-[Обучение](help/index.html#ru/learn) / [Тест «Срочно в номер!»](help/index.html#ru/quiz)
-
-[Learn](help/index.html#en/learn) / [Stop the press! Quiz](help/index.html#en/quiz)
-
-Десять уроков курса «Визуализация данных для медиа» основаны на книге [Fundamentals of Data Visualization](https://clauswilke.com/dataviz/introduction.html) [Клауса О. Вильке](https://clauswilke.com/). В тесте сравните десять пар диаграмм. За правильные ответы начисляется от 1 до 19 баллов с шагом 2. Всего можно набрать 100 баллов. Точность показывает долю верных ответов. Кнопка «Пройти ещё раз» сбрасывает результат.
-
-The ten lessons in Data Visualization for Media draw on [Fundamentals of Data Visualization](https://clauswilke.com/dataviz/introduction.html) by [Claus O. Wilke](https://clauswilke.com/). Compare ten pairs of charts in the quiz. Questions are worth 1, 3, 5 and up to 19 points, for a total of 100. Accuracy shows the percentage of correct answers. Select Try again to reset your score.
-
-Тест и создание сертификата работают без интернета. Счётчики существуют только в памяти открытой страницы. Имя и фамилия нужны только для PDF. После его создания оба поля очищаются. Справка не отправляет результаты на сервер. Скачанный сертификат содержит введённое имя и результат.
-
-The quiz and PDF certificate work offline. Scores exist only in the open page’s memory. Both name fields are used only for the PDF and are cleared after generation. Help sends no results to a server. The downloaded certificate includes the name you entered and your score.
-
-Ссылка **Справка** в шапке открывает руководство в новой вкладке. Ссылки в панелях ведут к описанию раздела и выбранной диаграммы. Нажмите на логотип Vizdata в справке, чтобы открыть редактор в новой вкладке на языке справки. Для чтения без интернета сохраните папку `help/` рядом с `index.html` и остальными файлами редактора.
-
-**Help** opens the handbook in a new tab. Panel links open the relevant chapter or chart. Click the Vizdata logo in Help to open the editor in a new tab in the current language. Keep `help/` next to `index.html` and the other editor files for offline reading. Use **ENG** or **RUS** before downloading the PDF.
+**Русский** · [Быстрый старт](#быстрый-старт) · [Открыть редактор](https://datavizru.github.io/vizdata/) · [Справка](help/index.html#ru/home) · [Скачать PDF](help/pdf/Vizdata-RU.pdf) · [Обучение](#обучение-и-практика)
 
 ---
 
 # English
 
-Load a CSV or paste data from a spreadsheet, build a chart, control every typographic detail of the document (title, subtitle, legend, axis titles, comment, footer), then export a print-ready PNG or an editable SVG. Everything runs in your browser — your data never leaves the machine.
+Load a CSV or paste data from a spreadsheet, choose a chart and edit the text and styling. Export a PNG or an editable SVG. Your data stays in your browser.
 
-Rendering engine: [Vega-Lite 5](https://vega.github.io/vega-lite/) via [Vega-Embed 6](https://github.com/vega/vega-embed). Interface language: English by default, with an ENG/RUS switch in the header.
+[Charts](#charts) · [Legend](#legend) · [Which JSON file do I need?](#which-json-file-do-i-need) · [Generator (online)](https://github.com/datavizru/datavizru.github.io/blob/main/skills/vizdata/README.md#english) · [Development checks](#development-checks)
 
 ## Quick Start
 
 ### 1. Open the editor and choose a role
 
-Open [index.html](index.html) in a browser with the rest of the folder intact. Vega, fonts and templates load locally. No build or sign-in is required. To run a local server, see [Development checks](#development-checks).
+Open Vizdata on a desktop or laptop. If only the introductory page appears, make the browser window wider than 900 px. Touchscreen devices may need more than 1,100 px. The interface starts in English. Use **ENG** or **RUS** to change the language.
+
+To work offline, [download and unzip the editor](help/index.html#en/download), then open [index.html](index.html). Keep the other files and folders alongside it. Vega, fonts and templates load locally. No installation or sign-in is required. To run a local server, see [Development checks](#development-checks).
 
 On your first visit, choose a role in the welcome dialog. Closing it or pressing **Esc** starts you as an **Author**.
 
@@ -77,12 +51,8 @@ When you open a project or example, the editor starts at 100% or zooms out to fi
 - **Text → Bottom captions.** Click **©** to insert the symbol at the cursor or replace the selection in the copyright field.
 - **Reset text** is at the bottom of **Text** and stays visible even when all subsections are collapsed. Once you confirm, it clears the title, subtitle, comment, sources and copyright notice. The X and Y axis titles revert to their current column names. The legend, facet titles and all axis and facet settings stay unchanged. One undo restores the previous text. Pale hints appear only in empty fields.
 - **Special characters.** Expand **Text → Special characters**. This subsection is collapsed by default. Place the cursor in a chart text field or select some text. Click a row in the table to insert its code at the cursor or replace the selection. The codes are `{br}` (line break), `{nbsp}` (non-breaking space), `{shy}` (soft hyphen), `{zwsp}` (zero-width break opportunity) and `{nbhy}` (non-breaking hyphen). Recognized codes appear in gray in text fields. This color does not affect the chart or exports.
-- **Text → Typography.** Click **Change locale** here or use **Data → Data locale**. In **Data journalist** and **Information designer** modes, **Number format** shares the same locale. Resetting typography preferences keeps the selected locale. The interface language controls the labels. The data locale controls the rules and examples. English (US) keeps articles with the following word, spaces initials as in `J. R. R. Tolkien` and formats amounts as `$12,500.50`. Russian uses particles, closed-up initials and amounts such as `12 500,50 ₽`. Quotes follow the locale by default. You can also choose the text language or a specific style.
-- **Number separators.** Measurements, percentages and optional currency formatting use the chart’s value label separators. Axis titles use the corresponding axis settings. Formatting preserves decimal precision and the original currency. It does not convert monetary values.
-- **Format chart text** applies the rules to titles, notes, footer text, custom axis and legend titles and facet title formats. One undo restores the previous text. Preferences stay in the browser. Changing the locale updates examples only. The table and automatic field names stay unchanged.
-- **Restore ё** appears under **Text → Typography** for a Russian data locale. This separate action restores ё in chart text using local [eyo-kernel 4.1.3 dictionaries](https://github.com/e2yo/eyo-kernel) ([MIT license](js/yo-dictionary.js)). The dictionaries load on first use. The dialog shows one ambiguous word at a time and highlights the suggested spelling in its sentence. Choose **Yes, replace** or **No, keep “е”**. The back arrow lets you revisit the previous word. The last answer applies all changes together. Closing the dialog or pressing Esc discards the entire batch, including automatic corrections. Unknown words stay unchanged. One undo restores the original text.
-- **Non-breaking spaces.** You can independently keep prepositions, conjunctions and interjections with the next word. After an interjection with a comma, the space follows the comma. Fields and project files show the code `{nbsp}`, as in `Oh,{nbsp}no`. The chart, PNG and SVG show a space.
-- **Practice.** Try a [CSV with suggested fields](Examples/README.md) or one of the [17 briefs with data](Tasks/readme.md).
+- **Text → Typography.** Choose **Format chart text** to apply your [typography rules](#formatting-chart-text). For a Russian data locale, use [**Restore ё**](#restore-ё) separately.
+- **Practice.** Try six exercises in [Practice with answers](help/index.html#en/practice). The guides to the [CSV examples](Examples/README.md#english) and [17 assignments](Tasks/readme.md#english) are available in English. The source CSVs and DOCX briefs are in Russian.
 
 ## Features
 
@@ -90,7 +60,7 @@ When you open a project or example, the editor starts at 100% or zooms out to fi
 - **Data → Load CSV** opens the file picker and then the table editor. The chart keeps its current data until you click **Apply**.
 - **Data → Table** opens an editable draft of the current chart’s data, including data from a JSON project. Click a column header or cell to edit it. Large tables span several pages.
 - **Load CSV…** opens a file in the same window. If the columns look wrong, change **Field delimiter** (`,`, `;`, tab or `|`) before editing the cells.
-- **Source format** appears only after you load a CSV or replace the entire table from the clipboard. Pasting into a cell or range keeps the current settings. When you reopen the project table, the editor uses the saved settings and hides this section.
+- **Source format** appears only after you load a CSV or replace the entire table from the clipboard. Pasting into a cell or range keeps the current settings. When you reopen the project table, the editor uses the saved settings and hides this section. To change the delimiter after clicking **Apply**, reopen the original file with **Data → Load CSV**.
 - A new file or a whole-table paste starts with the project’s number, date and time settings. Match the examples in the menus to the source. Recognized values move to the right and appear in the data locale. Unrecognized text stays on the left as entered.
 - Check both the **Decimal separator** (period or comma) and the **Thousands separator** (space, comma, period, apostrophe or none). Spaces include non-breaking spaces. A right-aligned `1,234` can mean 1234 or 1.234, so check which value the source intended.
 - For **Date**, choose day, month or year first. Dates can use `.`, `/` or `-`. ISO dates always work. For **Time**, choose a 24-hour clock, a 12-hour clock with AM/PM or **Both formats**. Times without a date remain categories.
@@ -117,7 +87,7 @@ The illustrations show the shape of the data without numbers or date labels. The
 
 **All charts** opens the gallery. Select a filter to compare charts for a specific question and read tips on choosing between them. With a filter in focus, use the arrow keys to switch between tasks. **Back** returns to the previous step. Press **Esc** to leave without changing the chart, or undo a selection with **Ctrl+Z** (**⌘Z** on Mac). The guide draws on [Data Viz Project](https://datavizproject.com/) and the [FT Visual Vocabulary](https://ft-interactive.github.io/visual-vocabulary/). All previews are local SVGs.
 
-The **Charts → Examples** list contains **Star Wars 1–3**, **Game of Thrones 1–5**, **Russia Inflation**, **U.S. Trade Deficit** and **Larry Ellison**. The Game of Thrones examples show episode ratings, vote counts, the relationship between the two, ratings by air date, and episode ratings grouped by season. **Star Wars 1** opens at startup.
+In **Information designer** mode, **Charts → Examples** lists **Star Wars 1–3**, **Game of Thrones 1–5**, **Russia Inflation**, **U.S. Trade Deficit** and **Larry Ellison**. The Game of Thrones examples show episode ratings, vote counts, the relationship between the two, ratings by air date, and episode ratings grouped by season. **Star Wars 1** opens at startup.
 
 | Code | Chart |
 |------|-------|
@@ -226,7 +196,11 @@ Select **Heatmap** and open **Shapes**. **Cell gap, px** sets the space between 
 
 ### Small multiples
 
-Under **Data → Field mapping → Faceting**, choose one field to wrap charts across columns or select two fields to build a row-by-column matrix. Each group appears in first-seen order. Empty combinations keep their axes. Set column count and last-row alignment for wrapped charts, gaps and axes under **Small multiples**. Shared scales and a single palette make comparisons consistent. Edit the titles under **Text** using `{value}`, and style them under **Text styles → Facet title**. If the plots have no space, increase the document size or reduce the gaps.
+Under **Data → Field mapping → Faceting**, choose one field to wrap charts across columns or select two fields to build a row-by-column matrix. Groups follow their first appearance in the table. Empty combinations keep their axes and grid.
+
+In **Small multiples**, set the gaps and axes. For wrapped charts, choose the number of columns and the alignment of the last row. Scales are shared by default. For each axis, you can give each chart its own range. If there is no room for the plots, increase the document size or reduce the gaps.
+
+In **Text**, enter a title pattern such as `Season {value}` or rename individual facets. Use **Text styles → Facet title** and **Text spacing** to format the titles.
 
 Choose **Tick labels → Outer edge** separately for each axis. Vizdata divides the space freed by hidden labels equally among the plots and keeps the configured gaps. In a partially filled grid, the plots above empty spaces can still show bottom labels. Facet titles wrap and align within the plot width, excluding the Y axis and its labels.
 
@@ -237,13 +211,32 @@ Choose **Tick labels → Outer edge** separately for each axis. Vizdata divides 
 - Separate alignment controls for the title, subtitle, axis titles, comment and footer. Both legend titles share one alignment setting.
 
 ### Typography
-- Bundled fonts plus local font files from `Fonts/` (`.woff`, `.woff2`, `.ttf`, `.otf`) or any folder you pick.
+- In **Information designer** mode, use **Local fonts → Another folder…** to select `.woff`, `.woff2`, `.ttf` or `.otf` files for this session. To make fonts load on startup, [update the manifest](#adding-fonts-and-templates) for `Fonts/`.
 - One font and one color for all labels at once, or individual font, size, weight, italic, color and line height per text block.
 - The interface uses PT Root UI. **B** and **I** turn gray when the selected chart font lacks the corresponding style.
 - **Export → Embed fonts in SVG** is on by default for bundled fonts and fonts from a selected folder. Turn it off for a smaller SVG with editable text and font names. Install the same fonts on the receiving computer to preserve the appearance. The browser remembers your choice. Preview and PNG export are unchanged.
 - **Export → Simplify SVG** is off by default. Turn it on for graphics editors that shift the plot or lose grid transparency on import. The export uses a single SVG viewport and keeps each line of text editable. Font embedding is disabled until you turn simplification off, then your previous choice is restored.
 
+#### Formatting chart text
+
+In **Text → Typography**, choose **Change locale** or use **Data → Data locale**. **Number format** shares this setting in **Data journalist** and **Information designer** modes. Resetting typography preferences keeps the locale.
+
+The interface language controls the names of the settings. The data locale controls the examples and formatting rules. English (US) keeps articles with the next word, spaces initials as in `J. R. R. Tolkien` and formats amounts as `$12,500.50`. Russian offers rules for particles, uses closed-up initials and places the currency after the amount, as in `12 500,50 ₽`. Quotation marks follow the locale by default. You can also match the text language or choose a specific style.
+
+- **Number separators.** Measurements, percentages and optional currency formatting use the chart’s value label separators. Axis titles use the corresponding axis settings. Formatting preserves decimal precision and the original currency. It does not convert monetary values.
+- **Format chart text** applies the rules to titles, notes, footers, custom axis and legend titles and facet title patterns. Changing the locale updates the examples. Your text changes only when you apply the rules. The table and automatic field names stay unchanged. One undo restores the previous text. Your browser remembers the preferences.
+- **Non-breaking spaces.** You can keep prepositions, conjunctions and interjections with the next word independently. For an interjection followed by a comma, the space follows the comma. The editor records spaces inserted by these rules as `{nbsp}` in text fields and project files, as in `Oh,{nbsp}no`. The chart and exports show a space.
+
+#### Restore ё
+
+For a Russian data locale, choose **Text → Typography → Restore ё**. The first use loads the local [eyo-kernel 4.1.3 dictionaries](https://github.com/e2yo/eyo-kernel) ([MIT license](js/yo-dictionary.js)). The editor handles clear cases automatically and leaves unknown words unchanged.
+
+Review ambiguous words one at a time in context. Choose **Yes, replace** or **No, keep “е”**. Use the back arrow to revisit a word. The last answer applies all changes together. Closing the dialog or pressing **Esc** discards the entire batch, including automatic corrections. One undo restores the original text.
+
 ### Axes and marks
+
+See [Axis intervals](#axis-intervals) for tick spacing, grid placement and reference lines.
+
 - In **X axis** or **Y axis**, use **Position → Both sides** to repeat the axis on opposite edges of the plot. **Hide axis** hides the line, ticks, labels and title. The grid and reference lines keep their own settings.
 - Under **Axis title → Alignment**, place the X-axis title on the left, in the center or on the right, and the Y-axis title at the top, in the middle or at the bottom. These settings also apply to shared titles in small multiples.
 - Axis position, axis line, ticks, tick labels (padding, category skipping, time intervals and anchor date, numeric step, orientation), grid, manual min/max range, axis title gap.
@@ -251,6 +244,67 @@ Choose **Tick labels → Outer edge** separately for each axis. Vizdata divides 
 - Under **Shapes**, set the outline color, width and opacity independently of the fill. Existing projects without an outline opacity setting use 100%.
 - Scatter plots support projections onto the X and Y axes. At startup, each projection uses its color from the default template. Saved projects keep their own colors.
 - **End markers** and **End labels** appear for line charts, both step charts and stacked area charts. Switching to another chart hides these sections and preserves their settings.
+
+<a id="axis-intervals--разбиение-осей"></a>
+
+#### Axis intervals
+
+Category axes show every value by default. Set **Labels to skip** to 1 to show every other value. Column, bar and lollipop charts and heatmaps keep numeric and date categories equally spaced.
+
+Continuous time axes default to five intervals (six ticks) anchored at the latest date. You can select the earliest date instead and set the number of intervals. For dates without a time, the editor rounds the step up to a whole number of days and expands the other end of the scale.
+
+Most numeric axes default to five intervals. On a histogram, X ticks follow bin edges. Small counts can produce fewer than five intervals on Y.
+
+For a regular numeric axis, the automatic step is a whole number chosen by multiplying 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8 or 10 by a power of ten. Automatic bounds are multiples of that step and cover the data. You can specify a fractional step. Clear the step field to return to automatic calculation. Manual bounds take priority. For 100% stacked charts, enter the step in percentage points.
+
+Each axis has a **Ticks and labels** group with tick marks, label visibility,
+spacing and orientation. Set the tick label typography in **Text styles**.
+Set the color and opacity of the axis line under **Axis line** and those of
+the tick marks under **Ticks and labels → Tick color**. Older projects start
+with the same color and opacity for both.
+
+**Tick label alignment** defaults to **Auto**. Choose **Left**, **Center** or
+**Right** for each axis. Horizontal labels on Y share a column as wide as the
+longest visible label. On X, each label aligns to its own tick. These settings
+also apply to facets.
+For date and time labels, see [Date and time format](#date-and-time-format).
+The axis title and tick-label visibility persist when a CSV is reloaded.
+Use **Reset to column names** to restore the titles of the current X and Y fields. Switching between vertical and horizontal charts moves the axis titles with their data and keeps your custom text.
+
+#### Grid and custom ticks
+
+Each axis has its own **Grid** settings, including in facets. **Line position**
+defaults to **At ticks**. **Between ticks** draws one line halfway between each
+pair of adjacent ticks. **Line extent** defaults to **Plot area only**.
+Choose **To the outer edge of labels** to extend horizontal lines through the
+Y tick label column or vertical lines through the X tick label row. If the
+labels are hidden, the lines stop at the edge of the plot.
+
+Turn on **Continuous grid across facets** for Y to connect horizontal grid
+lines across columns, or for X to connect vertical lines across rows.
+Only aligned lines in adjacent facets connect. The grid leaves space for
+facet titles. This option is off by default and has no effect on a single plot.
+
+**Custom tick positions** sets the tick and label positions used to place the
+grid lines. For a numeric axis, enter values such as `0; 12.5; 25`. For a time axis,
+enter dates or a range with a step, such as `12/01/2026 .. 12/31/2026 / 7d`
+for English (US), or `01.12.2026 .. 31.12.2026 / 7d` for Russian. The time
+axis also has separate scale start and end fields. Use the data locale or ISO.
+Time without an offset is interpreted in UTC.
+
+#### Reference lines
+
+Each axis has a **Reference lines** group for minimum, maximum, mean, median
+and zero. Set the color and opacity of the lines and choose whether to show
+labels on the left or right, above, below, or to the side. The **Text styles**
+section has separate typography for reference labels on X and Y.
+The zero line is labeled `0`. Dates support the four
+statistics. On 100% stacked charts, statistics use the displayed segment shares.
+On numeric axes, **Add reference line** accepts a value and an optional label.
+An empty label displays the formatted value. Enter percentages as percentage
+points. Automatic numeric bounds expand to include the lines.
+Only reference lines within the displayed range are drawn.
+Labels can overlap when values are close. When you switch between vertical and horizontal charts, reference lines move with the value axis and keep their values, labels and styling.
 
 ### Number format
 
@@ -271,7 +325,13 @@ In **Data journalist** or **Information designer** mode, open **Number format** 
 
 **Custom format** uses [D3 syntax](https://d3js.org/d3-format). In `,.2f`, the comma groups digits and `.2f` fixes the number of decimal places at two. Keep the same code in every locale. The examples follow the data locale. With automatic separators, the result is `12,345.67` for English (US) or `12 345,67` for Russian. Use `.1%` to display a fraction such as 0.125 as `12.5%`. For a value already expressed as 12.5, add `%` as a suffix to keep the magnitude.
 
-**Change locale** stays in sync with **Data → Data locale**, which also sets the initial import options. Projects save the selected locale and the source format separately.
+#### Numbers and dates
+
+**Change locale** stays in sync with **Data → Data locale**. The locale sets the initial import options. The starter chart follows the interface language. You can change the data locale independently. Projects save the selected locale and the source format separately.
+
+Under **Number format → Separators**, choose a space, non-breaking space, narrow non-breaking space, comma or period for digit grouping. The decimal mark can be a comma or a period. **Auto** follows the data locale. For example, 8 December 2026 appears as `12/08/2026` in English (US) and `08.12.2026` in Russian.
+
+Column, bar and lollipop charts space numeric categories such as years evenly in data order. Line, area and scatter charts use continuous scales for numeric coordinates.
 
 ### Date and time format
 
@@ -284,20 +344,40 @@ Times without a date remain categories. The editor offers only time formats for 
 ### Value labels
 - Position for bars (outside/inside the tip, center, base), pixel offsets, marker with optional stroke.
 - For scatter plots: name, series, X and Y on separate lines, with per-line styling.
+- For a single series, open **End labels** to edit the name or value at either end. Clear the field to restore the automatic label. If no series field is set, the line uses the value column name. For multiple series, edit the names or values in the source table.
 
 ### Color
-- Choose a Vega scheme or set colors per series. The default series palette is Observable 10.
+- Choose a Vega scheme or set colors per series. Observable 10 is the default series palette.
 - Opacity ranges from 0% (fully transparent) to 100% (fully opaque). Project and template JSON files store opacity on a scale of 0 to 1.
 - For a heatmap, use **Color scale** to choose a color scheme or set custom gradient stops across the data range. Adjust the gradient width and endpoint labels under **[Legend](#legend) → Scale legend**.
-- The preview, PNG and SVG use the same pixel dimensions for [legend markers](#legend).
+- [Legend markers](#legend) use layout pixels. PNG export scales markers with the rest of the chart. An 8 px circle in the layout becomes 16 px across at 2× and 32 px at 4×.
 
 ### Templates, export, sharing
 - Built-in design templates (Default, Grotesque, Antiqua) plus JSON files from `templates/` (Golos, Public Types). All roles can choose a template and reset the design. **Data journalist** and **Information designer** can import templates. Only **Information designer** can save a new template.
 - Choose **Simplify SVG** to keep text editable in a graphics editor. Simplified SVGs do not embed fonts. For a portable SVG, turn simplification off and leave font embedding on.
-- A template stores the design. A project stores the chart, settings and data. A generator job tells the [generator](../skills/vizdata/README.md#jobjson) which files to create. Use `outputs.project` for the JSON file that opens in the editor.
-- Collapsed/expanded state of panel sections, chosen language and local-font folder are remembered in the browser.
+- The browser remembers the language and panel layout. After reloading, select your custom font folder again. Fonts listed in the `Fonts/` manifest load automatically.
+
+### Which JSON file do I need?
+
+| Goal | What to save | How to use it |
+| --- | --- | --- |
+| Continue editing the chart with its data and settings | **Project → Save** | **Project → Load** |
+| Reuse the design with different data | **Style template → Save** | **Style template → Import…** in the right panel |
+| Repeat an export from the command line | [Generator job `job.json` (online)](https://github.com/datavizru/datavizru.github.io/blob/main/skills/vizdata/README.md#jobjson) | Run the generator with this job. Include `outputs.project` to create a file for **Project → Load**. |
+
+## Lessons and practice
+
+**Help** opens the handbook in a new tab. Panel links open the relevant chapter or chart. Click the Vizdata logo in Help to open the editor in the current language. Use **ENG** or **RUS** before downloading the PDF. For offline reading, keep `help/` beside `index.html` and the rest of the editor.
+
+- [Learn](help/index.html#en/learn) offers ten lessons in Data Visualization for Media based on [Fundamentals of Data Visualization](https://clauswilke.com/dataviz/introduction.html) by [Claus O. Wilke](https://clauswilke.com/).
+- [Practice with answers](help/index.html#en/practice) includes six exercises. Find the English tables in [CSV/practice/](CSV/practice/) under filenames starting with `en-`.
+- In the [Stop the press! quiz](help/index.html#en/quiz), compare ten pairs of charts. Correct answers are worth 1 point for the first question, 3 for the second and so on up to 19 for the last, for a total of 100. Accuracy shows the percentage of correct answers. Select **Try again** to reset the score.
+
+The quiz and PDF certificate work offline. Scores exist only in the open page’s memory. Both name fields are used only for the PDF and are cleared after generation. Help sends no results to a server. The downloaded certificate includes the name you entered and your score.
 
 ## Repository structure
+
+[Source code on GitHub](https://github.com/datavizru/datavizru.github.io) · [Updating Help](#updating-help)
 
 | Path | Purpose |
 | --- | --- |
@@ -306,10 +386,10 @@ Times without a date remain categories. The editor offers only time formats for 
 | `js/csv.js`, `js/csv-editor.js` | CSV parsing, table editing and unpivoting |
 | `js/chart-guide.js`, `js/chart-guide-art.js` | Chart recommendations and previews |
 | `js/project-history.js`, `js/canvas-view.js`, `js/export.js` | Undo, zoom and export |
-| [Examples](Examples/README.md), [CSV](CSV/) | 50 tables in 22 numbered folders, 9 standalone examples and 5 additional tables |
-| [Tasks](Tasks/readme.md), [projects](Tasks/projects/) | 17 pairs of DOCX briefs and CSVs, 3 editable projects |
-| [templates](templates/), [Fonts](Fonts/), `assets/`, `vendor/` | Templates, fonts, bundled webfonts and Vega |
-| [design-system](design-system/README.md), [infographics](infographics/) | FigCraft source files and previous exports |
+| [Examples](Examples/README.md#english), [CSV](CSV/), [Practice](CSV/practice/) | 50 tables in 22 numbered folders, 9 standalone examples, 5 tables in `CSV/` and 12 practice tables (6 per language) |
+| [Tasks](Tasks/readme.md#english), [projects](Tasks/projects/) | 17 pairs of DOCX briefs and CSVs, 3 editable projects |
+| [templates](templates/), [Fonts](Fonts/), `assets/`, `vendor/` | Templates, [local fonts](Fonts/README.txt), bundled webfonts and Vega |
+| [design-system](design-system/README.md#english), [infographics](infographics/) | FigCraft source files and previous exports |
 | [tests](tests/) | Node tests and the browser export check |
 
 ## Adding fonts and templates
@@ -331,7 +411,7 @@ Use Node.js 22+ for the sample scripts. `node gen-starter-project.mjs` updates t
 
 1. Run `node --test` from the directory containing `index.html`. Use Node.js 22 or later. These tests use built-in Node modules and bundled files.
 2. Run `python -m http.server 8080 --bind 127.0.0.1` there and open [the export check](http://127.0.0.1:8080/tests/renderer-check.html). Click **Compare Canvas and SVG exports**. Check the reported SVG and PNG comparisons, including paired charts, bubbles and histograms.
-3. For changes to chart types or export, also run the [generator sample](../skills/vizdata/README.md#jobjson) and load the saved project in the editor.
+3. If you changed chart types or export, use the full repository. The generator is in `skills/vizdata/` and is distributed separately from the offline editor. Run the [sample job (online)](https://github.com/datavizru/datavizru.github.io/blob/main/skills/vizdata/README.md#jobjson) and load the resulting project with **Project → Load**.
 
 The browser report compares Canvas and SVG previews. Look for `svgEqual: true`, `simplifiedSvg: true` and zero `changedChannels` in both PNG sizes. If only a few PNG channels differ at 4×, repeat the check in a separate Chrome session with `--disable-gpu --disable-accelerated-2d-canvas`. Record any differences that persist.
 
@@ -358,9 +438,9 @@ On each change, the editor counts backwards from the current state. Each state c
 
 ## License and feedback
 
-**Alexey Novichkov** developed Vizdata with the help of artificial intelligence (AI).
+**[Alexey Novichkov](https://novichkovnet.github.io/)** developed Vizdata with the help of artificial intelligence (AI).
 
-[MIT License](LICENSE). Current version: **2.00** (beta).
+[MIT License](LICENSE). Version **0.2.0** (beta).
 
 Font sources and licenses are listed in [assets/webfonts/](assets/webfonts/). Files in `Fonts/` are governed by their own licenses.
 
@@ -370,15 +450,17 @@ Issues and pull requests are welcome — CSV import bugs, ideas for new chart ty
 
 # Русский
 
-Загрузите CSV или вставьте данные из электронной таблицы, постройте график, настройте типографику документа (заголовок, подзаголовок, легенду, заголовки осей, комментарий, футер) и выгрузите готовый PNG или редактируемый SVG. Всё работает в браузере — данные никуда не отправляются.
+Загрузите CSV или вставьте данные из электронной таблицы, выберите диаграмму, добавьте текст и настройте оформление. Сохраните результат в PNG или редактируемом SVG. Все данные остаются в браузере.
 
-Движок отрисовки: [Vega-Lite 5](https://vega.github.io/vega-lite/) через [Vega-Embed 6](https://github.com/vega/vega-embed). Язык интерфейса: по умолчанию английский, переключатель ENG/RUS — в шапке.
+[Диаграммы](#диаграммы) · [Легенда](#легенда) · [Какой JSON выбрать](#какой-json-выбрать) · [Генератор (нужен интернет)](https://github.com/datavizru/datavizru.github.io/blob/main/skills/vizdata/README.md#русский) · [Проверки](#проверки-при-разработке)
 
 ## Быстрый старт
 
 ### 1. Откройте редактор и выберите роль
 
-Откройте [index.html](index.html) в браузере. Оставьте рядом с файлом остальные папки комплекта. Vega, шрифты и шаблоны загрузятся с диска. Установка и регистрация не нужны. Для запуска по HTTP см. [проверки при разработке](#проверки-при-разработке).
+Откройте Vizdata на компьютере. Если вместо редактора видна только заставка, расширьте окно браузера так, чтобы его ширина превысила 900 px. Для устройств с сенсорным управлением может потребоваться ширина больше 1100 px. По умолчанию интерфейс откроется на английском. Для русского языка нажмите **RUS**, для английского — **ENG**.
+
+Чтобы работать без интернета, [скачайте и распакуйте архив](help/index.html#ru/download), затем откройте [index.html](index.html). Оставьте рядом с файлом остальные папки комплекта. Vega, шрифты и шаблоны загрузятся с диска. Установка и регистрация не нужны. Для запуска по HTTP см. [проверки при разработке](#проверки-при-разработке).
 
 При первом запуске выберите роль в окне приветствия. Если закрыть окно или нажать **Esc**, редактор откроется в режиме **«Автор»**.
 
@@ -411,12 +493,8 @@ Issues and pull requests are welcome — CSV import bugs, ideas for new chart ty
 - **Текст → Подписи внизу.** Кнопка **©** вставляет знак в поле копирайта на месте курсора или заменяет выделенный фрагмент.
 - Кнопка **Сбросить тексты** находится внизу раздела **Текст** и видна, даже когда все подразделы свёрнуты. После подтверждения она очищает заголовок, подзаголовок, комментарий, источники и копирайт. В заголовки осей X и Y возвращаются имена выбранных столбцов. Легенда, заголовки фасетов и все настройки осей и фасетов сохраняются. Сброс можно отменить одним действием. Светло-серые подсказки видны только в пустых полях.
 - **Специальные символы.** Откройте **Текст → Специальные символы**. По умолчанию этот подраздел свёрнут. Поставьте курсор в текстовое поле диаграммы или выделите фрагмент. Нажмите на строку таблицы, чтобы вставить код в позицию курсора или заменить выделение. Доступны `{br}` (перенос строки), `{nbsp}` (неразрывный пробел), `{shy}` (мягкий перенос), `{zwsp}` (место переноса нулевой ширины) и `{nbhy}` (неразрывный дефис). Распознанные коды отображаются серым цветом только в полях ввода. Цвет текста на диаграмме и при экспорте не меняется.
-- **Текст → Типограф.** Нажмите **Изменить локаль** здесь или выберите **Данные → Локаль данных**. В режимах **Дата-журналист** и **Информационный дизайнер** эта же локаль доступна в разделе **Числовой формат**. Сброс настроек «Типографа» сохраняет выбранную локаль. Язык интерфейса определяет подписи настроек, локаль данных — правила и примеры. Для английской локали США можно привязать артикли к следующему слову. Инициалы разделяются пробелами (`J. R. R. Tolkien`), знак валюты ставится перед суммой (`$12,500.50`). Для русской локали доступны правила для частиц, инициалы пишутся слитно (`А.С. Пушкин`), знак валюты ставится после суммы (`12 500,50 ₽`). Кавычки по умолчанию зависят от локали. Можно выбрать определение по языку текста или задать вид кавычек вручную.
-- **Разделители чисел.** Для чисел с единицами измерения, процентов и денежных сумм действуют настройки подписей значений. Заголовки осей используют разделители соответствующих осей. Оформление сумм включается отдельно. Точность и валюта сохраняются, пересчёта по курсу нет.
-- **Применить к текстам** исправляет заголовок, подзаголовок, комментарий, нижние подписи, заданные вручную заголовки осей и легенд, форматы заголовков фасетов. Все замены отменяются одним действием. Браузер запоминает настройки локально. Смена локали обновляет примеры. Тексты меняются только по кнопке. Данные таблицы и автоматические названия полей сохраняются.
-- **Ёфикатор** появляется в **Текст → Типограф** при русской локали данных. Нажмите эту кнопку, чтобы восстановить букву «ё» без других типографских правок. Локальные [словари eyo-kernel 4.1.3](https://github.com/e2yo/eyo-kernel) ([лицензия MIT](js/yo-dictionary.js)) загружаются при первом нажатии. Однозначные замены выполняются автоматически. Спорные слова появляются по одному. В предложении подсвечен вариант с «ё». Нажмите «Да, заменить» или «Нет, оставить „е“». Стрелка возвращает к предыдущему слову. После последнего ответа все правки применяются вместе. Крестик и Esc закрывают окно без изменений, включая автоматические замены. Слова вне словаря остаются без изменений. Все правки можно отменить одним действием.
-- **Неразрывные пробелы.** В «Типографе» можно отдельно включить пробелы после предлогов, союзов и междометий. Если после междометия стоит запятая, пробел ставится после неё. В полях и файле проекта он виден как `{nbsp}`, например `Увы,{nbsp}в{nbsp}мае`. На диаграмме, в PNG и SVG остаётся пробел.
-- **Практика.** Выберите [таблицу с подсказками по полям](Examples/README.md) или [одно из 17 заданий с ТЗ](Tasks/readme.md).
+- **Текст → Типограф.** Нажмите **Применить к текстам**, чтобы использовать [правила типографа](#правила-типографа). Для восстановления «ё» при русской локали есть отдельная кнопка [**Ёфикатор**](#ёфикатор).
+- **Практика.** Попробуйте [шесть упражнений с ответами](help/index.html#ru/practice), [таблицы с подсказками по полям](Examples/README.md#русский) или [17 заданий с ТЗ](Tasks/readme.md#русский).
 
 ## Возможности
 
@@ -424,7 +502,7 @@ Issues and pull requests are welcome — CSV import bugs, ideas for new chart ty
 - **Данные → Загрузить CSV** открывает окно выбора файла. Выбранный файл сразу откроется в редакторе таблицы. Данные диаграммы изменятся только после нажатия **Применить**.
 - **Данные → Таблица** открывает черновик с данными текущей диаграммы, в том числе из проекта JSON. Нажмите на заголовок столбца или ячейку, чтобы изменить текст. Большие таблицы разбиты на страницы.
 - **Загрузить CSV…** открывает файл в этом же окне. Если столбцы разбиты неверно, до правки ячеек смените **Разделитель полей** (`,`, `;`, табуляция или `|`).
-- Блок **Формат исходных данных** появляется только после загрузки CSV или вставки таблицы целиком из буфера обмена. Вставка в ячейку или диапазон сохраняет текущие настройки. При повторном открытии таблицы проекта редактор использует сохранённые настройки и скрывает этот блок.
+- Блок **Формат исходных данных** появляется только после загрузки CSV или вставки таблицы целиком из буфера обмена. Вставка в ячейку или диапазон сохраняет текущие настройки. При повторном открытии таблицы проекта редактор использует сохранённые настройки и скрывает этот блок. Если вы уже нажали **Применить** и хотите сменить разделитель, снова откройте исходный файл через **Данные → Загрузить CSV**.
 - При загрузке файла или вставке целой таблицы редактор сначала читает числа, даты и время по локали проекта. Выберите в меню примеры, которые совпадают с записью в источнике. Распознанные значения сразу появятся справа в формате проекта. Нераспознанные останутся слева в исходном виде.
 - Проверьте **Десятичный знак** (точка или запятая) и **Разделитель разрядов** (пробел, запятая, точка, апостроф или без разделителя). Подходят и неразрывные пробелы. Запись `1,234` может означать и 1234, и дробное число 1,234. Даже если ячейка выровнена вправо, сверьте величину с источником.
 - В поле **Дата** укажите, что в источнике стоит первым — день, месяц или год. Части даты можно разделять точкой, косой чертой или дефисом. Даты ISO распознаются всегда. В поле **Время** выберите 24-часовой формат, 12-часовой с AM/PM или **Оба формата**. Время без даты остаётся категорией.
@@ -451,7 +529,7 @@ Issues and pull requests are welcome — CSV import bugs, ideas for new chart ty
 
 Кнопка **Все диаграммы** открывает галерею. Выберите задачу в фильтре, чтобы увидеть подходящие варианты и подсказку о различиях между ними. Когда фильтр в фокусе, переключайте задачи стрелками на клавиатуре. Кнопка **Назад** возвращает к предыдущему шагу. Нажмите **Esc**, чтобы закрыть окно без изменений. Уже сделанный выбор можно отменить через **Ctrl+Z** или **⌘Z** на Mac. При разработке помощника использованы идеи [Data Viz Project](https://datavizproject.com/) и [FT Visual Vocabulary](https://ft-interactive.github.io/visual-vocabulary/). Все схемы рисуются прямо в браузере без обращения к внешним сайтам.
 
-В списке **Диаграммы → Примеры** доступны **«Звёздные войны 1–3»**, **«Игра престолов 1–5»**, **«Инфляция в России»**, **«Торговый дефицит США»** и **«Ларри Эллисон»**. Примеры «Игры престолов» показывают рейтинг эпизодов, число голосов, связь между этими показателями, рейтинги по датам выхода и по сезонам. При запуске открываются **«Звёздные войны 1»**.
+В режиме **Информационный дизайнер** в списке **Диаграммы → Примеры** доступны **«Звёздные войны 1–3»**, **«Игра престолов 1–5»**, **«Инфляция в России»**, **«Торговый дефицит США»** и **«Ларри Эллисон»**. Примеры «Игры престолов» показывают рейтинг эпизодов, число голосов, связь между этими показателями, рейтинги по датам выхода и по сезонам. При запуске открываются **«Звёздные войны 1»**.
 
 | Код | Диаграмма |
 |-----|-----------|
@@ -578,13 +656,32 @@ Issues and pull requests are welcome — CSV import bugs, ideas for new chart ty
 - Заголовок, подзаголовок, заголовки осей, комментарий и футер можно выровнять по отдельности. У обоих заголовков легенд общее выравнивание.
 
 ### Типографика
-- Комплект шрифтов редактора и локальные файлы из `Fonts/` (`.woff`, `.woff2`, `.ttf`, `.otf`) или из любой выбранной папки.
+- Чтобы подключить шрифты `.woff`, `.woff2`, `.ttf` или `.otf` на время работы, в режиме **Информационный дизайнер** выберите **Локальные шрифты → Другая папка…**. Для автоматической загрузки при запуске [обновите манифест](#как-добавить-шрифты-и-шаблоны) папки `Fonts/`.
 - Один шрифт и один цвет сразу для всех надписей — либо индивидуальные шрифт, кегль, насыщенность, курсив, цвет и интерлиньяж для каждого блока.
 - В интерфейсе используется PT Root UI. Если у выбранного шрифта диаграммы нет нужного начертания, соответствующая кнопка **Ж** или **К** становится серой и неактивной.
 - **Экспорт → Встраивать шрифты в SVG** по умолчанию включено для шрифтов из комплекта редактора и выбранной папки. Отключите встраивание, чтобы уменьшить файл. Текст останется редактируемым, названия шрифтов сохранятся. Для точного отображения установите те же шрифты на компьютере, где открываете SVG. Браузер запоминает выбор. Предпросмотр и экспорт PNG не меняются.
 - **Экспорт → Упростить SVG** по умолчанию выключено. Включите эту настройку, если при импорте в графический редактор диаграмма сдвигается или сетка теряет прозрачность. В файле будет один общий холст, а каждую строку текста можно будет редактировать отдельно. Встраивание шрифтов временно отключается. Когда вы выключите упрощение, прежняя настройка восстановится.
 
+#### Правила типографа
+
+В разделе **Текст → Типограф** нажмите **Изменить локаль** или выберите **Данные → Локаль данных**. В режимах **Дата-журналист** и **Информационный дизайнер** эта же локаль доступна в разделе **Числовой формат**. Сброс настроек «Типографа» сохраняет выбранную локаль.
+
+Язык интерфейса определяет названия настроек, локаль данных — правила и примеры. Для английской локали США можно привязать артикли к следующему слову. Инициалы разделяются пробелами (`J. R. R. Tolkien`), знак валюты ставится перед суммой (`$12,500.50`). Для русской локали доступны правила для частиц, инициалы пишутся слитно (`А.С. Пушкин`), знак валюты ставится после суммы (`12 500,50 ₽`). Кавычки по умолчанию зависят от локали. Можно выбрать определение по языку текста или задать вид кавычек вручную.
+
+- **Разделители чисел.** Для чисел с единицами измерения, процентов и денежных сумм действуют настройки подписей значений. Заголовки осей используют разделители соответствующих осей. Оформление сумм включается отдельно. Точность и валюта сохраняются, пересчёта по курсу нет.
+- **Применить к текстам** исправляет заголовок, подзаголовок, комментарий, нижние подписи, заданные вручную заголовки осей и легенд, форматы заголовков фасетов. Все замены отменяются одним действием. Браузер запоминает настройки локально. Смена локали обновляет примеры. Тексты меняются только по кнопке. Данные таблицы и автоматические названия полей сохраняются.
+- **Неразрывные пробелы.** Можно отдельно включить привязку предлогов, союзов и междометий к следующему слову. Если после междометия стоит запятая, пробел ставится после неё. В полях и файле проекта редактор записывает такие пробелы как `{nbsp}`, например `Увы,{nbsp}в{nbsp}мае`. На диаграмме, в PNG и SVG остаётся пробел.
+
+#### Ёфикатор
+
+При русской локали данных выберите **Текст → Типограф → Ёфикатор**. При первом нажатии загрузятся локальные [словари eyo-kernel 4.1.3](https://github.com/e2yo/eyo-kernel) ([лицензия MIT](js/yo-dictionary.js)). Редактор автоматически восстановит «ё» в однозначных случаях. Слова вне словаря останутся без изменений.
+
+Спорные слова появляются по одному. В предложении подсвечен вариант с «ё». Нажмите **Да, заменить** или **Нет, оставить «е»**. Стрелка возвращает к предыдущему слову. После последнего ответа все правки применяются вместе. Крестик и **Esc** закрывают окно без изменений, включая автоматические замены. Все правки можно отменить одним действием.
+
 ### Оси и формы
+
+О том, как разместить засечки, сетку и опорные линии, читайте в разделе [Разбиение осей](#разбиение-осей).
+
 - В разделе **Ось X** или **Ось Y** выберите **Расположение → С обеих сторон**, чтобы повторить ось на противоположных краях области построения. **Убрать ось** скрывает линию, засечки, подписи и заголовок. Сетка и опорные линии настраиваются отдельно.
 - В разделе **Заголовок оси → Выравнивание** выберите положение заголовка. Для оси X доступны варианты слева, по центру и справа, для оси Y — сверху, по центру и снизу. Эти настройки действуют и для общих заголовков осей в фасетах.
 - Расположение оси, линия оси, засечки, подписи засечек (отступ, пропуск категорий, временные отрезки и опорная дата, числовой шаг, ориентация), сетка, ручной диапазон мин/макс, отступ заголовка оси.
@@ -592,6 +689,80 @@ Issues and pull requests are welcome — CSV import bugs, ideas for new chart ty
 - В разделе **Формы** цвет, толщина и прозрачность обводки настраиваются отдельно от заливки. Если в старом проекте прозрачность обводки не задана, используется 100 %.
 - Для точечных диаграмм можно настроить проекции точек на оси X и Y. При запуске редактор берёт цвет каждой проекции из шаблона по умолчанию. При загрузке проекта сохраняются его цвета.
 - Разделы **Концевые маркеры** и **Концевые подписи** доступны для линейного графика, обоих ступенчатых графиков и площадной диаграммы с накоплением. При выборе другого типа разделы скрываются, а настройки сохраняются.
+
+#### Разбиение осей
+
+Категориальная ось по умолчанию показывает все значения. Укажите 1 в поле **Пропускать подписей**, чтобы показать каждое второе значение. Столбчатые, брусковые, леденцовые диаграммы и тепловые карты сохраняют равномерные интервалы между категориями, включая числа и даты.
+
+Временная ось по умолчанию делится на пять отрезков (шесть отметок) с опорой на последнюю дату. Можно выбрать первую дату и другое число отрезков. Для дат без времени шаг округляется вверх до целых дней, свободная граница шкалы расширяется.
+
+Для большинства числовых осей редактор автоматически выбирает пять отрезков. У гистограммы отметки X привязаны к границам интервалов. При малых частотах на оси Y может быть меньше пяти отрезков.
+
+Для обычной числовой оси редактор умножает один из коэффициентов (`1`, `1,5`, `2`, `2,5`, `3`, `4`, `5`, `6`, `8`, `10`) на степень десяти и выбирает целый шаг. Возможны, например, шаги 15, 150 и 1500 или 60, 600 и 6000. Автоматические границы кратны шагу и охватывают все данные. При отсчёте от нуля максимум 290 даёт шкалу 0–300 с шагом 60, максимум 101 — шкалу 0–125 с шагом 25, а максимум 1002 — шкалу 0–1250 с шагом 250.
+
+Вручную можно задать и дробный шаг. Чтобы вернуться к автоматическому расчёту, очистите поле шага. Ручные границы имеют приоритет. На нормированных диаграммах шаг указывается в процентных пунктах.
+
+Для каждой оси цвет и прозрачность линии задаются в подразделе **Линия оси**,
+а для засечек — в **Засечки и подписи → Цвет засечек**. При открытии старого
+проекта засечки сохраняют цвет и прозрачность линии. Дальше их можно менять независимо.
+
+В подразделе **Засечки и подписи** каждой оси собраны настройки отметок,
+видимости подписей, отступа и ориентации. Шрифт и цвет подписей задаются
+в разделе **Надписи**. В поле **Выравнивание подписей** по умолчанию выбрано
+**Авто**. Для каждой оси можно выбрать **По левому краю**, **По центру** или
+**По правому краю**. На оси Y горизонтальные подписи выравниваются в колонке
+по ширине самой длинной видимой подписи. На оси X каждая подпись выравнивается
+относительно своей засечки. Настройки действуют и в фасетах.
+
+Вид дат и времени на осях можно изменить в разделе [Формат даты и времени](#формат-даты-и-времени).
+Перезагрузка CSV сохраняет видимость заголовка оси и подписей засечек.
+Кнопка **Вернуть имена столбцов** подставляет в заголовки имена столбцов,
+которые сейчас показаны на осях X и Y.
+При переходе на горизонтальную диаграмму и обратно заголовки X и Y меняются
+местами вместе с данными. Введённый текст сохраняется.
+
+#### Сетка и ручные отметки
+
+В подразделе **Сетка** можно настроить каждую ось отдельно, в том числе в фасетах.
+В поле **Положение линий** по умолчанию выбрано **По засечкам**. В режиме
+**Между засечками** линия проходит посередине между каждой парой соседних засечек.
+В поле **Протяжённость линий** по умолчанию выбрано **В области построения**.
+Выберите **До внешнего края подписей**, чтобы продлить горизонтальные линии
+через колонку подписей оси Y или вертикальные через ряд подписей оси X.
+Если подписи скрыты, линии заканчиваются на границе области построения.
+
+Включите параметр **Непрерывная сетка в фасетах** на оси Y, чтобы соединить горизонтальные
+линии между столбцами, или на оси X, чтобы соединить вертикальные линии между
+рядами. Соединяются только совпадающие по положению линии соседних фасетов.
+Сетка оставляет место для заголовков. По умолчанию переключатель выключен.
+На диаграммы без фасетов он не влияет.
+
+Поле **Ручные отметки** задаёт позиции засечек и подписей, по которым строится сетка.
+Числа и даты разделяйте новой строкой или точкой с запятой, например `0; 12,5; 25`.
+Для ряда дат с шагом используйте `01.12.2026 .. 31.12.2026 / 7d` в русской локали
+или `12/01/2026 .. 12/31/2026 / 7d` в английской (США). Даты в полях **Начало шкалы**
+и **Конец шкалы** можно записать в выбранной локали или в формате ISO.
+Время без указанного часового пояса считается UTC.
+
+#### Опорные линии
+
+В подразделе **Опорные линии** можно включить минимум, максимум, среднее, медиану
+и ноль. Цвет и прозрачность линий, видимость и положение подписей
+задаются отдельно для X и Y. Для вертикальных линий укажите сторону и высоту
+подписи. Для горизонтальных выберите конец линии и положение относительно
+него. Шрифт и цвет подписей линий настраиваются отдельно для каждой оси
+в разделе **Надписи**.
+Все подписи используют выбранное положение относительно своих линий, поэтому
+при близких значениях текст может перекрываться.
+У нулевой линии подпись `0`. На временной оси доступны
+четыре статистики. На диаграммах с накоплением 100% статистики рассчитываются
+по долям сегментов. Линии рисуются в пределах видимого диапазона оси.
+На числовой оси кнопка **Добавить опорную линию** создаёт линию на заданном
+значении. При пустой подписи выводится число в формате оси. На нормированных
+диаграммах вводите значения в процентных пунктах. Автоматический диапазон
+числовой оси расширяется до добавленных линий.
+При переходе на горизонтальную диаграмму и обратно опорные линии переходят
+вместе с осью значений, сохраняя значения, подписи и их оформление.
 
 ### Числовой формат
 
@@ -612,6 +783,14 @@ Issues and pull requests are welcome — CSV import bugs, ideas for new chart ty
 
 В режиме **Свой формат** введите [формат D3](https://d3js.org/d3-format). В записи `,.2f` запятая включает группировку разрядов, а `.2f` задаёт два знака после запятой. Код одинаков для всех локалей, примеры меняются вместе с локалью данных. С автоматическими разделителями результат для России — `12 345,67`, для США — `12,345.67`. Запись `.1%` покажет долю 0,125 как `12,5%`. Если в таблице уже записано 12,5, укажите `%` в поле **Суффикс**, чтобы сохранить само число.
 
+#### Числа и даты
+
+В разделе **Числовой формат → Разделители** для группировки разрядов можно выбрать обычный, неразрывный или узкий неразрывный пробел, запятую или точку. Для дробной части доступны запятая и точка. Режим **Авто** следует настройке **Данные → Локаль данных**. Например, 8 декабря 2026 года в английской локали США отображается как `12/08/2026`, в русской — как `08.12.2026`.
+
+Локаль определяет начальные настройки импорта. При первом запуске она соответствует языку интерфейса. Её можно менять отдельно. Проект сохраняет локаль и формат исходных данных независимо друг от друга.
+
+Числовые категории столбчатых, брусковых и леденцовых диаграмм размещаются равномерно в порядке данных. Настройки зазоров работают и для годов. У линейных, площадных и точечных диаграмм числовые координаты сохраняют непрерывную шкалу.
+
 ### Формат даты и времени
 
 В режиме **Дата-журналист** или **Информационный дизайнер** откройте **Формат даты и времени** в правой панели сразу под разделом **Числовой формат**. Раздел появляется, только если на оси X или Y есть даты или время, в том числе в подписях категорий.
@@ -626,15 +805,15 @@ Issues and pull requests are welcome — CSV import bugs, ideas for new chart ty
 - Для точечной: имя, ряд, X и Y отдельными строками, каждая со своим оформлением.
 
 ### Цвет
-- Выберите цветовую схему Vega или задайте свой цвет для каждого ряда. Палитра по умолчанию — Observable 10.
+- Выберите цветовую схему Vega или задайте свой цвет для каждого ряда. Палитра рядов по умолчанию — Observable 10.
 - При 0 % элемент полностью прозрачен, при 100 % полностью непрозрачен. В JSON-файлах проектов и шаблонов эти значения хранятся в диапазоне от 0 до 1.
 - Для тепловой карты в разделе **Цветовая шкала** выберите готовую схему или задайте свои точки перехода от минимума до максимума данных. Ширину градиента и положение крайних значений настройте в разделе **[Легенда](#легенда) → Легенда шкалы**.
-- В превью, PNG и SVG используются одни и те же размеры [маркеров легенды](#легенда) в пикселях.
+- Размер [маркеров легенды](#легенда) задаётся в пикселях макета. При экспорте PNG маркер увеличивается вместе со всей диаграммой. Круг диаметром 8 px при экспорте 2× будет иметь диаметр 16 px, при 4× — 32 px.
 
 ### Шаблоны, экспорт, обмен
 - Встроенные шаблоны оформления («Стандартный», «Гротеск», «Антиква») и JSON-файлы из `templates/` (Golos, Public Types). Выбор шаблона и сброс оформления доступны всем. Дата-журналист и информационный дизайнер могут импортировать шаблоны. Сохранить новый шаблон может только информационный дизайнер.
 - Для правки текста в графическом редакторе включите **Упростить SVG**. В этом режиме шрифты нужно установить отдельно. Для передачи SVG со шрифтами выключите упрощение и оставьте включённым **Встраивать шрифты в SVG**.
-- Свёрнутые и развёрнутые разделы панелей, выбранный язык и папка локальных шрифтов запоминаются в браузере.
+- Браузер запоминает язык и состояние панелей. После перезагрузки снова выберите внешнюю папку со шрифтами. Шрифты из `Fonts/` подключаются автоматически по манифесту.
 
 ### Какой JSON выбрать
 
@@ -642,9 +821,21 @@ Issues and pull requests are welcome — CSV import bugs, ideas for new chart ty
 | --- | --- | --- |
 | Вернуться к диаграмме с данными и настройками | **Проект → Сохранить** | **Проект → Загрузить** |
 | Использовать оформление для других данных | **Шаблон оформления → Сохранить** | **Шаблон оформления → Импорт…** на правой панели |
-| Повторить экспорт из командной строки | [Задание `job.json`](../skills/vizdata/README.md#jobjson) | Передайте генератору. Добавьте `outputs.project`, чтобы получить проект для редактора |
+| Повторить экспорт из командной строки | [Задание `job.json` (нужен интернет)](https://github.com/datavizru/datavizru.github.io/blob/main/skills/vizdata/README.md#jobjson-ru) | Передайте задание генератору. Добавьте `outputs.project`, чтобы получить файл для команды **Проект → Загрузить**. |
+
+## Обучение и практика
+
+Ссылка **Справка** в шапке открывает руководство в новой вкладке. Ссылки в панелях ведут к описанию раздела и выбранной диаграммы. Нажмите на логотип Vizdata в справке, чтобы открыть редактор на языке справки. Перед скачиванием PDF выберите **RUS** или **ENG**. Для чтения без интернета сохраните папку `help/` рядом с `index.html` и остальными файлами редактора.
+
+- [Обучение](help/index.html#ru/learn) включает десять уроков курса «Визуализация данных для медиа» по книге [Fundamentals of Data Visualization](https://clauswilke.com/dataviz/introduction.html) [Клауса О. Вильке](https://clauswilke.com/).
+- В [практикуме с ответами](help/index.html#ru/practice) шесть заданий. В папке [CSV/practice/](CSV/practice/) имена таблиц на русском языке начинаются с `ru-`.
+- В [тесте «Срочно в номер!»](help/index.html#ru/quiz) сравните десять пар диаграмм. Первый вопрос приносит 1 балл, каждый следующий — на 2 балла больше, последний — 19. Всего можно набрать 100 баллов. Точность показывает долю верных ответов. Кнопка **Пройти ещё раз** сбрасывает результат.
+
+Тест и создание сертификата работают без интернета. Счётчики существуют только в памяти открытой страницы. Имя и фамилия нужны только для PDF. После его создания оба поля очищаются. Справка не отправляет результаты на сервер. Скачанный сертификат содержит введённое имя и результат.
 
 ## Структура репозитория
+
+[Исходный код на GitHub](https://github.com/datavizru/datavizru.github.io) · [Обновление справки](#обновление-справки)
 
 | Путь | Назначение |
 | --- | --- |
@@ -653,10 +844,10 @@ Issues and pull requests are welcome — CSV import bugs, ideas for new chart ty
 | `js/csv.js`, `js/csv-editor.js` | Загрузка, редактирование и преобразование таблиц |
 | `js/chart-guide.js`, `js/chart-guide-art.js` | Подбор диаграммы и схемы для сравнения |
 | `js/project-history.js`, `js/canvas-view.js`, `js/export.js` | История изменений, управление холстом и экспорт |
-| [Examples](Examples/README.md), [CSV](CSV/) | 50 таблиц в 22 пронумерованных папках, 9 отдельных примеров и ещё 5 таблиц в CSV |
-| [Tasks](Tasks/readme.md), [проекты](Tasks/projects/) | 17 пар ТЗ в DOCX и таблиц CSV, 3 редактируемых проекта |
-| [templates](templates/), [Fonts](Fonts/), `assets/`, `vendor/` | Шаблоны, локальные и встроенные шрифты, библиотеки Vega |
-| [design-system](design-system/README.md), [infographics](infographics/) | Исходники FigCraft и ранее созданная инфографика |
+| [Examples](Examples/README.md#русский), [CSV](CSV/), [Практикум](CSV/practice/) | 50 таблиц в 22 пронумерованных папках, 9 отдельных примеров, 5 таблиц в `CSV/` и 12 таблиц практикума (по 6 на каждом языке) |
+| [Tasks](Tasks/readme.md#русский), [проекты](Tasks/projects/) | 17 пар ТЗ в DOCX и таблиц CSV, 3 редактируемых проекта |
+| [templates](templates/), [Fonts](Fonts/), `assets/`, `vendor/` | Шаблоны, [локальные шрифты](Fonts/README.txt), встроенные шрифты и библиотеки Vega |
+| [design-system](design-system/README.md#русский), [infographics](infographics/) | Исходники FigCraft и ранее созданная инфографика |
 | [tests](tests/) | Тесты Node.js и проверка экспорта в браузере |
 
 ## Как добавить шрифты и шаблоны
@@ -680,22 +871,11 @@ node gen-templates-manifest.mjs   # после изменения JSON в templa
 | `node gen-tasks-examples.mjs` | Создаёт 30 дополнительных заданий в `Examples/Tasks/`. Может удалить посторонние папки `task-*` внутри неё. Сохраняйте свои решения отдельно |
 <!-- /maintainer-ru -->
 
-### Числа и даты
-
-В режиме **Дата-журналист** или **Информационный дизайнер** откройте **Числовой формат → Разделители**. Для группировки разрядов можно выбрать обычный, неразрывный или узкий неразрывный пробел, запятую или точку. Для дробной части доступны запятая и точка.
-Режим «Авто» следует настройке **Данные → Локаль данных**. Для английской локали (США)
-примеры оформления — `12,345.67` и `12/08/2026`, для русской — `12 345,67` и `08.12.2026`.
-Локаль задаёт начальные настройки импорта. Формат исходных данных сохраняется отдельно.
-Начальная локаль стартовой диаграммы соответствует языку интерфейса. Её можно менять отдельно, и выбранная локаль сохраняется в JSON проекта.
-Числовые категории столбчатых и леденцовых диаграмм размещаются равномерно в порядке данных;
-настройки зазоров работают и для годов. У линейных, площадных и точечных диаграмм
-числовые координаты сохраняют непрерывную шкалу.
-
 ## Проверки при разработке
 
 1. В папке с `index.html` выполните `node --test`. Подойдёт Node.js 22 или новее. Тесты используют встроенные модули и файлы комплекта.
 2. Из той же папки запустите `python -m http.server 8080 --bind 127.0.0.1` (в macOS и Linux — `python3`). Откройте [проверку экспорта](http://127.0.0.1:8080/tests/renderer-check.html) и нажмите **Compare Canvas and SVG exports**. Проверьте совпадение SVG и пикселей PNG, в том числе для парных диаграмм, пузырьков и гистограмм.
-3. Если меняли типы или экспорт, прогоните [пример задания](../skills/vizdata/README.md#jobjson) и откройте полученный проект в редакторе.
+3. Если меняли типы диаграмм или экспорт, используйте полную копию репозитория. Генератор находится в `skills/vizdata/` и поставляется отдельно от офлайн-редактора. Выполните [пример задания (нужен интернет)](https://github.com/datavizru/datavizru.github.io/blob/main/skills/vizdata/README.md#jobjson-ru) и откройте полученный проект через **Проект → Загрузить**.
 
 В отчёте сравниваются результаты для предпросмотра в Canvas и SVG. При совпадении `svgEqual` и `simplifiedSvg` равны `true`, а `changedChannels` у обоих PNG равен нулю. Если различаются только отдельные пиксели PNG 4×, повторите проверку в отдельном сеансе Chrome с параметрами `--disable-gpu --disable-accelerated-2d-canvas`. Зафиксируйте расхождения, которые сохранились при программной отрисовке.
 
@@ -725,145 +905,16 @@ node gen-templates-manifest.mjs   # после изменения JSON в templa
 
 ## Лицензия и обратная связь
 
-**Алексей Новичков** разработал Vizdata с помощью искусственного интеллекта (ИИ).
+**[Алексей Новичков](https://novichkovnet.github.io/)** разработал Vizdata с помощью искусственного интеллекта (ИИ).
 
-[MIT License](LICENSE). Текущая версия: **2.00** (beta).
+[MIT License](LICENSE). Версия **0.2.0** (бета).
 
 Источники и лицензии шрифтов перечислены в [assets/webfonts/](assets/webfonts/). Для файлов в `Fonts/` действуют их собственные лицензии.
 
 Issues и pull requests приветствуются: баги импорта CSV, идеи новых типов графиков, улучшения вёрстки документа.
 
-
-## Axis intervals / Разбиение осей
-
-By default, grid lines align with ticks and their labels. Category axes show all
-values by default; “Labels to skip” = 1 shows every other value. Continuous time
-axes use 5 intervals (6 ticks), anchored at the latest date by default. Dates
-without a time use whole-day steps, rounding the span outward; the first date can
-be selected as the anchor instead. Numeric axes use 5 intervals with an integer
-step selected from multiples of 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10 by powers
-of ten (fractional steps are skipped); automatic bounds
-are multiples of that step and cover all data. An explicit step can be fractional. Manual
-numeric bounds take priority. An empty step restores automatic calculation.
-Normalized bar charts express the tick step in percentage points. Bars, lollipops
-and heatmaps retain category axes, including numeric and date category names.
-
-Each axis has a **Ticks and labels** group with tick marks, label visibility,
-spacing and orientation. Set the tick label typography in **Text styles**.
-Set the color and opacity of the axis line under **Axis line** and those of
-the tick marks under **Ticks and labels → Tick color**. Older projects start
-with the same color and opacity for both.
-
-**Tick label alignment** defaults to **Auto**. Choose **Left**, **Center** or
-**Right** for each axis. Horizontal labels on Y share a column as wide as the
-longest visible label. On X, each label aligns to its own tick. These settings
-also apply to facets.
-For date and time labels, see [Date and time format](#date-and-time-format).
-The axis title and tick-label visibility persist when a CSV is reloaded.
-
-Each axis has its own **Grid** settings, including in facets. **Line position**
-defaults to **At ticks**. **Between ticks** draws one line halfway between each
-pair of adjacent ticks. **Line extent** defaults to **Plot area only**.
-Choose **To the outer edge of labels** to extend horizontal lines through the
-Y tick label column or vertical lines through the X tick label row. If the
-labels are hidden, the lines stop at the edge of the plot.
-
-Turn on **Continuous grid across facets** for Y to connect horizontal grid
-lines across columns, or for X to connect vertical lines across rows.
-Only aligned lines in adjacent facets connect. The grid leaves space for
-facet titles. This option is off by default and has no effect on a single plot.
-
-**Custom tick positions** sets the tick and label positions used to place the
-grid lines. For a numeric axis, enter values such as `0; 12.5; 25`. For a time axis,
-enter dates or a range with a step, such as `12/01/2026 .. 12/31/2026 / 7d`
-for English (US), or `01.12.2026 .. 31.12.2026 / 7d` for Russian. The time
-axis also has separate scale start and end fields. Use the data locale or ISO.
-Time without an offset is interpreted in UTC.
-
-Each axis has a **Reference lines** group for minimum, maximum, mean, median
-and zero. Set the color and opacity of the lines and choose whether to show
-labels on the left or right, above, below, or to the side. The **Text styles**
-section has separate typography for reference labels on X and Y.
-The zero line is labeled `0`. Dates support the four
-statistics. On 100% stacked charts, statistics use the displayed segment shares.
-On numeric axes, **Add reference line** accepts a value and an optional label.
-An empty label displays the formatted value. Enter percentages as percentage
-points. Automatic numeric bounds expand to include the lines.
-Only reference lines within the displayed range are drawn.
-
-По умолчанию линии сетки проходят через засечки. Категориальная ось показывает
-все значения, а при пропуске 1 — каждое второе.
-Временная ось делится на 5 отрезков (6 отметок) с опорой на последнюю дату; можно
-выбрать первую дату и другое число отрезков. Для дат без времени шаг округляется
-вверх до целых дней, свободная граница шкалы расширяется. Числовая ось делится на
-5 отрезков с удобным целым шагом: множители 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10
-умножаются на степени десяти; дробные шаги пропускаются. Допускаются, например,
-15, 150, 1500, а также 60, 600, 6000. Максимум 290 даёт шкалу 0–300 с шагом 60.
-Автоматические границы кратны шагу и охватывают все данные. Например, максимум
-101 даёт шкалу 0–125 с шагом 25, а максимум 1002 — шкалу 0–1250 с шагом 250.
-Вручную можно задать и дробный шаг.
-Ручные границы числовой оси приоритетны. Пустое поле шага возвращает автоматический
-расчёт. На нормированных диаграммах шаг указывается в процентных пунктах.
-Столбчатые, леденцовые диаграммы и теплокарты сохраняют категориальные оси,
-включая названия категорий в виде чисел и дат.
-
-Для каждой оси цвет и прозрачность линии задаются в подразделе **Линия оси**,
-а для засечек — в **Засечки и подписи → Цвет засечек**. При открытии старого
-проекта засечки сохраняют цвет и прозрачность линии. Дальше их можно менять независимо.
-
-В подразделе **Засечки и подписи** каждой оси собраны настройки отметок,
-видимости подписей, отступа и ориентации. Шрифт и цвет подписей задаются
-в разделе **Надписи**. В поле **Выравнивание подписей** по умолчанию выбрано
-**Авто**. Для каждой оси можно выбрать **По левому краю**, **По центру** или
-**По правому краю**. На оси Y горизонтальные подписи выравниваются в колонке
-по ширине самой длинной видимой подписи. На оси X каждая подпись выравнивается
-относительно своей засечки. Настройки действуют и в фасетах.
-
-Вид дат и времени на осях можно изменить в разделе [Формат даты и времени](#формат-даты-и-времени).
-Перезагрузка CSV сохраняет видимость заголовка оси и подписей засечек.
-Кнопка **Вернуть имена столбцов** подставляет в заголовки имена столбцов,
-которые сейчас показаны на осях X и Y.
-При переходе на горизонтальную диаграмму и обратно заголовки X и Y меняются
-местами вместе с данными. Введённый текст сохраняется.
-
-В подразделе **Сетка** можно настроить каждую ось отдельно, в том числе в фасетах.
-В поле **Положение линий** по умолчанию выбрано **По засечкам**. В режиме
-**Между засечками** линия проходит посередине между каждой парой соседних засечек.
-В поле **Протяжённость линий** по умолчанию выбрано **В области построения**.
-Выберите **До внешнего края подписей**, чтобы продлить горизонтальные линии
-через колонку подписей оси Y или вертикальные через ряд подписей оси X.
-Если подписи скрыты, линии заканчиваются на границе области построения.
-
-Включите параметр **Непрерывная сетка в фасетах** на оси Y, чтобы соединить горизонтальные
-линии между столбцами, или на оси X, чтобы соединить вертикальные линии между
-рядами. Соединяются только совпадающие по положению линии соседних фасетов.
-Сетка оставляет место для заголовков. По умолчанию переключатель выключен.
-На диаграммы без фасетов он не влияет.
-
-Поле **Ручные отметки** задаёт позиции засечек и подписей, по которым строится сетка.
-Числа и даты разделяйте новой строкой или точкой с запятой, например `0; 12,5; 25`.
-Для ряда дат с шагом используйте `01.12.2026 .. 31.12.2026 / 7d` в русской локали
-или `12/01/2026 .. 12/31/2026 / 7d` в английской (США). Даты в полях **Начало шкалы**
-и **Конец шкалы** можно записать в выбранной локали или в формате ISO.
-Время без указанного часового пояса считается UTC.
-
-В подразделе **Опорные линии** можно включить минимум, максимум, среднее, медиану
-и ноль. Цвет и прозрачность линий, видимость и положение подписей
-задаются отдельно для X и Y. Для вертикальных линий укажите сторону и высоту
-подписи. Для горизонтальных выберите конец линии и положение относительно
-него. Шрифт и цвет подписей линий настраиваются отдельно для каждой оси
-в разделе **Надписи**.
-Все подписи используют выбранное положение относительно своих линий, поэтому
-при близких значениях текст может перекрываться.
-У нулевой линии подпись `0`. На временной оси доступны
-четыре статистики. На диаграммах с накоплением 100% статистики рассчитываются
-по долям сегментов. Линии рисуются в пределах видимого диапазона оси.
-На числовой оси кнопка **Добавить опорную линию** создаёт линию на заданном
-значении. При пустой подписи выводится число в формате оси. На нормированных
-диаграммах вводите значения в процентных пунктах. Автоматический диапазон
-числовой оси расширяется до добавленных линий.
-При переходе на горизонтальную диаграмму и обратно опорные линии переходят
-вместе с осью значений, сохраняя значения, подписи и их оформление.
+<a id="обновление-справки"></a>
+<a id="updating-help"></a>
 
 ## Обновление справки / Updating Help
 

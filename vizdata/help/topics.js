@@ -26,7 +26,7 @@ function practiceFile(lang, index) {
 
 // Shared topic IDs preserve deep links when changing languages.
 const topics = {
-  "version": "2.00",
+  "version": "0.2.0",
   "distribution": "https://datavizru.github.io/vizdata.zip",
   "course": {
     "book": "https://clauswilke.com/dataviz/introduction.html",

@@ -2695,7 +2695,7 @@ body {
   }
 }
 #vz-help .footer-center > span + span,
-#vz-help #appMeta > * {
+#vz-help #appMeta > * + * {
   margin-inline-start: 0.85em;
 }
 

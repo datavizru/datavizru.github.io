@@ -64,15 +64,20 @@ test('the standalone generator includes the editor’s current rendering modules
   }
 });
 
-test('the example catalog follows the chart menu and links to real CSV files', () => {
-  const catalog = read('Examples/README.md');
-  const sections = catalog.split(/^## /m).slice(1);
-  assert.deepEqual(sections.map(section => section.split('`')[1]), [...types]);
-  for (const section of sections) {
-    const links = [...section.matchAll(/\]\(([^)\n]+\.csv)\)/g)];
-    assert.ok(links.length, section.split('\n')[0]);
-    for (const [, file] of links) assert.ok(existsSync(new URL('../Examples/' + file, import.meta.url)), file);
-  }
+test('both example catalogs follow the chart menu and link to the same CSV files', () => {
+  const catalogs = read('Examples/README.md').split(/^## /m).slice(1);
+  assert.deepEqual(catalogs.map(text => text.split(/\r?\n/, 1)[0]), ['English', 'Русский']);
+  const [english, russian] = catalogs.map(text => {
+    const sections = text.split(/^### /m).slice(1);
+    assert.deepEqual(sections.map(section => section.split('`')[1]), [...types]);
+    return sections.map(section => {
+      const files = [...section.matchAll(/\]\(([^)\n]+\.csv)\)/g)].map(match => match[1]);
+      assert.ok(files.length, section.split('\n')[0]);
+      for (const file of files) assert.ok(existsSync(new URL('../Examples/' + file, import.meta.url)), file);
+      return files;
+    });
+  });
+  assert.deepEqual(english, russian);
 });
 
 test('the guide reaches every chart in the editor and never offers duplicate choices', () => {
